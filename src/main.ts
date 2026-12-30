@@ -1,3 +1,4 @@
+import {Opening} from './opening'
 import {remote} from './remote'
 import {Laboratory} from './lab'
 import type {LabLaunch} from './lab-view'
@@ -26,6 +27,12 @@ const modes:Record<Mode,[string,string]>={
 }
 const views:Record<Exclude<Pose,'plate'>,[string,string]>={hero:['透视','3/4'],side:['侧视','Side'],front:['正视','Front'],rear:['后视','Rear'],top:['俯视','Top'],under:['底视','Under']}
 let lab:Laboratory|undefined
+let opening:Opening|undefined
+function playOpening(){
+  if(s.view!=='studio'||stand||opening)return
+  camera('hero')
+  opening=new Opening(s,()=>{opening=undefined})
+}
 let s:Studio,replay:Replay|undefined,stand:TestStand|undefined
 let tunnel:Tunnel|undefined,archive:Archive|undefined
 let busy=false,markers=true,freeView=false
@@ -109,7 +116,7 @@ function hero(team:Team){
   const info=visiblePins(team).map(([key,,,,cls])=>`<button data-part="${key}" class="pin ${cls}" aria-label="${nameOf(key)}"><i></i><span>${key==='rear-wing'&&wing(team.id)?(team.id==='fer'?'Macarena':t('中央抬升','Central lift'))+' · ':''}${nameOf(key)}</span></button>`)
   overlay.innerHTML=`<div class="heading hero">${label(team)}
     <h1 class="${team.car.length>6?'wide':''}">${team.car}</h1>
-    <div class="facts"><span>${t('2026 赛季','Season 2026')}</span><i></i>${team.pu} &nbsp;V6 &nbsp;HYBRID</div></div>
+    <div class="facts"><span>${t('2026 赛季','Season 2026')}</span><i></i>${team.pu} &nbsp;V6 &nbsp;HYBRID</div><button class="reel" data-do="opening">${icon('Play',13)} ${t('开场运镜','Play intro')}</button></div>
     <div class="driver"><strong>${lap.number}</strong><div>${lap.driver.split(' ')[0]}<b>${lap.driver.split(' ').slice(1).join(' ')}</b></div>
     <button class="driver-swap" data-switch="${team.id}" aria-label="${t('切换队友','Switch teammate')}" title="${t('切换车手与车号','Switch driver and race number.')}">${icon('ArrowLeftRight',14)}${teammate(team).abbr}</button></div>
     <div id="pins" hidden>${info.join('')}</div>
@@ -265,6 +272,7 @@ function setExplode(value:number){
   action.innerHTML=icon('Boxes',17)+(value>.95?t('组装','Assemble'):t('完全拆开','Explode'))
 }
 function actions(key:string){
+  if(key==='opening'){playOpening();return}
   if(key==='freeze'&&stand&&!stand.pit)openLab(stand.freeze())
   if(key==='test')startTest()
   if(key==='pit'){
@@ -450,7 +458,7 @@ function events(){
     if(e.key==='-')s.zoom(1/1.2)
   })
   s.onMove=()=>{if(!freeView||$('.tools .on[data-do=rotate]')){freeView=true;if(s.view!=='telemetry')updateTools()}}
-  s.onFrame=dt=>{replay?.tick(dt);return lab?.tool.tick?.(dt)??stand?.tick(dt)??tunnel?.tick(dt)??false}
+  s.onFrame=dt=>{if(opening)return opening.tick(dt);replay?.tick(dt);return lab?.tool.tick?.(dt)??stand?.tick(dt)??tunnel?.tick(dt)??false}
   s.onDraw=()=>{lab?.tool.draw?.();markersPosition();if(s.view==='parts'&&s.active==='rear-wing')syncWing(s)}
 }
 
@@ -587,6 +595,7 @@ async function main(){
   if(sound.waiting)navigation()
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)loader.remove()
   else{
+    if(!scene)playOpening()
     loader.classList.add('ready')
     window.setTimeout(()=>loader.remove(),780)
   }

@@ -7,16 +7,16 @@ import {sound} from './sound'
 
 const steps:[string,string,Part[],number[]][]=[
  ['生存舱','Survival cell',['chassis'],[]],
- ['储能系统','Energy store',['battery','electric'],[0]],
- ['发动机','V6 engine',['v6'],[0]],
+ ['储能系统','Energy store',['battery'],[0]],
+ ['混动总成','V6 & MGU-K',['v6','electric'],[1]],
  ['增压与传动','Turbo & drive',['turbo','gearbox','exhaust','rain-light'],[2]],
- ['底板','Floor',['floor','boards'],[1,2]],
- ['悬架与制动','Suspension',['front-suspension','rear-suspension','brakes'],[3]],
- ['座舱防护','Cockpit',['cockpit','halo','cameras','mirrors'],[0]],
- ['车身覆盖件','Bodywork',['engine-cover','sidepods'],[3,4,6]],
+ ['底板','Floor',['floor','boards'],[3]],
+ ['悬架与制动','Suspension',['front-suspension','rear-suspension','brakes'],[4]],
+ ['座舱防护','Cockpit',['cockpit','halo'],[0]],
+ ['车身覆盖件','Bodywork',['sidepods','engine-cover','cameras','mirrors'],[5,6]],
  ['鼻锥与前翼','Nose & wing',['nose','front-wing','front-plates'],[5]],
  ['尾翼组件','Rear wing',['rear-wing','rear-plates','ftm'],[3,7]],
- ['四轮','Wheels',['front-wheels','rear-wheels'],[4,5]]
+ ['四轮','Wheels',['front-wheels','rear-wheels'],[8,9]]
 ]
 const group=(part:Part)=>steps.findIndex(step=>step[2].includes(part))
 const name=(i:number)=>t(steps[i][0],steps[i][1])
@@ -35,6 +35,7 @@ export class Manufacture implements Experiment{
   private undo=false
   private stepKey=''
   private shotAge=0
+  private dolly=0
   private camera?:{from:LabShell['s']['desired'],to:LabShell['s']['desired']}
   // Centre and elevate each shot around the work being done. Once the
   // viewer orbits by hand they keep control until Follow is re-enabled.
@@ -42,12 +43,13 @@ export class Manufacture implements Experiment{
     const i=this.selected
     const [x,y,z,yaw,elevation,zoom]=([
       [0,.76,0,-.55,.42,.90],
-      [-.1,.64,0,-.38,.49,1.32],[.45,1.11,0,-.62,.34,1.32],
-      [1.18,.8,0,.67,.43,1.23],[0,.53,0,-.32,.18,.90],
-      [0,.67,0,-.39,.65,.95],[-.37,1.27,0,-.6,.39,1.12],
-      [.25,1.09,0,.46,.46,1.02],[-1.75,.62,0,-.78,.36,1.17],
-      [1.65,1.08,0,.76,.33,1.23],[0,.65,0,-.47,.52,.84]
+      [-.24,.51,0,-.29,.09,1.84],[.66,.82,0,.41,.48,2.03],
+      [1.53,.79,0,.82,.36,1.85],[0,.53,0,-.32,.18,.90],
+      [0,.67,0,-.39,.65,.95],[-.52,1.31,0,-.56,.54,1.57],
+      [.25,1.09,0,.46,.46,1.02],[-2.14,.56,0,-.73,.27,1.42],
+      [2.01,1.13,0,.76,.34,1.52],[0,.65,0,-.47,.52,.84]
     ][i]??[0,.51,0,-.62,.23,1.02])
+    this.dolly=0
     this.shotAge=0
     this.camera={from:{...this.ui.s.desired},to:{x,y,z,yaw,elevation,zoom}}
   }
@@ -182,11 +184,19 @@ export class Manufacture implements Experiment{
     const i=this.selected,prev=this.progress
     const rate=this.reduced?1.32:1
     this.progress=Math.max(0,Math.min(1,prev+dt*rate*(this.undo?-1.75:1)/durations[i]))
+    if(this.follow&&!this.reduced&&!this.camera){
+      const next=smooth((this.progress-.14)/.84)
+      this.ui.s.desired.yaw+=(next-this.dolly)*(i%2?.26:-.26)
+      this.ui.s.desired.zoom*=Math.exp((next-this.dolly)*(i===10?-.08:.12))
+      this.dolly=next
+    }
     const passed=(at:number)=>prev<at&&this.progress>=at
     const pan=[0,-.18,.1,.37,0,-.26,-.21,.18,-.48,.48,0][i]
     if(passed(.20))sound.fitting(i%2?'clip':'rail',1+(i%4)*.065,pan)
     if(passed(.63))sound.fitting([2,3,4,10].includes(i)?'engage':i===6?'latch':'pin',.9+(i%5)*.08,pan)
     if(passed(.81)&&(i===5||i===10))sound.wrench()
+    if(passed(.845))sound.fitting(i===10?'engage':'latch',.84+i*.02,-pan)
+    if(passed(.925)&&[5,6,7,8,9,10].includes(i))sound.fitting('pin',1.13,pan)
     if(this.undo&&prev>.94&&this.progress<=.94)sound.fitting('pin',.85)
     this.status()
     if(this.undo&&this.progress===0){

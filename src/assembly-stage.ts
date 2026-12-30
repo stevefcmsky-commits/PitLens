@@ -1,3 +1,4 @@
+import {Cutaway} from './cutaway'
 import * as T from 'three'
 import {fitting,smooth} from './fitting'
 import type {Studio} from './studio'
@@ -6,6 +7,7 @@ import type {Part} from './car'
 // A physical datum plane under the assembly, with a centreline at Z=0.
 // All guides are depth tested and share the car's world coordinates.
 export class AssemblyStage{
+  private cut:Cutaway
   private stands=new T.Group()
   private floor=new T.Mesh(new T.PlaneGeometry(18,14),new T.ShaderMaterial({
     transparent:true,depthWrite:false,
@@ -37,6 +39,7 @@ export class AssemblyStage{
   private tmp=new T.Vector3()
   private lit=new Set<T.Material>()
   constructor(private s:Studio){
+    this.cut=new Cutaway(s)
     this.floor.rotation.x=-Math.PI/2;this.floor.position.y=-.022;this.floor.renderOrder=-6
     this.floor.material.uniforms.accent.value.set(s.car.team.accent)
     this.guides.geometry.setAttribute('position',this.points)
@@ -65,13 +68,20 @@ export class AssemblyStage{
   draw(installed:Set<Part>,active:Part[],u:number,enter:number){
     const wheel=active.includes('front-wheels')
     const lift=installed.has('front-wheels')?0:.29*(wheel?1-smooth((u-.84)/.16):1)
-    const tray=active.includes('floor')?fitting('floor',1,u).y*(1+.26*(1-enter)):0
-    this.stands.visible=lift>.001
+    // Retract the battery carrier before raising the floor. The exterior
+    // chassis envelope closes only when the surrounding panels are seated.
+    const shell=installed.has('engine-cover')?1:active.includes('engine-cover')?smooth((u-.67)/.17):0
+    const pack=installed.has('battery')?1:active.includes('battery')?smooth((u-.69)/.15):0
+    this.cut.section(.17+2*shell,lift+.26-.31*pack)
+    const tray=active.includes('floor')?fitting('floor',1,u).y:0
+    this.stands.visible=lift>.001&&!active.includes('battery')
     this.stands.scale.y=Math.max(.01,(lift+tray+.036)/.326)
     let n=0
     for(const {key,side,group:g,center} of this.s.car.pieces){
       const loose=active.includes(key)
       g.visible=loose||installed.has(key)
+      // Internal geometry is occluded when the outer envelope closes.
+      if(shell===1&&['v6','battery','electric','turbo','gearbox'].includes(key))g.visible=false
       g.rotation.set(0,0,0)
       g.position.set(0,lift,0)
       if(!loose)continue
@@ -81,7 +91,7 @@ export class AssemblyStage{
       g.rotation.set(0,v.yaw,v.pitch)
       this.tmp.copy(center).applyQuaternion(g.quaternion)
       g.position.add(center).sub(this.tmp)
-      const reach=1+.26*(1-enter)
+      const reach=key==='floor'||key==='boards'||key==='battery'?1:1+.19*(1-enter)
       g.position.x+=v.x*reach;g.position.y+=v.y*reach;g.position.z+=v.z*reach
       const d=Math.hypot(v.x,v.y,v.z)*reach
       if(d<.07||n>=this.points.count-1)continue
@@ -109,6 +119,7 @@ export class AssemblyStage{
     }
   }
   dispose(){
+    this.cut.dispose()
     this.stands.removeFromParent()
     const meshes=this.stands.children as T.Mesh<T.BufferGeometry,T.Material>[]
     for(const g of new Set(meshes.map(m=>m.geometry)))g.dispose()
