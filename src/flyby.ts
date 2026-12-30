@@ -1,6 +1,6 @@
 import {CatmullRomCurve3,Vector3,MathUtils} from 'three'
 
-export const duration=10.8
+export const duration=8.8
 const v=(x:number,y:number,z:number)=>new Vector3(x,y,z)
 
 // Integrate a smooth velocity ramp at both ends. The camera only slows at
@@ -12,23 +12,23 @@ function distance(t:number){
   return t<.5?s:1-s
 }
 
-// One continuous dolly. Local -X is the nose. The path rises above the
-// cockpit rim, passes the rear axle and returns on the other side.
+// One sweep from a wide grid portrait, past the front axle and cockpit,
+// around the rear wing and back to the actual showroom framing.
 export class Flyby {
   private position=new CatmullRomCurve3([
-    v(-3.61,.256,.22),v(-3.56,.318,-.77),v(-2.9,.47,-1.46),
-    v(-1.86,.81,-1.59),v(-1.05,1.32,-1.13),v(-.51,1.48,-.48),
-    v(.25,1.35,-.93),v(1.36,.87,-1.57),v(2.65,.56,-1.36),
-    v(3.60,.738,-.16),v(3.78,1.26,1.83),v(2.46,1.76,3.95),
-    v(.23,2.04,5.35),v(-2.32,2.35,5.86),v(-4.26,2.54,5.83)
-  ],false,'catmullrom',.48)
+    v(-4.55,1.51,-6.88),v(-3.05,1.13,-6.55),v(-.9,.82,-5.9),
+    v(-.08,.7,-4.56),v(-.93,.93,-2.74),v(-1.09,1.29,-1.48),
+    v(-.39,1.55,-.86),v(.85,1.44,-1.33),v(2.44,1.09,-1.67),
+    v(3.73,.77,-.98),v(4.53,.74,.5),v(4.08,1.07,2.82),
+    v(2.1,1.63,4.75),v(-.49,2.25,5.86),v(-3.23,2.67,5.41)
+  ],false,'catmullrom',.45)
   private aim=new CatmullRomCurve3([
-    v(-2.46,.225,.065),v(-2.37,.267,-.318),v(-2.06,.334,-.34),
-    v(-1.38,.49,-.21),v(-.77,.67,-.07),v(-.69,.639,0),
-    v(-.05,.69,-.06),v(.72,.505,-.17),v(1.82,.47,-.235),
-    v(2.03,.584,0),v(1.36,.54,.06),v(.48,.5,.09),
-    v(.10,.47,.04),v(0,.46,0),v(0,.46,0)
-  ],false,'catmullrom',.48)
+    v(-.28,.51,0),v(-.14,.5,0),v(-.08,.5,0),
+    v(-.4,.48,0),v(-1.06,.44,-.15),v(-.83,.57,-.11),
+    v(-.33,.68,0),v(.31,.56,0),v(1.38,.49,-.19),
+    v(1.89,.54,-.06),v(1.13,.53,0),v(.5,.5,0),
+    v(.14,.47,0),v(0,.46,0),v(0,.46,0)
+  ],false,'catmullrom',.45)
   private eye=new Vector3()
   private target=new Vector3()
   sample(t:number,aspect:number){
@@ -38,7 +38,8 @@ export class Flyby {
     const wide=MathUtils.smoothstep(p,.62,1)
     const blend=MathUtils.smootherstep(p,.76,1)
     // Keep the close passes at the same physical distance on narrow screens.
-    const fov=47+portrait*22+7*Math.sin(Math.PI*p)**2-14*wide
+    const start=MathUtils.clamp(2*Math.atan((.53-.125*portrait)/aspect)*180/Math.PI,18,97)
+    const fov=MathUtils.lerp(start,47+portrait*22+7*Math.sin(Math.PI*p)**2-14*wide,MathUtils.smootherstep(p,.02,.34))
     const bank=Math.sin(2*Math.PI*p)*.042*(1-wide)
     return {eye,target,fov,bank,blend}
   }

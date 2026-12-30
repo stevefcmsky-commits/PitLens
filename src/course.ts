@@ -109,9 +109,9 @@ export class Course {
     const index=Math.floor(-x/sectorSize+.5)
     if(index===this.index)return false
     this.index=index
-    // Keep at least 720 m ahead and behind, including at a window swap.
+    // Keep at least 1200 m ahead and behind, including at a window swap.
     const points:CoursePoint[]=[]
-    for(let i=index-2;i<index+2;i++){
+    for(let i=index-3;i<index+3;i++){
       const offset=points.pop()?.at??0
       for(const p of sector(this.route,i)){
         p.at+=offset
@@ -145,7 +145,7 @@ export class Course {
     return {index:best,t,distance:Math.sqrt(d2)}
   }
   width(x:number,z:number){
-    if(Math.abs(x+this.index*sectorSize)>sectorSize*2-12)this.update(x)
+    if(Math.abs(x+this.index*sectorSize)>sectorSize*3-12)this.update(x)
     return this.nearest(x,z,7).distance
   }
   locate(x:number,z:number){

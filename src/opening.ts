@@ -1,43 +1,106 @@
 import * as T from 'three'
 import type {Studio} from './studio'
-import {t,icon} from './ui'
+import {t,icon,logo} from './ui'
+import {sampleLap} from './telemetry'
+import {sound} from './sound'
+import {Bench} from './bench'
+import {LaunchLights} from './launch-lights'
 import {duration,Flyby} from './flyby'
 
 export class Opening {
   private root=document.createElement('section')
+  private wall=document.createElement('div')
   private events=new AbortController()
   private motion=new Flyby()
-  private rotation=new T.Quaternion()
-  private matrix=new T.Matrix4()
+  private finalAim=new T.Vector3()
+  private lights:LaunchLights
+  private bench:Bench
+  private readout:HTMLElement
+  private gear:HTMLElement
   private age=0
+  private running=false
+  private holding=false
+  private pace=1
+  private controls=document.querySelectorAll<HTMLElement>('#bar,#dock,#overlay')
   constructor(private s:Studio,private end:()=>void){
+    const team=s.car.team,lap=sampleLap(team)
+    this.bench=new Bench(team.id)
+    this.lights=new LaunchLights(s.scene,team.accent)
+    this.wall.className='team-wall'
+    this.wall.textContent=team.name.toUpperCase()
+    this.wall.style.setProperty('--size',Math.min(23,156/team.name.length)+'vw')
+    document.querySelector('#horizon')!.append(this.wall)
     this.root.id='opening'
-    this.root.innerHTML=`<small>PITLENS　/　${s.car.team.car}</small>
-      <button type="button">${t('跳过','Skip')} ${icon('ChevronRight',15)}</button>
-      <div><b>${s.car.team.full}</b><span>${s.car.team.car}</span></div><i></i>`
+    this.root.dataset.state='waiting'
+    this.root.innerHTML=`<div class="brand">${logo}</div>
+      <button type="button" data-skip>${t('直接进入展厅','Skip to showroom')} ${icon('ChevronRight',16)}</button>
+      <div class="launch-title"><small>${team.car}　/　${lap.number}</small><strong>${lap.driver}</strong></div>
+      <div class="launch-meter"><b>000</b><span>KM/H<em>N</em></span></div>
+      <button type="button" data-launch><span>${icon('ChevronRight',17)}${icon('ChevronRight',17)}</span>
+        ${t('点击加速','Accelerate')} <kbd>${t('空格','SPACE')}</kbd></button>
+      <div class="launch-line" aria-hidden="true"><i></i></div>`
+    this.readout=this.root.querySelector('.launch-meter b')!
+    this.gear=this.root.querySelector('em')!
+    document.body.classList.add('launching')
     document.querySelector('#stage')!.append(this.root)
+    this.controls.forEach(el=>el.inert=true)
     const {signal}=this.events
-    window.addEventListener('pointerdown',this.stop,{capture:true,signal})
-    window.addEventListener('wheel',this.stop,{capture:true,passive:true,signal})
     window.addEventListener('keydown',e=>{
-      if(e.key==='Escape'||e.key===' '||e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation()}
-      this.stop()
+      if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+      if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();this.stop()}
+      else if(e.code==='Space'||e.key===' '||e.key==='Enter'&&e.target!==skip){
+        e.preventDefault();e.stopImmediatePropagation()
+        if(!e.repeat){this.holding=e.key!=='Enter';this.launch()}
+      }
     },{capture:true,signal})
+    window.addEventListener('keyup',e=>{if(e.code==='Space'||e.key===' ')this.holding=false},{signal})
+    window.addEventListener('blur',()=>this.holding=false,{signal})
     window.addEventListener('hashchange',this.stop,{signal})
-    this.root.querySelector('button')!.onclick=this.stop
+    const skip=this.root.querySelector<HTMLButtonElement>('[data-skip]')!
+    skip.onclick=this.stop
+    const button=this.root.querySelector<HTMLButtonElement>('[data-launch]')!
+    button.onclick=this.launch
     s.rotating=false
     s.beforeRender=this.draw
     s.changed=true
   }
+  private launch=()=>{
+    if(this.running)return
+    this.running=true
+    this.root.dataset.state='running'
+    sound.driving()
+    sound.start()
+  }
   tick(dt:number){
-    if(!document.hidden)this.age+=dt
-    if(this.age>=duration)this.stop()
+    if(!this.running||document.hidden)return false
+    this.pace+=((this.holding?1.36:1)-this.pace)*(1-Math.exp(-dt*7))
+    const step=dt*this.pace
+    this.age+=step
+    if(this.age>=duration){this.stop();return true}
+    const t=this.age/duration,b=this.bench
+    // Use the driving model for speed, gear changes, wheel rotation and
+    // lamp travel. A short brake phase brings the car onto the display floor.
+    b.step(step*1.42,1-T.MathUtils.smoothstep(t,.56,.61),.83*T.MathUtils.smoothstep(t,.61,.66),0)
+    this.s.car.roll(b.travel)
+    this.lights.update(b.travel,b.speed,1-T.MathUtils.smootherstep(t,.67,.92))
+    if(t<.65||b.speed>2)sound.engine(b.rpm,b.throttle,b.gear,false,b.dynamics)
+    else sound.stopEngine()
+    const speed=String(Math.round(b.speed)).padStart(3,'0'),gear=b.speed<1?'N':String(b.gear)
+    if(speed!==this.readout.textContent)this.readout.textContent=speed
+    if(gear!==this.gear.textContent)this.gear.textContent=gear
     return true
   }
   stop=()=>{
     if(this.events.signal.aborted)return
     this.events.abort()
+    this.lights.dispose()
+    if(this.age<duration)this.s.car.roll(0)
+    if(this.running)sound.stopEngine()
+    this.wall.remove()
     this.root.remove()
+    this.controls.forEach(el=>el.inert=false)
+    document.body.classList.remove('launching')
+    document.body.style.removeProperty('--return')
     if(this.s.beforeRender===this.draw)this.s.beforeRender=undefined
     this.s.changed=true
     this.end()
@@ -46,13 +109,22 @@ export class Opening {
     const cam=this.s.camera,t=this.age/duration
     const {eye,target,fov,bank,blend}=this.motion.sample(t,cam.aspect)
     this.root.style.setProperty('--progress',String(t))
-    this.root.style.setProperty('--cut',String(1-blend))
+    this.root.style.setProperty('--cut',String(1-T.MathUtils.smoothstep(t,.729,.846)))
+    this.wall.style.opacity=String(1-T.MathUtils.smootherstep(t,0,.22))
+    document.body.style.setProperty('--return',String(T.MathUtils.smoothstep(t,.846,.982)))
     // Studio has already framed its final shot. Interpolate into that actual
     // projection so a resize or a different aspect ratio never causes a cut.
-    this.matrix.lookAt(eye,target,cam.up)
-    this.rotation.setFromRotationMatrix(this.matrix)
-    cam.position.lerp(eye,1-blend)
-    cam.quaternion.slerp(this.rotation,1-blend)
+    // Interpolate direction and radius separately. A straight camera chord
+    // would dive into the body when turning around the rear axle.
+    const radius=eye.distanceTo(target)
+    cam.getWorldDirection(this.finalAim)
+    const finalRadius=-this.finalAim.dot(cam.position)
+    this.finalAim.multiplyScalar(finalRadius).add(cam.position)
+    eye.sub(target).normalize()
+    cam.position.sub(this.finalAim).normalize().lerp(eye,1-blend).normalize()
+    target.lerp(this.finalAim,blend)
+    cam.position.multiplyScalar(T.MathUtils.lerp(radius,finalRadius,blend)).add(target)
+    cam.lookAt(target)
     cam.rotateZ(bank)
     const offset=cam.projectionMatrix.elements[9]
     cam.near=.018

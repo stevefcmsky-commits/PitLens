@@ -2,25 +2,12 @@ import type {Part} from './car'
 import {heading,note,action,type Experiment,type LabShell} from './lab-view'
 import {t,toast} from './ui'
 import {AssemblyStage} from './assembly-stage'
-import {durations,smooth} from './fitting'
+import {durations,smooth,stepsFor} from './fitting'
 import {sound} from './sound'
 
-const steps:[string,string,Part[],number[]][]=[
- ['生存舱','Survival cell',['chassis'],[]],
- ['储能系统','Energy store',['battery'],[0]],
- ['混动总成','V6 & MGU-K',['v6','electric'],[1]],
- ['增压与传动','Turbo & drive',['turbo','gearbox','exhaust','rain-light'],[2]],
- ['底板','Floor',['floor','boards'],[3]],
- ['悬架与制动','Suspension',['front-suspension','rear-suspension','brakes'],[4]],
- ['座舱防护','Cockpit',['cockpit','halo'],[0]],
- ['车身覆盖件','Bodywork',['sidepods','engine-cover','cameras','mirrors'],[5,6]],
- ['鼻锥与前翼','Nose & wing',['nose','front-wing','front-plates'],[5]],
- ['尾翼组件','Rear wing',['rear-wing','rear-plates','ftm'],[3,7]],
- ['四轮','Wheels',['front-wheels','rear-wheels'],[8,9]]
-]
-const group=(part:Part)=>steps.findIndex(step=>step[2].includes(part))
-const name=(i:number)=>t(steps[i][0],steps[i][1])
 export class Manufacture implements Experiment{
+  private steps:ReturnType<typeof stepsFor>
+  private label(i:number){return t(this.steps[i][0],this.steps[i][1])}
   private order=[0]
   private selected=1
   private progress=0
@@ -54,9 +41,10 @@ export class Manufacture implements Experiment{
     this.camera={from:{...this.ui.s.desired},to:{x,y,z,yaw,elevation,zoom}}
   }
   constructor(private ui:LabShell,p:URLSearchParams){
+    this.steps=stepsFor(ui.s.car.team.id)
     for(const id of (p.get('built')??'').split('.')){
       const i=+id
-      if(steps[i]&&this.ready(i)&&!this.order.includes(i))this.order.push(i)
+      if(this.steps[i]&&this.ready(i)&&!this.order.includes(i))this.order.push(i)
     }
     this.selected=this.next()
     this.stage=new AssemblyStage(ui.s)
@@ -71,8 +59,8 @@ export class Manufacture implements Experiment{
     this.reset()
   }
   settings(){return {built:this.order.join('.')}}
-  private ready(i:number){return steps[i][3].every(k=>this.order.includes(k))}
-  private next(){return steps.findIndex((_,i)=>!this.order.includes(i)&&this.ready(i))}
+  private ready(i:number){return this.steps[i][3].every(k=>this.order.includes(k))}
+  private next(){return this.steps.findIndex((_,i)=>!this.order.includes(i)&&this.ready(i))}
   reset(){
     const s=this.ui.s
     s.setView('hero');Object.assign(s.desired,{y:.77,elevation:.41,zoom:.84})
@@ -81,21 +69,21 @@ export class Manufacture implements Experiment{
     Object.assign(s.rig,s.desired)
   }
   private pose(){
-    this.stage.draw(this.installed,steps[this.selected]?.[2]??[],this.progress,smooth(this.entering))
+    this.stage.draw(this.installed,this.steps[this.selected]?.[2]??[],this.progress,smooth(this.entering))
   }
-  select(part:Part){if(group(part)===this.selected)this.act('fit','')}
+  select(part:Part){if(this.steps[this.selected]?.[2].includes(part))this.act('fit','')}
   render(){
     const {panel,deck,hud,s}=this.ui
     const n=this.order.length,done=this.selected<0
-    this.installed=new Set(this.order.flatMap(i=>steps[i][2]))
+    this.installed=new Set(this.order.flatMap(i=>this.steps[i][2]))
     this.stepKey=''
-    hud.innerHTML=`<div class="lab-stamp"><div class="lab-state">${s.car.team.car}　${n} / ${steps.length}</div><b>${done?t('装配完成','Car complete'):name(this.selected)}</b></div>
+    hud.innerHTML=`<div class="lab-stamp"><div class="lab-state">${s.car.team.car}　${n} / ${this.steps.length}</div><b>${done?t('装配完成','Car complete'):this.label(this.selected)}</b></div>
     <div class="assembly-status"><small></small>
-      <div>${steps.map((_,i)=>`<i class="${this.order.includes(i)?'built':this.selected===i?'working':''}"></i>`).join('')}</div>
+      <div>${this.steps.map((_,i)=>`<i class="${this.order.includes(i)?'built':this.selected===i?'working':''}"></i>`).join('')}</div>
     </div><div class="assembly-camera">${action('follow',t('跟随镜头','Follow'),'Focus',this.follow)}</div>`
     const scroll=panel.scrollTop
     panel.innerHTML=heading('06   /   ASSEMBLY',t('整车装配','Assembly'),t('从生存舱开始，自选可安装的组件。带锁的项目会提示前置步骤。','Start from the survival cell. Select any ready part or tap a lock for its requirements.'))+
-      `<div class="build-list">${steps.map((_,i)=>`<button data-act="select" data-value="${i}" aria-pressed="${i===this.selected}" ${this.order.includes(i)?'disabled':''}><span>${String(i+1).padStart(2,'0')}</span>${name(i)}<b>${this.order.includes(i)?'✓':this.ready(i)?'＋':t('待解锁','Locked')}</b></button>`).join('')}</div>`+
+      `<div class="build-list">${this.steps.map((_,i)=>`<button data-act="select" data-value="${i}" aria-pressed="${i===this.selected}" ${this.order.includes(i)?'disabled':''}><span>${String(i+1).padStart(2,'0')}</span>${this.label(i)}<b>${this.order.includes(i)?'✓':this.ready(i)?'＋':t('待解锁','Locked')}</b></button>`).join('')}</div>`+
       note('流程按模型分组设计，实际生产顺序与装配公差各队不同。','Assembly order follows model groups. Team procedures and tolerances vary.')
     panel.scrollTop=scroll
     deck.innerHTML=action('undo',t('撤回','Undo'),'RotateCcw')+action('reset',t('重置','Reset'))+
@@ -131,9 +119,9 @@ export class Manufacture implements Experiment{
     this.ui.s.rotating=false
     if(id==='select'){
       const i=+value
-      if(!steps[i]||this.order.includes(i))return
+      if(!this.steps[i]||this.order.includes(i))return
       if(!this.ready(i)){
-        toast(t('请先安装 ','Fit first · ')+steps[i][3].filter(k=>!this.order.includes(k)).map(name).join(' · '))
+        toast(t('请先安装 ','Fit first · ')+this.steps[i][3].filter(k=>!this.order.includes(k)).map(i=>this.label(i)).join(' · '))
         return
       }
       if(this.selected===i)return

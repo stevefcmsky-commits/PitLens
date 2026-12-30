@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {setup} from './lab-browser.mjs'
-const {p,click,shot,go,done}=await setup('haa/studio?test=driver')
+const {p,click,shot,go,share,done}=await setup('haa/studio?test=driver')
 const menu='.route-menu[open]'
 const open=async()=>{await click('.course-map');await p.waitForSelector(menu)}
 try{
@@ -30,10 +30,21 @@ try{
   await open()
   await click('[data-route=sprint]')
   await click('[value=apply]')
+  const link=await share()
+  assert.match(link,/course=sprint&seed=58271/)
+  await go('fer/studio?test=driver&driver=44&course=sprint&seed=64923')
+  await open()
+  assert.equal(await p.inputValue('[name=route]'),'64923')
+  await click('[data-range="1000"]')
+  await p.waitForSelector('.course-map[data-range="1000"]')
   await shot('sprint')
   await p.keyboard.down('w')
   await p.waitForFunction(()=>Number(document.querySelector('[data-speed]').textContent)>55)
   await p.keyboard.up('w')
+  await open()
+  await click('[data-range="300"]')
+  await p.waitForSelector('.course-map[data-range="300"]')
+  assert.ok(Number(await p.textContent('[data-speed]'))>25)
   await p.keyboard.down('Space')
   await p.waitForFunction(()=>Number(document.querySelector('[data-speed]').textContent)===0)
   await p.keyboard.up('Space')

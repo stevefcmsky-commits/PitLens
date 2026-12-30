@@ -2,7 +2,7 @@ import * as T from 'three'
 import type {Bench} from './bench'
 import type {Car} from './car'
 import {Course,type Route} from './course'
-import {currentRoute,routeMenu} from './route-menu'
+import {currentRoute,routeMenu,mapRange} from './route-menu'
 import {Road} from './road'
 import {Skids} from './skids'
 import {t} from './ui'
@@ -118,7 +118,7 @@ export class Practice {
   private map=document.createElement('canvas')
   private context=this.map.getContext('2d')!
   private lastDraw=-1
-  private preview=300
+  private preview=mapRange(0)
   constructor(private car:Car){
     const front=car.specimen('front-wheels')!.center
     const rear=car.specimen('rear-wheels')!.center
@@ -182,6 +182,7 @@ export class Practice {
     ctx.fillStyle='rgba(8,13,20,.87)'
     ctx.fillRect(-120,-120,240,240)
     const course=this.path.course
+    this.button.dataset.range=String(Math.round(this.preview))
     const scale=course?159/this.preview:2
     const px=(lateral:number)=>scale*(z-lateral),py=(forward:number)=>scale*(forward-x)
     if(course){
@@ -212,7 +213,7 @@ export class Practice {
         ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(px(here.z),py(here.x))
         ctx.lineWidth=3;ctx.strokeStyle='#ffbd65';ctx.stroke()
       }
-      this.label.textContent=here.distance>6?t('救援','Recover'):here.ahead<540?
+      this.label.textContent=here.distance>6?t('救援','Recover'):here.ahead<=Math.max(540,this.preview)?
         (here.turn>0?'↰ ':'↱ ')+(here.ahead<4?'R'+Math.round(1/Math.abs(here.turn)):Math.round(here.ahead)+' m'):t('换赛道','Course')
     }else{
       this.label.textContent=t('换赛道','Course')
@@ -247,7 +248,10 @@ export class Practice {
   step(b:Bench,dt:number){
     const {speed,dynamics:d}=b
     this.skids.update(b,dt)
-    if(!speed&&!d.frontDistance&&!d.rearDistance)return
+    if(!speed&&!d.frontDistance&&!d.rearDistance){
+      if(this.preview!==mapRange(0)){this.preview=mapRange(0);this.drawMap()}
+      return
+    }
     for(const {pivot,spin,radius} of this.car.wheels){
       const {x,z}=pivot.position
       const tyre=d.tyres[(x<0?0:2)+(z>0?0:1)]
@@ -259,7 +263,7 @@ export class Practice {
       this.trace.push({x,z})
       if(this.trace.length>180)this.trace.shift()
     }
-    this.preview=300+Math.min(240,.9*speed)
+    this.preview=mapRange(speed)
     if(speed===0||performance.now()-this.lastDraw>50)this.drawMap()
   }
   show(visible:boolean){
@@ -273,7 +277,7 @@ export class Practice {
     this.skids.reset()
     this.path.reset()
     this.trace=[]
-    this.preview=300
+    this.preview=mapRange(0)
     this.drawMap()
     this.syncRoad()
     this.car.root.rotation.y=0

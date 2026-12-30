@@ -1,3 +1,4 @@
+import {currentRoute,selectRoute} from './route-menu'
 import {Opening} from './opening'
 import {remote} from './remote'
 import {Laboratory} from './lab'
@@ -440,7 +441,7 @@ function events(){
   $('#dialog').onclick=e=>{if(e.target===$('#dialog'))$<HTMLDialogElement>('#dialog').close()}
   document.onfullscreenchange=()=>{if(s.view!=='telemetry')updateTools()}
   document.addEventListener('keydown',e=>{
-    if(busy||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
+    if(opening||busy||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
     if(stand&&e.key==='Escape'){actions('end-test');return}
     if(e.code==='KeyF'&&stand&&!stand.pit&&!e.repeat&&!(e.target as HTMLElement).matches('input,select,textarea')){
       e.preventDefault();actions('freeze');return
@@ -467,7 +468,7 @@ function share(){
   const {view:mode}=s,team=car(),[second,...extra]=s.rivals
   const other=second&&sampleLap(second.team)
   const driver=sampleLap(team).number
-  const url=sceneLink({team:team.id,mode,lab:lab?.snapshot(),test:stand?.mode,part:s.active,pose:s.currentPose,solo:s.solo,ghost:s.ghost,
+  const url=sceneLink({team:team.id,mode,lab:lab?.snapshot(),test:stand?.mode,route:stand?currentRoute():undefined,part:s.active,pose:s.currentPose,solo:s.solo,ghost:s.ghost,
     split:Math.round(100*s.targetSplit),layer:s.layer,only:s.only,
     language:document.documentElement.lang,round:round.slug,driver:driver===team.no?undefined:driver,
     extra:extra.map(c=>c.team.id),extraDrivers:extra.map(c=>sampleLap(c.team).number===c.team.no?undefined:sampleLap(c.team).number),
@@ -549,7 +550,10 @@ async function openScene(scene:Scene){
     Object.assign(comparison,{metric:scene.metric??'lap',collapsed:false,expanded:false})
     render()
   }
-  if(scene.mode==='studio'&&scene.test)startTest(scene.test)
+  if(scene.mode==='studio'&&scene.test){
+    if(scene.route)selectRoute(scene.route)
+    startTest(scene.test)
+  }
   if(scene.pose&&scene.mode!=='lab'&&scene.mode!=='evo'&&scene.mode!=='compare')camera(scene.pose)
 }
 async function main(){

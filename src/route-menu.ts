@@ -5,6 +5,9 @@ const seed=()=>10000+Math.floor(Math.random()*90000)
 let active:Route={seed:seed(),profile:'mixed'}
 const name=(p:Profile)=>p==='mixed'?t('综合','Mixed'):p==='technical'?t('多弯','Technical'):p==='fast'?t('高速','Fast'):p==='sprint'?t('长直道','Sprint'):t('练习场','Grid')
 export const currentRoute=()=>active
+export const selectRoute=(route:Route)=>{active=route}
+let range=0
+export const mapRange=(kmh:number)=>range||300+Math.min(240,.9*kmh)
 
 export function routeMenu(onPick:(route:Route,recover:boolean)=>void){
   const dialog=document.createElement('dialog')
@@ -16,6 +19,11 @@ export function routeMenu(onPick:(route:Route,recover:boolean)=>void){
     <canvas width="960" height="240"></canvas>
     <div class="route-id"><label>${t('路线编号','Route ID')}<input name="route" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{5}" required maxlength="5" value="${active.seed}"></label>
     <button type="button" data-shuffle>↻　${t('随机生成','Shuffle')}</button></div>
+    <div class="map-range"><span>${t('小地图前瞻','Map range')}</span>
+      <button type="button" data-range="0">${t('随速','Auto')}</button>
+      <button type="button" data-range="300">300 m</button>
+      <button type="button" data-range="1000">1 km</button>
+    </div>
     <p></p>
     <footer><button value="recover" formnovalidate>${t('救援回赛道','Recover')}</button><button value="apply">${t('从起点出发','Start at grid')}　→</button></footer></form>`
   document.body.append(dialog)
@@ -53,6 +61,14 @@ export function routeMenu(onPick:(route:Route,recover:boolean)=>void){
   }
   for(const b of dialog.querySelectorAll<HTMLButtonElement>('[data-route]'))b.onclick=()=>{profile=b.dataset.route as Profile;draw()}
   id.oninput=draw
+  const options=dialog.querySelectorAll<HTMLButtonElement>('[data-range]')
+  const syncRange=()=>options.forEach(btn=>btn.setAttribute('aria-pressed',String(range===Number(btn.dataset.range))))
+  syncRange()
+  for(const btn of options)btn.onclick=()=>{
+    range=Number(btn.dataset.range)
+    syncRange()
+    if(profile===active.profile&&+id.value===active.seed)dialog.close()
+  }
   shuffle.onclick=()=>{id.value=String(seed());draw()}
   dialog.querySelector<HTMLButtonElement>('[value=cancel]')!.onclick=()=>dialog.close()
   dialog.querySelector('form')!.onsubmit=e=>{

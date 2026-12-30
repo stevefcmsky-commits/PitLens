@@ -91,7 +91,7 @@ export class AssemblyStage{
       g.rotation.set(0,v.yaw,v.pitch)
       this.tmp.copy(center).applyQuaternion(g.quaternion)
       g.position.add(center).sub(this.tmp)
-      const reach=key==='floor'||key==='boards'||key==='battery'?1:1+.19*(1-enter)
+      const reach=key==='floor'||key==='boards'&&this.s.car.team.id!=='rbr'||key==='battery'?1:1+.19*(1-enter)
       g.position.x+=v.x*reach;g.position.y+=v.y*reach;g.position.z+=v.z*reach
       const d=Math.hypot(v.x,v.y,v.z)*reach
       if(d<.07||n>=this.points.count-1)continue

@@ -1,3 +1,4 @@
+import {profiles,type Profile,type Route} from './course.ts'
 import type {LabLaunch} from './lab-view'
 import type {Mode,Pose} from './studio'
 import type {Part} from './car'
@@ -22,7 +23,7 @@ export type Scene={
   extra?:string[],extraDrivers?:(number|undefined)[],metric?:Metric,
   split?:number,layer?:string,only?:boolean,pose?:Pose,solo?:boolean,ghost?:boolean,explode?:number,aero?:number,conventional?:boolean,
   airspeed?:number,pace?:number,density?:number,band?:number,colours?:boolean,fan?:boolean,fog?:boolean,thin?:boolean,wake?:boolean,
-  test?:'car'|'wheel'|'driver'|'pit',round?:string,pair?:boolean,time?:number,date?:string,row?:number
+  route?:Route,test?:'car'|'wheel'|'driver'|'pit',round?:string,pair?:boolean,time?:number,date?:string,row?:number
 }
 
 const modes:Mode[]=['studio','parts','wind','evo','compare','telemetry','lab']
@@ -50,8 +51,11 @@ export function readScene(hash:string,teams:readonly TeamID[],parts:readonly Par
   }
   const sheet=p.get('sheet')
   const test=p.get('test')
+  const profile=p.get('course') as Profile,seed=p.get('seed')
+  const route=mode==='studio'&&(test==='driver'||test==='car'||test==='wheel')&&profiles.includes(profile)&&seed&&/^[1-9]\d{4}$/.test(seed)
+    ?{profile,seed:Number(seed)}:undefined
   const lab=mode==='lab'?{name:part??'freeze',values:p}:undefined
-  return {team,mode:mode as Mode,lab,test:mode==='studio'&&(test==='car'||test==='wheel'||test==='driver'||test==='pit')?test:undefined,language:p.get('lang')==='en'?'en':'zh-CN',
+  return {team,mode:mode as Mode,lab,route,test:mode==='studio'&&(test==='car'||test==='wheel'||test==='driver'||test==='pit')?test:undefined,language:p.get('lang')==='en'?'en':'zh-CN',
     part:parts.includes(part as Part)?part:undefined,
     secondary:validSecond,extra,extraDrivers,metric:sheet==='model'||sheet==='files'?sheet:'lap',
     pose:poses.includes(pose as Pose)&&(pose!=='plate'||mode==='studio')?pose as Pose:undefined,
@@ -73,7 +77,10 @@ export function sceneLink(s:Scene){
   if(s.language==='en')put('lang','en')
   if(s.round)put('round',s.round)
   put('driver',s.driver)
-  if(s.mode==='studio')put('test',s.test)
+  if(s.mode==='studio'){
+    put('test',s.test)
+    if(s.route&&s.test&&s.test!=='pit'){put('course',s.route.profile);put('seed',s.route.seed)}
+  }
   if(s.mode==='compare'){
     put('against',s.secondary);put('other',s.rivalDriver)
     s.extra?.slice(0,2).forEach((id,i)=>{

@@ -10,7 +10,7 @@ test('different seeds and modes vary the line, with stable sections in either di
   const same=c.update(-.1)
   assert.equal(same,false)
   c.update(-1e7);c.update(1e7)
-  assert.ok(c.points.length<1600)
+  assert.ok(c.points.length<2400)
   c.update(0)
   assert.deepEqual(c.points,first)
   assert.notDeepEqual(new Course({...options,seed:28227}).points,first)
@@ -52,8 +52,8 @@ test('the visible road never reaches the ends of the rolling window',()=>{
   const c=new Course(options)
   for(const x of [-240.001,-239.999,240,721,-1e7,1e8]){
     c.update(x)
-    assert.ok(c.points[0].x-x>=720&&x-c.points.at(-1)!.x>=720)
-    assert.equal(c.points.filter(p=>p.x%sectorSize===0).length,5)
+    assert.ok(c.points[0].x-x>=1200&&x-c.points.at(-1)!.x>=1200)
+    assert.equal(c.points.filter(p=>p.x%sectorSize===0).length,7)
     for(let i=1;i<c.points.length;i++)assert.ok(c.points[i].at>c.points[i-1].at)
   }
 })
