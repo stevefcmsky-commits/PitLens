@@ -12,6 +12,7 @@ const {smootherstep}=MathUtils
 export class Opening {
   private root=document.createElement('section')
   private wall=document.createElement('div')
+  private horizon=document.querySelector<HTMLElement>('#horizon')!
   private events=new AbortController()
   private motion=new Flyby()
   private lights:LaunchLights
@@ -30,7 +31,7 @@ export class Opening {
     this.wall.className='team-wall'
     this.wall.textContent=team.name.toUpperCase()
     this.wall.style.setProperty('--size',Math.min(29,185/team.name.length)+'vw')
-    document.querySelector('#horizon')!.append(this.wall)
+    this.horizon.append(this.wall)
     this.root.id='opening'
     this.root.dataset.state='waiting'
     this.root.innerHTML=`<div class="brand">${logo}</div>
@@ -126,6 +127,9 @@ export class Opening {
     if(!this.run.done)this.s.car.roll(0)
     if(this.running)sound.stopEngine()
     this.wall.remove()
+    this.horizon.style.removeProperty('opacity')
+    this.horizon.style.removeProperty('visibility')
+    this.horizon.classList.remove('grid-light')
     this.root.remove()
     this.controls.forEach(el=>el.inert=false)
     document.body.classList.remove('launching')
@@ -142,7 +146,13 @@ export class Opening {
     const t=this.run.progress
     this.root.style.setProperty('--progress',String(t))
     this.root.style.setProperty('--cut',String(1-smootherstep(t,.758,.858)))
-    this.wall.style.opacity=String(1-smootherstep(t,.015,.218))
+    // Fade the grid lights to black during the run. Hide the entire
+    // backdrop once dark so WebKit can skip compositing it behind WebGL.
+    const light=1-smootherstep(t,.015,.218)+smootherstep(t,.73,.915)
+    this.horizon.classList.toggle('grid-light',t<.835)
+    this.wall.hidden=t>=.218
+    this.horizon.style.opacity=String(light)
+    this.horizon.style.visibility=light<.001?'hidden':'visible'
     if(t>.835)document.body.style.setProperty('--return',String(smootherstep(t,.835,1)))
     this.motion.apply(this.s.camera,t)
   }

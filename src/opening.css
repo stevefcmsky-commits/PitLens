@@ -1,7 +1,9 @@
 .launching,.launching #stage{background:#020304}
 .launching :is(#bar,#dock,#overlay){opacity:var(--return,0);pointer-events:none}
-.launching #stage:before{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;opacity:calc(1 - var(--return,0));background:linear-gradient(#020304,transparent 11%,transparent 76%,#020304)}
+.launching #stage:before{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;opacity:calc(1 - var(--return,0));background:linear-gradient(#020304,transparent) top/100% 11% no-repeat,linear-gradient(transparent,#020304) bottom/100% 24% no-repeat}
 .launching #horizon{isolation:isolate}
+body.launching #horizon.grid-light{background:#020304}
+body.launching #horizon.grid-light:before{display:none}
 .launching #horizon:after{content:"";position:absolute;inset:0;opacity:calc(1 - var(--return,0));background:radial-gradient(ellipse 58% 34% at 51% 54%,#1e2229,#090b0e 53%,#020304 98%)}
 .team-wall{position:absolute;z-index:1;top:32%;left:50%;transform:translate(-50%,-50%) scaleX(1.08);font:700 min(var(--size),46vh)/1 Cond,sans-serif;letter-spacing:-.04em;white-space:nowrap;background:linear-gradient(174deg,#4a4c50,#232529 46%,#0b0c0f 84%);background-clip:text;color:transparent}
 #opening{position:fixed;inset:0;z-index:8;overflow:hidden;color:#fafaf9;opacity:var(--cut,1);touch-action:none;user-select:none;-webkit-user-select:none;--x:clamp(22px,4.3vw,96px);--y:max(3.4dvh,env(safe-area-inset-top),18px);--base:max(6dvh,26px,env(safe-area-inset-bottom));--gauge:clamp(58px,7vi,154px);--disc:clamp(54px,7.6dvh,96px)}
@@ -59,7 +61,7 @@
 @media(max-width:670px) and (orientation:portrait){
   .launch-title,.launch-meter{bottom:calc(var(--base) + clamp(114px,14dvh,160px))}
   .team-wall{top:33%;transform:translate(-50%,-50%) scaleX(1.02)}
-  .launching #stage:before{background:linear-gradient(#020304,transparent 17%,transparent 60%,#02030488 78%,#020304)}
+  .launching #stage:before{background:linear-gradient(#020304,transparent) top/100% 17% no-repeat,linear-gradient(transparent,#02030488 45%,#020304) bottom/100% 40% no-repeat}
   #opening [data-launch]{bottom:var(--base)}
 }
 @media(max-height:560px) and (orientation:landscape){
