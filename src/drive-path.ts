@@ -1,7 +1,10 @@
+import type {Course} from './course.ts'
+
 // Positions in metres. The Three.js car faces -X, a positive yaw turns to +Z.
 // Integrate the body velocity around the centre of mass, then locate the
 // model origin (it need not be halfway between the two axles).
 export class DrivePath {
+  course?:Course
   x=0
   z=0
   heading=0
@@ -13,6 +16,7 @@ export class DrivePath {
     this.wheelbase=wheelbase
     this.rearOffset=rearOffset
   }
+  width(x:number,z:number){return this.course?.width(x,z)??roadWidth(x,z)}
   reset(){
     this.x=this.z=this.heading=0
   }

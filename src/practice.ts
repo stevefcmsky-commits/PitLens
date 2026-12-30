@@ -1,12 +1,22 @@
 import * as T from 'three'
 import type {Bench} from './bench'
 import type {Car} from './car'
+import {Course,type Route} from './course'
+import {currentRoute,routeMenu} from './route-menu'
+import {Road} from './road'
+import {t} from './ui'
 import {DrivePath} from './drive-path'
 
 export class Practice {
+  private road:Road
+  private driving={value:0}
+  private button=document.createElement('button')
+  private label=document.createElement('span')
+  private picker?:HTMLDialogElement
+  get choosing(){return !!this.picker?.open}
   private offset={value:new T.Vector2()}
   private ground=new T.Mesh(new T.PlaneGeometry(190,190),new T.ShaderMaterial({
-    uniforms:{offset:this.offset},transparent:true,depthWrite:false,
+    uniforms:{offset:this.offset,driving:this.driving},transparent:true,depthWrite:false,
     vertexShader:`varying vec3 ground;
       void main(){
         vec4 p=modelMatrix*vec4(position,1.);
@@ -15,6 +25,7 @@ export class Practice {
       }`,
     fragmentShader:`varying vec3 ground;
       uniform vec2 offset;
+      uniform float driving;
       float line(float d,float width){
         float edge=max(fwidth(d),.012);
         return 1.-smoothstep(width-edge,width+edge,d);
@@ -50,6 +61,9 @@ export class Practice {
         color+=vec3(.14,.08,.015)*rim;
         float spots=line(abs(mod(along+3.,6.)-3.),.095)*line(abs(lane-5.72),.08);
         color+=vec3(1.5,1.8,2.)*spots;
+        if(driving>.5){
+          color=vec3(.012,.018,.027)*(.85+.19*noise)+min(1.,joints)*vec3(.009,.012,.018);
+        }
         float fade=1.-smoothstep(40.,83.,length(ground.xz));
         gl_FragColor=vec4(color,fade);
         #include <tonemapping_fragment>
@@ -91,7 +105,9 @@ export class Practice {
     const rear=car.specimen('rear-wheels')!.center
     this.path=new DrivePath(rear.x-front.x,rear.x,Math.abs(front.z)*2,Math.abs(rear.z)*2)
     this.map.width=this.map.height=240
-    this.map.className='course-map'
+    this.button.className='course-map'
+    this.button.type='button'
+    this.button.append(this.map,this.label)
     this.map.setAttribute('aria-hidden','true')
     this.ground.rotation.x=-Math.PI/2
     this.ground.position.y=-.009
@@ -101,10 +117,44 @@ export class Practice {
     this.ceiling.position.y=6.4
     this.ceiling.renderOrder=-8
     car.root.parent!.add(this.ground,this.ceiling)
+    this.road=new Road(car.root.parent!)
+    this.choose(currentRoute())
   }
-  attach(parent:HTMLElement){
-    parent.append(this.map)
+  private choose(route:Route){
+    this.path.course=route.profile==='pad'?undefined:new Course(route)
+    this.driving.value=this.path.course?1:0
+    this.road.mesh.visible=!!this.path.course&&this.ground.visible
+    this.reset()
+  }
+  attach(parent:HTMLElement,reset:()=>void){
+    parent.append(this.button)
+    this.button.title=t('点击更换赛道或回到路面','Change course or recover')
+    this.button.setAttribute('aria-label',this.button.title)
+    this.button.onclick=()=>{
+      if(this.choosing)return
+      this.picker=routeMenu((route,recover)=>{
+        const p=this.path,position=recover?p.course?.locate(p.x,p.z):undefined
+        reset()
+        if(!recover)this.choose(route)
+        else{
+          this.reset()
+          if(position){
+            p.x=position.x;p.z=position.z;p.heading=position.heading
+            this.syncRoad()
+            this.drawMap()
+          }
+        }
+      })
+    }
     this.drawMap()
+  }
+  private syncRoad(){
+    const {course,x,z}=this.path
+    this.offset.value.set(x%96,z%96)
+    if(course){
+      course.update(x)
+      this.road.sync(course,x,z)
+    }
   }
   private drawMap(){
     const ctx=this.context
@@ -113,9 +163,33 @@ export class Practice {
     ctx.clearRect(-120,-120,240,240)
     ctx.fillStyle='rgba(8,13,20,.87)'
     ctx.fillRect(-120,-120,240,240)
+    const course=this.path.course
+    const scale=course?1.12:2
+    const px=(lateral:number)=>scale*(z-lateral),py=(forward:number)=>scale*(forward-x)
+    if(course){
+      const here=course.locate(x,z)
+      ctx.translate(0,35)
+      ctx.beginPath()
+      for(const p of course.points)ctx.lineTo(px(p.z),py(p.x))
+      ctx.lineWidth=14;ctx.strokeStyle='#546676';ctx.stroke()
+      ctx.lineWidth=2;ctx.strokeStyle='#b8cfde';ctx.stroke()
+      ctx.beginPath()
+      for(let i=here.index;i<course.points.length;i++){
+        const p=course.points[i]
+        if(p.at-here.at>175)break
+        ctx.lineTo(px(p.z),py(p.x))
+      }
+      ctx.lineWidth=4;ctx.strokeStyle='#83ffe2';ctx.stroke()
+      if(here.distance>6){
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(px(here.z),py(here.x))
+        ctx.lineWidth=3;ctx.strokeStyle='#ffbd65';ctx.stroke()
+      }
+      this.label.textContent=here.distance>6?t('救援','Recover'):here.ahead<220?
+        (here.turn>0?'↰ ':'↱ ')+(here.ahead<4?'R'+Math.round(1/Math.abs(here.turn)):Math.round(here.ahead)+' m'):t('换赛道','Course')
+    }else{
+      this.label.textContent=t('换赛道','Course')
     // Fixed north, 120-metre window. The map shares the ground's 96 m tile.
     const north=Math.floor(x/96)*96,east=Math.floor(z/96)*96
-    const px=(lateral:number)=>2*(z-lateral),py=(forward:number)=>2*(forward-x)
     ctx.beginPath()
     for(const shift of [0,96]){
       ctx.moveTo(-120,py(north+shift));ctx.lineTo(120,py(north+shift))
@@ -127,6 +201,7 @@ export class Practice {
     }
     ctx.lineWidth=21;ctx.strokeStyle='#404955';ctx.stroke()
     ctx.lineWidth=1;ctx.strokeStyle='#a6afbd';ctx.setLineDash([4,5]);ctx.stroke();ctx.setLineDash([])
+    }
     ctx.beginPath()
     for(const sample of this.trace)ctx.lineTo(px(sample.z),py(sample.x))
     ctx.lineTo(0,0);ctx.lineWidth=3.6;ctx.strokeStyle='#ff5761';ctx.stroke()
@@ -148,7 +223,7 @@ export class Practice {
       const tyre=d.tyres[(x<0?0:2)+(z>0?0:1)]
       spin.rotation.z=(spin.rotation.z+tyre.travel/radius)%(2*Math.PI)
     }
-    this.offset.value.set(this.path.x%96,this.path.z%96)
+    this.syncRoad()
     const {x,z}=this.path,last=this.trace.at(-1)
     if(!last||Math.hypot(x-last.x,z-last.z)>.5){
       this.trace.push({x,z})
@@ -158,18 +233,22 @@ export class Practice {
   }
   show(visible:boolean){
     this.ground.visible=this.ceiling.visible=visible
+    this.road.mesh.visible=visible&&!!this.path.course
+    this.button.hidden=!visible
     this.car.root.rotation.y=visible?this.path.heading:0
   }
   reset(){
     this.path.reset()
     this.trace=[]
     this.drawMap()
-    this.offset.value.set(0,0)
+    this.syncRoad()
     this.car.root.rotation.y=0
   }
   dispose(){
     this.car.root.rotation.y=0
-    this.map.remove()
+    this.button.remove()
+    this.picker?.remove()
+    this.road.dispose()
     this.ceiling.removeFromParent()
     this.ceiling.geometry.dispose()
     this.ceiling.material.dispose()

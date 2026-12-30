@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type {Car} from './car'
+import {Seat} from './seat'
 import {frontAxle} from './front-axle'
 import {Suspension} from './service'
 
@@ -64,13 +65,15 @@ export class DriverView{
   private target=new T.Vector3()
   private gaze=0
   private restoreHalo?:()=>void
-  constructor(private car:Car){
+  private trim:Seat
+  constructor(private car:Car,changed:()=>void){
+    this.trim=new Seat(car.team.id,changed)
     const dash=car.assemblies.dash!.bounds.getCenter(new T.Vector3())
     const halo=car.specimen('halo')!
     const height=halo.center.y+halo.size.y/2
-    const level=Math.min(dash.y+.191,height-.091)
-    this.eye=dash.clone().add(new T.Vector3(.395,0,0))
-    this.eye.y=Math.max(dash.y+.14,level)
+    const level=Math.min(dash.y+.138,height-.106)
+    this.eye=dash.clone().add(new T.Vector3(.307,0,0))
+    this.eye.y=Math.max(dash.y+.126,level)
     this.eye.z=0
     if(car.team.id==='wil'){
       // The FW48 projects the exterior lettering through both sides of
@@ -107,13 +110,21 @@ export class DriverView{
   }
   camera=(cam:T.PerspectiveCamera,aspect:number)=>{
     cam.near=.018
-    cam.fov=2*Math.atan(Math.max(.66,Math.min(1.08,.68/aspect)))*180/Math.PI+this.rush*5
+    const {forward,height,field}=this.trim
+    cam.fov=2*Math.atan(Math.max(.55,Math.min(1.1,.765/aspect)))*180/Math.PI+this.rush*3+field
     const root=this.car.root
-    this.target.copy(this.eye);this.target.x+=this.forward;this.target.z+=this.sway
+    this.target.copy(this.eye)
+    this.target.x+=this.forward-forward*.001
+    this.target.y+=height*.001
+    this.target.z+=this.sway
     cam.position.copy(root.localToWorld(this.target))
-    cam.lookAt(root.localToWorld(this.target.set(this.eye.x-1,this.eye.y-.258+this.forward*.64,this.sway-this.gaze)))
+    // Keep the road and shift lights visible at every seating distance.
+    const pitch=.227+forward*.0008+height*.0013-this.forward*.64
+    this.target.x-=1;this.target.y-=pitch;this.target.z-=this.gaze
+    cam.lookAt(root.localToWorld(this.target))
   }
   dispose(){
+    this.trim.dispose()
     this.restoreHalo?.()
   }
 }

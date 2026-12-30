@@ -70,3 +70,12 @@
   .tyre-cells{display:none}
   .tyre-monitor:has([aria-expanded=true]) .tyre-cells{display:flex}
 }
+
+.instruments [data-details]{display:none}
+@media(max-width:760px),(max-height:560px){
+  :is(.driving #stand,#stage[data-mode=lab] #overlay,body[data-mode=lab] #overlay) .instruments button[data-details]{display:block;position:absolute;bottom:4px;right:8px;min-height:18px;padding:0 4px;border-radius:3px;color:#ccdef0;border:1px solid #b0bbcb55;font:10px Barlow,sans-serif;pointer-events:auto;background:#101820}
+  :is(.driving #stand,body[data-mode=lab] #overlay) .instruments .load-line{padding-right:48px}
+  :is(.driving #stand,body[data-mode=lab] #overlay) [data-details][aria-expanded=false]+.tyre-monitor{display:none}
+  :is(.driving #stand,body[data-mode=lab] #overlay) .instruments:has([data-details][aria-expanded=true]){padding-bottom:23px}
+  .instruments [data-details][aria-expanded=true]+.tyre-monitor .tyre-cells{display:flex}
+}

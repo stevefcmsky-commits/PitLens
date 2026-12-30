@@ -157,7 +157,15 @@ export class TestStand{
         <div class="start-lights" role="status"><span><i></i><i></i><i></i><i></i><i></i></span><small></small></div>
       </div>
       <div class="bench-note"><b data-angle></b><span></span><em data-load hidden></em><output data-heading></output></div>`
-    this.practice.attach(this.root)
+    this.practice.attach(this.root,()=>{
+      this.releaseAll()
+      this.lights=this.result=undefined
+      this.state.grid()
+      this.car.steer(0);this.car.roll(0)
+      this.pad.guard()
+      this.last=''
+      this.studio.changed=true
+    })
     this.instruments.mount(this.root,this.state)
     this.root.insertAdjacentHTML('beforeend','<output class="gamepad-guide" hidden></output>')
     this.pit?.render()
@@ -175,7 +183,7 @@ export class TestStand{
     if(this.pit)return
     if(this.driver){this.view(false);return}
     this.view(false)
-    this.driver=new DriverView(this.car)
+    this.driver=new DriverView(this.car,()=>{this.studio.changed=true})
     this.studio.fixedCamera=this.driver.camera
     this.studio.onDial=this.turnDial
     this.stage.classList.add('driving')
@@ -381,6 +389,7 @@ export class TestStand{
     }
   }
   tick(dt:number){
+    if(this.practice.choosing){this.releaseAll();this.pad.guard();sound.stopEngine();return false}
     this.gamepad(dt)
     if(this.lights)this.signal()
     const b=this.state,last=b.gear,prev=b.steer,speed=b.speed

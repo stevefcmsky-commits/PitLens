@@ -1,10 +1,11 @@
-import {DrivePath,roadAngle,roadWidth} from './drive-path.ts'
+import {DrivePath,roadAngle} from './drive-path.ts'
 import {Contact,clamp} from './contact.ts'
 import type {Compound} from './service.ts'
 
 // Generic loaded car and dry tyre assumptions, not team setup data.
 // All forces are in N, velocities in m/s, angles in radians.
-const mass=806,weight=mass*9.81,frontShare=.46,cgHeight=.294,airDensity=1.2
+export const mass=806
+const weight=mass*9.81,frontShare=.46,cgHeight=.294,airDensity=1.2
 export class Dynamics {
   yaw=0
   longitudinal=0
@@ -19,6 +20,8 @@ export class Dynamics {
   runoff=0
   kerb=0
   wing=0
+  // Optional straight-line test rig. Loads and resistance are in N.
+  testRig?:{down:number,balance:number,drag:number,flat:number,offsetDrag:number}
   driveForce=0
   rearBrake=0
   compound:Compound='soft'
@@ -44,13 +47,15 @@ export class Dynamics {
   }
   step(h:number,speed:number,rack:number,drive:number,overrun:number,brake:number,straight:boolean){
     const path=this.path,base=path.wheelbase,b=base*frontShare,a=base-b
+    path.course?.update(path.x)
     const w=this.yaw,v=this.sideSpeed,u=this.ready?this.longitudinal:speed
     this.wing+=clamp(+straight-this.wing,-h*3.5,h*3.5)
     const q=.5*airDensity*u*u
-    const down=u>0?q*(3.48-1.36*this.wing):0,drag=q*(1.23-.34*this.wing)
+    const rig=this.testRig
+    const down=rig?.down??(u>0?q*(3.48-1.36*this.wing):0),drag=rig?.drag??q*(1.23-.34*this.wing)
     const transfer=mass*this.ax*cgHeight/base
     const total=weight+down
-    const normalF=clamp(weight*frontShare+down*(.425-.025*this.wing)-transfer,.13*total,.87*total)
+    const normalF=clamp(weight*frontShare+down*(rig?rig.balance*.01:.425-.025*this.wing)-transfer,.13*total,.87*total)
     const normalR=total-normalF
     const roll=mass*this.ay*cgHeight
     const brakeDemand=brake*(15900+.73*down+46*speed)
@@ -65,7 +70,7 @@ export class Dynamics {
     // to the slower one. Opposite contributions sum to zero at the axle.
     const coupling=clamp((rr.rim-rl.rim)*1050,-drive*.38,drive*.38)
     const cos=Math.cos(path.heading),sin=Math.sin(path.heading)
-    let forceX=0,forceY=0,moment=0
+    let forceX=0,forceY=0,moment=rig?-Math.sign(u)*rig.offsetDrag*path.halfTrack[0]:0
     this.runoff=this.kerb=0
     for(const tyre of this.tyres){
       const {front,side}=tyre
@@ -75,12 +80,12 @@ export class Dynamics {
       // Local axes point forward and left. Project the actual wheel centre
       // into the same ground tile the renderer uses, even on a split surface.
       const x=front?a:-b,y=side*half,fromOrigin=(front?base:0)-path.rearOffset
-      const surface=roadWidth(path.x-fromOrigin*cos+y*sin,path.z+fromOrigin*sin+y*cos)
+      const surface=rig?Math.abs(path.z+fromOrigin*sin+y*cos):path.width(path.x-fromOrigin*cos+y*sin,path.z+fromOrigin*sin+y*cos)
       const angle=front?roadAngle(rack,side,base,2*half):0
       const sa=Math.sin(angle),ca=Math.cos(angle)
       const localX=u-w*y,localY=v+w*x
       tyre.step(h,localX*ca+localY*sa,localY*ca-localX*sa,load,surface,
-        front?0:drive*.5+side*coupling,(front?requestF:requestR)*.5,this.compound)
+        front?0:drive*.5+side*coupling,(front?requestF:requestR)*.5,this.compound,tyre===fr&&rig?rig.flat:0)
       this.runoff+=tyre.runoff*.25
       this.kerb=Math.max(this.kerb,tyre.kerb)
       const fx=tyre.fx*ca-tyre.fy*sa,fy=tyre.fx*sa+tyre.fy*ca

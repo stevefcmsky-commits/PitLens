@@ -133,3 +133,42 @@
 #stand .gamepad-guide{position:absolute;bottom:calc(100% + 13px);left:var(--edge);font:12px Mono,sans-serif;background:#090b10e8;color:#cdfbeb;padding:8px 10px;border:1px solid #ffffff25;border-radius:7px;pointer-events:none}
 @media(max-width:1050px){#stand .gamepad-guide{max-width:42vw;line-height:1.5;font-size:10px}}
 @media(max-width:650px),(max-height:500px){#stand .gamepad-guide{display:none}}
+
+#stand button.course-map,#overlay button.course-map{pointer-events:auto;display:block;overflow:hidden;border-radius:50%;padding:0;background:#080d14de;border:1px solid #aac7e04a;touch-action:manipulation}
+#stand button.course-map[hidden],#overlay button.course-map[hidden]{display:none}
+.course-map canvas{display:block;width:100%;height:100%}
+.course-map span{position:absolute;left:0;right:0;bottom:0;background:#07101bef;color:#bce9ff;padding:3% 0 7%;font:600 clamp(9px,1vw,13px) Barlow,sans-serif;letter-spacing:.02em;white-space:nowrap}
+.course-map:hover span{background:#d9f9ff;color:#051119}
+.route-menu{width:min(490px,94vw);max-height:92dvh;overflow:auto;background:#0c121a;color:#f1f5fb;border:1px solid #ffffff26;border-radius:14px;margin:auto;padding:clamp(15px,3vw,26px);box-shadow:0 30px 100px #0009}
+.route-menu::backdrop{background:#000b}
+.route-menu :is(header,footer,.route-options,.route-id,label){display:flex;gap:8px;align-items:center;justify-content:space-between}
+.route-menu header{font:var(--mono);letter-spacing:.14em;color:#92adbe}
+.route-menu h2{margin:0 0 20px}
+.route-menu button,.route-menu input{font-size:14px;padding:9px 10px;min-height:38px;background:#ffffff06;color:inherit;border:1px solid #ffffff28;border-radius:6px}
+.route-menu button:hover{background:#ffffff16}
+.route-menu header button{border:none;font-size:22px;line-height:1;padding:5px;width:36px}
+.route-menu .route-options button{flex:1;padding:0;font-size:13px}
+.route-menu [aria-pressed=true]{border-color:#94c4df;background:#203245;color:#ddf4ff}
+.route-menu canvas{width:100%;background:#080e17;margin:16px 0;border-radius:6px}
+.route-menu .route-id label{font-size:13px;color:#b7cadd}
+.route-menu input{width:88px;font:var(--mono);font-size:15px;letter-spacing:.1em}
+.route-menu :disabled{opacity:.42}
+.route-menu p{color:#a8b2c2;line-height:1.5;font-size:13px;margin:12px 0 22px}
+.route-menu footer button{font-weight:600;flex:1}
+.route-menu footer [value=apply]{background:#ec273b;flex:1.5;color:white}
+.route-menu footer [value=apply]:hover{background:#ff3848}
+@media(max-width:480px),(max-height:560px){.course-map span{font-size:9px}.route-menu button{font-size:12px;padding:6px}}
+
+.seat-trim{position:absolute;z-index:4;left:var(--edge);top:14px;pointer-events:auto}
+.seat-trim summary,.seat-trim button{display:flex;align-items:center;gap:6px;width:fit-content;min-height:34px;background:#0c1119e8;border:1px solid #ffffff35;color:#d6e3ef;cursor:pointer;padding:0 12px;font-size:12px;border-radius:7px}
+.seat-trim summary::-webkit-details-marker{display:none}
+.seat-trim section{width:224px;background:#0c1119f2;border:1px solid #ffffff2b;border-radius:9px;padding:14px;display:grid;gap:14px;margin-top:5px;max-height:44dvh;overflow:auto}
+.seat-trim section .range{margin:0}
+.seat-trim button{width:100%;justify-content:center}
+[data-mode=lab] .seat-trim{top:calc(var(--lt) + 73px);left:var(--inset)}
+@media(max-width:760px),(max-height:550px){
+  .seat-trim{left:10px;top:10px}
+  .seat-trim summary{padding:0 9px;min-height:30px}
+  [data-mode=lab] .seat-trim{top:calc(var(--lt) + 56px)}
+  .seat-trim[open]{z-index:7}
+}

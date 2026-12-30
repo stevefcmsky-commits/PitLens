@@ -44,8 +44,8 @@ export class Incident implements Experiment{
   private rebuild(){
     const car=this.ui.s.car
     const front=car.specimen('front-wheels')!.center
-    const base=car.specimen('rear-wheels')!.center.x-front.x
-    this.path=incident(this.speed,this.fault,this.reaction/1000,base,2*Math.abs(front.z))
+    const rear=car.specimen('rear-wheels')!.center
+    this.path=incident(this.speed,this.fault,this.reaction/1000,rear.x-front.x,2*Math.abs(front.z),2*Math.abs(rear.z),rear.x)
     this.end=sampleMs*(this.path.length-1)
     this.effects?.dispose()
     this.effects=new IncidentEffects(this.ui.s,this.fault,this.path)
@@ -70,7 +70,7 @@ export class Incident implements Experiment{
       ${stat('a',t('横向偏移','Lateral shift'),'m')}${stat('b',t('偏航角','Yaw'),'°')}
       ${stat('distance',t('故障后行程','Since impact'),'m')}${stat('decel',t('减速度','Deceleration'),'g')}</div>`+
       `<div class="lab-options">${action('loop',t('循环演示','Auto repeat'),undefined,this.repeat)}${action('reset',t('重演','Restart'),'RotateCcw')}</div>`+
-      note('按模型轴距与轮距推演，质量假设为 800 kg。制动、抓地力与损伤参数为演示设定，非真实事故重建。','Estimated from model dimensions, assumed 800 kg mass and illustrative grip and damage. Not a reconstruction of an actual crash.')
+      note('按模型轴距与轮距推演，质量假设为 806 kg。制动、抓地力与损伤参数为演示设定，非真实事故重建。','Estimated from model dimensions, assumed 806 kg mass and illustrative grip and damage. Not a reconstruction of an actual crash.')
     deck.innerHTML=`<button data-act="play"></button>
       <label class="lab-timeline"><div><output></output><span></span></div><input aria-label="ms" type="range" data-dial="ms" min="0" max="${this.end}"></label><button data-act="free"></button>`
     this.last=''
@@ -109,19 +109,19 @@ export class Incident implements Experiment{
     const flat=this.fault==='tyre'?f.loss:0
     this.chassis.frontRightDrop=flat*.081
     this.chassis.heave=f.compression*.00078+flat*.009-f.vertical*.42
-    this.chassis.roll=-.017*flat+f.vertical*.46
+    this.chassis.roll=-.017*flat+f.vertical*.46+Math.max(-.022,Math.min(.022,f.rate*f.v*.00071))
     this.chassis.pitch=Math.min(.014,f.decel*.00031)+flat*.007
     s.car.steer(-f.steer/.3)
     s.changed=true
   }
   private pose(){
     const {s}=this.ui,f=this.frame
-    const d=f.travel+this.travel
     this.road.update(f.x+this.travel,s.rig.elevation>0)
     this.road.shift(-f.z)
-    s.car.roll(d)
-    if(this.fault==='tyre')for(const w of s.car.wheels){
-      if(w.pivot.position.x<0&&w.pivot.position.z<0)w.spin.rotation.z=(f.flatTravel+this.travel)/w.radius%(Math.PI*2)
+    for(const w of s.car.wheels){
+      const {x,z}=w.pivot.position
+      const travel=x<0?(z<0?f.flatTravel:f.fl):(z<0?f.rr:f.rl)
+      w.spin.rotation.z=(travel+this.travel)/w.radius%(Math.PI*2)
     }
     s.car.root.rotation.y=s.shadow.rotation.y=f.yaw
     s.car.root.updateMatrixWorld(true)

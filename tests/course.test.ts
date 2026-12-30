@@ -1,0 +1,49 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Course,sector,sectorSize,type Route} from '../src/course.ts'
+import {DrivePath} from '../src/drive-path.ts'
+
+const options:Route={seed:58271,profile:'mixed'}
+test('different seeds and modes vary the line, with stable sections in either direction',()=>{
+  const c=new Course(options)
+  const first=c.points
+  const same=c.update(-.1)
+  assert.equal(same,false)
+  c.update(-1e7);c.update(1e7)
+  assert.ok(c.points.length<1600)
+  c.update(0)
+  assert.deepEqual(c.points,first)
+  assert.notDeepEqual(new Course({...options,seed:28227}).points,first)
+  assert.notDeepEqual(new Course({...options,profile:'fast'}).points,first)
+})
+test('generated routes join on straight tangents without folding the road edges',()=>{
+  for(const profile of ['fast','mixed','technical'] as const){
+    for(let k=-320;k<320;k++){
+      const points=sector({profile,seed:10000+k*11},k)
+      const a=points[0],b=points.at(-1)!
+      assert.equal(a.x,-k*sectorSize)
+      assert.equal(b.x,-k*sectorSize-sectorSize)
+      assert.ok(a.z===0&&b.z===0&&a.heading===0&&b.heading===0)
+      for(let i=1;i<points.length;i++){
+        const p=points[i-1],q=points[i]
+        assert.ok(Math.abs(q.heading-p.heading)<.042)
+        assert.ok(Math.hypot(q.x-p.x,q.z-p.z)<=5.001)
+        for(const z of [-8,8])assert.ok(q.x+z*Math.sin(q.heading)<p.x+z*Math.sin(p.heading))
+      }
+    }
+  }
+})
+test('all four wheel contacts use the visible corridor including the seam and turn apex',()=>{
+  const path=new DrivePath(3.4)
+  const c=path.course=new Course({...options,profile:'technical'})
+  for(const x of [-240,-480,-720,240,480,-5e5]){
+    c.update(x)
+    for(const p of c.points.filter((_,i)=>i%7===0)){
+      assert.ok(c.width(p.x,p.z)<1e-6)
+      for(const offset of [-6.7,-5.17,5.17,6.7]){
+        const width=path.width(p.x+offset*Math.sin(p.heading),p.z+offset*Math.cos(p.heading))
+        assert.ok(Math.abs(width-Math.abs(offset))<.01)
+      }
+    }
+  }
+})

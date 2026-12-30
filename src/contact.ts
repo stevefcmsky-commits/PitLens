@@ -38,7 +38,7 @@ export class Contact {
     this.fx=this.fy=this.runoff=this.kerb=this.sliding=0
     if(fresh){this.temperature=this.core=75;this.wear=0}
   }
-  step(h:number,speed:number,sideways:number,normal:number,offset:number,drive:number,brake:number,compound:Compound){
+  step(h:number,speed:number,sideways:number,normal:number,offset:number,drive:number,brake:number,compound:Compound,flat=0){
     this.load=normal
     this.runoff=clamp((offset-5.65)/.65)
     this.kerb=clamp((.4-Math.abs(offset-5.17))/.12)
@@ -49,19 +49,22 @@ export class Contact {
     const condition=1-.09*this.wear-.20*clamp((this.wear-.7)/.3)**2
     // Vertical load sensitivity and a lower sliding coefficient beyond peak.
     const grip=this.grip=normal*(this.front?1.78:2.14)*Math.pow(Math.max(450,normal)/2000,-.115)*
-      road*rubberType.mu*window*condition*(1-.24*this.sliding)
+      road*rubberType.mu*window*condition*(1-.24*this.sliding)*(1-.76*flat)
     const denom=Math.max(3,Math.abs(speed))
     this.angle=Math.atan2(sideways,denom)
-    const y=-this.angle*(this.front?13:18.6)
+    const y=-this.angle*(this.front?13:18.6)*(1-.43*flat)
     const stiffness=18
     const prev=this.rim
-    const powerOn=prev+h*drive/this.inertia
+    // Keep the rotating state in nominal-radius units through a puncture.
+    // Speed at the contact patch is ωr, and road torque is Fx times r.
+    const radius=1-.20*flat
+    const powerOn=(prev+h*drive/this.inertia)*radius
     const width2=(denom/stiffness)**2*(1+y*y)
     // Evaluate the road torque at zero rotation first. The brake opposes
     // impending motion and may hold a wheel still, including in a spin.
-    const impulse=h*grip/this.inertia
+    const impulse=h*grip*radius*radius/this.inertia
     const atRest=powerOn+impulse*speed/Math.sqrt(width2+speed*speed)
-    const stopping=h*brake/this.inertia
+    const stopping=h*brake*radius/this.inertia
     const free=powerOn-Math.sign(atRest)*stopping
     // Backward Euler in the rolling direction. For a combined-slip brush
     // F_x = grip*x/sqrt(1+x²+y²), solve for |rim - speed|. The monotone
@@ -75,8 +78,9 @@ export class Contact {
     }
     // Excess braking torque is carried by the stationary disc, never by a
     // fictitious backwards rotation. Unloaded wheels spin up independently.
-    this.rim=Math.abs(atRest)<=stopping?0:speed+Math.sign(demand)*(lo+hi)*.5
-    this.slip=(this.rim-speed)/denom
+    const patch=Math.abs(atRest)<=stopping?0:speed+Math.sign(demand)*(lo+hi)*.5
+    this.rim=patch/radius
+    this.slip=(patch-speed)/denom
     const x=this.slip*stiffness
     const scale=grip/Math.sqrt(1+x*x+y*y)
     this.fx=x*scale
@@ -86,7 +90,7 @@ export class Contact {
 
     // Two thermal masses. Slip work is dissipated at the tread, rolling
     // losses heat the carcass, and air speed increases convective cooling.
-    const slipWork=Math.max(0,this.fx*(this.rim-speed)-this.fy*sideways)
+    const slipWork=Math.max(0,this.fx*(patch-speed)-this.fy*sideways)
     const rolling=normal*Math.abs(speed)*.012
     const conduction=(this.temperature-this.core)*95
     const cooling=(this.temperature-28)*(6+.28*Math.abs(speed))

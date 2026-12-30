@@ -38,7 +38,7 @@ export class Garage implements Experiment{
       `<div class="lab-readout">${stat('down',t('下压力','Downforce'),'N')}${stat('drag',t('总阻力','Resistance'),'N')}
       ${stat('a',t('前轴占比','Front share'),'%')}
       ${stat('b',t('制停距离','Stopping'),'m')}</div>`+
-      note('演示采用统一的 800 kg 假设车和估算系数。结果只供同条件比较，非车队实测或结构损伤鉴定。','Generic 800 kg simulation with illustrative coefficients. For relative comparisons only.')
+      note('演示采用统一的 806 kg 假设车和估算系数。结果只供同条件比较，非车队实测或结构损伤鉴定。','Generic 806 kg simulation with illustrative coefficients. For relative comparisons only.')
     deck.innerHTML=buttons('ref',[['0',t('我的调校','Custom')],['1',t('基准','Reference')]],String(+this.ref))+
       `<div class="lab-caption" id="delta"></div>${action('reset',t('复原','Reset'),'RotateCcw')}`
     this.update()

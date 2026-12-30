@@ -66,7 +66,12 @@ export class Crew implements Experiment{
    const {hud,deck}=this.ui
    hud.innerHTML=`<div class="lab-stamp"><div class="lab-state">PITLENS  /  RADIO</div><b id="crew-radio" aria-live="polite"></b></div>
    <div class="lab-scope"><strong id="crew-speed"></strong>KM/H　<span id="crew-rpm"></span>　<span id="crew-heading"></span></div>`
-   this.practice.attach(hud)
+   this.practice.attach(hud,()=>{
+     this.pads.clear();this.pad.guard()
+     this.carState.grid();this.dial=undefined
+     this.ui.s.car.steer(0);this.ui.s.car.roll(0)
+     this.ui.s.changed=true
+   })
    this.instruments.mount(hud)
    this.pads.clear()
    deck.innerHTML=`<div class="drivepads"><button data-pad="left" aria-label="A">←</button><button data-pad="right" aria-label="D">→</button><button data-pad="brake">${t('刹车','Brake')}</button><button data-pad="gas">${t('油门','Gas')}</button></div><div class="lab-options crew-actions">${action('seat',t('座舱','Seat'),undefined,!!this.seat)}${action('wing',t('直道','Aero'),undefined,this.carState.straight)}${action('ack',t('收到','Copy'))}${action('pit',t('进站','Pit'))}</div>`
@@ -161,7 +166,7 @@ export class Crew implements Experiment{
    if(id==='seat'&&!this.model){
      if(this.seat)this.reset()
      else{
-       this.seat=new DriverView(s.car)
+       this.seat=new DriverView(s.car,()=>{s.changed=true})
        s.fixedCamera=this.seat.camera
        s.onDial=delta=>{
          this.dial=delta===undefined?undefined:Math.max(-1,Math.min(1,(this.dial??b.steer)+delta/lock))
@@ -195,6 +200,7 @@ export class Crew implements Experiment{
    deck.querySelector<HTMLButtonElement>('[data-act=ack]')!.disabled=!this.call||this.ack
  }
  tick(dt:number){
+   if(this.practice.choosing){this.pads.clear();this.pad.guard();sound.stopEngine();return false}
    const {s}=this.ui,b=this.carState,prev=b.speed,old=b.gear,angle=b.steer
    const remote=performance.now()-this.last<450?this.remote:neutral(),local=this.pads.value()
    const pad=this.pad

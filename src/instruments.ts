@@ -38,6 +38,7 @@ export class Instruments {
     this.root.innerHTML=`<div class="pedal-meters">${row('gas',t('油门','THR'))}${row('brake',t('刹车','BRK'))}</div>
       <div class="force-orbit" aria-hidden="true"><i></i></div>
       <div class="load-line"><span data-g-load></span><span data-energy></span></div>
+      <button type="button" data-details aria-expanded="false">${t('轮胎','Tyres')} ＋</button>
       <div class="tyre-monitor">
         <div class="tyre-caption"><b data-compound-name></b><span data-traction></span>
           ${interactive?`<button type="button" data-balance aria-expanded="false">${t('制动分配','Bias')}</button>`:''}</div>
@@ -46,6 +47,12 @@ export class Instruments {
       </div>`
     this.root.title=interactive?t('按住条形区控制踏板，松手归零。圆点显示惯性方向，最外圈为 5 g。','Hold a bar to modulate a pedal. Release to lift. Outer ring = 5 g.'):t('主机模拟读数','Simulated inputs')
     this.monitor()
+    const details=this.root.querySelector<HTMLButtonElement>('[data-details]')!
+    details.onclick=()=>{
+      const open=details.getAttribute('aria-expanded')==='false'
+      details.setAttribute('aria-expanded',String(open))
+      details.textContent=t('轮胎','Tyres')+(open?' −':' ＋')
+    }
     const setup=this.root.querySelector<HTMLButtonElement>('[data-balance]')
     if(setup&&this.trim&&rig){
       const bar=this.trim
