@@ -28,8 +28,24 @@ try{
   if(p.url().startsWith('http://127.0.0.1:'))base.protocol='http:'
   console.log('Screen QR decoded',info.width,base.origin,base.pathname)
   const q=await phone(base.href)
+  let attempts=0
+  if(process.argv.includes('--slow')){
+    await q.route('**/api/pitlink',async r=>{
+      const parts=JSON.parse(r.request().postData())
+      if(parts.op!=='join')return r.continue()
+      ++attempts
+      if(attempts===1){
+        await new Promise(resolve=>setTimeout(resolve,5100))
+        const response=await r.fetch()
+        assert.equal((await response.json()).status,'ready')
+        return r.abort('failed')
+      }
+      return r.continue()
+    })
+  }
   await q.tap('#join')
   try{await q.waitForSelector('#controls')}catch(e){console.log('phone',await q.textContent('#pair-state'));throw e}
+  if(process.argv.includes('--slow')){assert.equal(attempts,2);console.log('Recovered original seat after a delayed, lost POST response')}
   await check(p,'.crew-code','备用通道')
   await check(q,'#remote header small','HTTPS')
   const duplicate=await phone(base.href)
@@ -49,6 +65,11 @@ try{
   await q.context().setOffline(true)
   await p.waitForFunction(()=>document.querySelector('[data-meter=gas] output').textContent==='0%')
   await q.close()
+  const refused=await phone(base.href)
+  await refused.route('**/api/pitlink',r=>r.fulfill({status:403,body:'Denied'}))
+  await refused.tap('#backup')
+  await check(refused,'#pair-state','网站拒绝')
+  await refused.close()
   await act('stop')
   const old=await phone(base.href)
   await old.tap('#backup')

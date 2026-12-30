@@ -93,6 +93,7 @@ export class Crew implements Experiment{
     <small>${room.relayed(this.role)?t('已连接 · 备用通道','Via relay'):room.direct(this.role)?t('已连接 · 直连','Direct'):t('等待扫码','Waiting for scan')}</small><span class="crew-number">${room.code.slice(0,5)} ${room.code.slice(5)}</span></div><div class="lab-options">${action('copy',t('复制邀请','Copy invite'),'Copy')}${action('stop',t('结束联机','End session'))}</div>`:
     eligible?`<button data-act="pair" class="lab-primary">${room&&!room.failed?t('正在连接 · 取消','Connecting · cancel'):t('生成配对码','Create pairing code')}</button>${room?.failed||this.unavailable?' <p>'+t('连接失败，请检查网络或换浏览器重试。','Connection failed. Check your network or try another browser.')+'</p>':''}`:
     `<a class="lab-caption" href="${publicUrl}#${this.ui.s.car.team.id}/lab/${driver?'phone':'engineer'}">${t('打开在线版配对','Pair on the live site')} ↗</a>`)+
+    (ready&&room.backupFailed?`<small class="link-note">${t('本站转发连接失败。可尝试直连，或结束联机后重新生成。','Relay offline. Try direct or restart the room.')}</small>`:'')+
     (ready&&room.backup?`<small class="link-note">${t('直连失败时可用本站转发。请保持本页打开。','Site relay available. Keep this page open.')}</small>`:'')+
     `<a class="lab-caption join-page" target="_blank" rel="noopener noreferrer" href="${controller}">${ready?t('扫不开？在手机打开控制页，输入上方配对码','Can’t scan? Type the code on your phone'):t('已有配对码？用这台设备加入','Have a code? Join here')} ↗</a>`+
     `<p class="lab-caption">${t('车手和工程师可同时接入。切换车队或退出联机会使邀请失效。','One driver and one engineer can join together. Switching cars or leaving expires both links.')}</p>`+
@@ -134,6 +135,7 @@ export class Crew implements Experiment{
    if(id==='pair'){
      if(this.room&&!this.room.failed)this.stop()
      else{
+       this.stop()
        this.unavailable=false
        try{this.room=new Room(()=>{if(!this.room?.online('driver'))this.remote=neutral();this.panel()},(role,m)=>this.receive(role,m))}
        catch{this.unavailable=true}

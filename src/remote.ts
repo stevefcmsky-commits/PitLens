@@ -136,6 +136,11 @@ export function remote(){
    }
  }
  const messages:Record<string,string>={
+   slow:t('转发请求多次超时。保持电脑页面打开，检查两端网络后重试。','Relay timed out. Keep the host open, check both connections and retry.'),
+   blocked:t('网站拒绝了转发请求。请在 Safari 中打开邀请，完成网站验证后重试。','The site declined the relay request. Open the link in Safari and complete any site check.'),
+   network:t('手机访问不到转发服务。请切换 Wi-Fi 或移动网络后重试。','Relay unreachable. Try another Wi-Fi or cellular network.'),
+   missing:t('当前站点没有转发服务，请使用在线版主机生成新邀请。','Relay missing. Create a new invitation on the hosted site.'),
+   server:t('转发服务暂时没有回应，请稍后重试。','Relay service error. Retry shortly.'),
    busy:t('席位已被使用。请先断开原手机，或在电脑重新配对。','Seat occupied. Disconnect the previous phone or start a new room.'),
    reject:t('电脑端已拒绝配对。请重新申请并核对四位数字。','The host declined. Request again and compare the four digits.'),
    expired:t('邀请已过期，请回电脑重新扫码。','Invitation expired. Scan a fresh code on the host.'),
@@ -163,10 +168,11 @@ export function remote(){
    join.disabled=alternate.disabled=true
    waiting=false
    note(t('正在通过本站备用通道连接…','Connecting through the site relay…'))
-   deadline=window.setTimeout(()=>close('timeout'),16000)
+   deadline=window.setTimeout(()=>close('timeout'),38000)
    const candidate=link=new PhoneLink(room.slice(3),driver?'driver':'engineer',typed?undefined:key,r=>{
      if(link!==candidate)return
-     if(r.status==='confirm')confirm(r.pin??'')
+     if(r.status==='retry'){if(!joined&&!waiting)note(t('正在重新连接，保留本次席位…','Retrying with the same seat…'))}
+     else if(r.status==='confirm')confirm(r.pin??'')
      else if(r.status==='online'&&r.state)dashboard(r.state)
      else if(!['ready','online'].includes(r.status))close(r.status)
    })

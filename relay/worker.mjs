@@ -73,6 +73,10 @@ export async function relay(request,env,now=Date.now()){
   if(op==='join'){
     const manual=m.key===undefined
     if(!manual&&(!valid(m.key)||await hash(m.key)!==room[role]))return answer('expired')
+    // The first reply may have been lost. Only the original phone may
+    // resume a live seat and it must retain the original manual challenge.
+    const current=await sql('SELECT status,pin FROM pl_seats WHERE code=? AND role=? AND client=? AND stamp>=?',code,role,auth,now-seatTTL).first()
+    if(current)return answer(current.status==='online'?'ready':current.status,{pin:current.pin})
     const pin=manual?String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0'):''
     const status=manual?'confirm':'ready'
     const result=await sql(`INSERT INTO pl_seats (code,role,client,stamp,pin,status) VALUES (?,?,?,?,?,?)

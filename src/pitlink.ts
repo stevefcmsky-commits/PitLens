@@ -16,16 +16,21 @@ type Reply={role:Role,client:string,status:string,ack:number}
 type ResponseData={status:string,pin?:string,seats?:Seat[],ack?:number,state?:Telemetry}
 type Host={pending?:PairRequest,direct:(role:Role)=>boolean}
 
-async function post(data:object,ending=false):Promise<ResponseData>{
+async function post<T extends {op:string}>(data:T,ending=false):Promise<ResponseData>{
   const url=relayURL()
   if(!url)throw Error('offline')
   const abort=new AbortController()
-  const timer=window.setTimeout(()=>abort.abort(),4500)
+  const timer=window.setTimeout(()=>abort.abort(),data.op==='join'||data.op==='open'?10000:4500)
   try{
-    const result=await fetch(url,{method:'POST',body:JSON.stringify(data),cache:'no-store',credentials:'omit',
-      referrerPolicy:'no-referrer',keepalive:ending,signal:abort.signal})
-    if(!result.ok||!result.headers.get('content-type')?.includes('application/json'))throw Error('unavailable')
+    const result=await fetch(url,{method:'POST',body:JSON.stringify(data),cache:'no-store',credentials:'same-origin',
+      referrerPolicy:'strict-origin',keepalive:ending,signal:abort.signal})
+    if(!result.ok)throw Error([401,403,429].includes(result.status)?'blocked':result.status===404?'missing':'server')
+    if(!result.headers.get('content-type')?.includes('application/json'))throw Error('blocked')
     return await result.json()
+  }catch(e){
+    if(abort.signal.aborted)throw Error('slow')
+    if(e instanceof TypeError)throw Error('network')
+    throw e
   }finally{clearTimeout(timer)}
 }
 
@@ -54,14 +59,18 @@ export class PhoneLink {
       const r=await post(join?{...this.credentials,op:'join',key}:
         {...this.credentials,op:'tick',seq:++this.seq,input:this.input,command:this.actions[0]})
       if(this.closed)return
+      if(join&&r.status==='offline'&&this.errors<2)throw Error('offline')
       this.errors=0
       if(r.ack&&this.actions[0]?.n<=r.ack)this.actions.shift()
       this.receive(r)
       if(!this.closed)this.timer=window.setTimeout(()=>this.loop(),Math.max(12,(r.status==='online'?100:320)-(performance.now()-start)))
-    }catch{
+    }catch(error){
       if(this.closed)return
-      if(!join&&++this.errors<3)this.timer=window.setTimeout(()=>this.loop(),280)
-      else this.receive({status:'unavailable'})
+      const status=error instanceof Error?error.message:'unavailable'
+      if(!['blocked','missing'].includes(status)&&++this.errors<3){
+        this.receive({status:'retry'})
+        this.timer=window.setTimeout(()=>this.loop(join,key),this.errors*480)
+      }else this.receive({status})
     }
   }
   dispose(){
@@ -126,7 +135,7 @@ export class HostLink {
     }
   }
   private async loop(open=false){
-    let delay=1200
+    let delay=1200,reopen=false
     const start=performance.now()
     try{
       const direct=Number(this.host.direct('driver'))+2*Number(this.host.direct('engineer'))
@@ -139,12 +148,12 @@ export class HostLink {
       if(r.seats?.length)delay=this.seats.size?100:220
     }catch{
       if(this.closed)return
-      if(!open&&++this.errors<3)delay=450
+      if(++this.errors<3){delay=500*this.errors;reopen=open}
       else{this.ready=false;this.failed=true;this.update([])}
     }
     const signature=[this.ready,this.failed,this.host.pending?.client,...this.seats.keys()].join('/')
     if(signature!==this.signature){this.signature=signature;this.changed()}
-    if(!this.closed&&!this.failed)this.timer=window.setTimeout(()=>this.loop(),Math.max(12,delay-(performance.now()-start)))
+    if(!this.closed&&!this.failed)this.timer=window.setTimeout(()=>this.loop(reopen),Math.max(12,delay-(performance.now()-start)))
   }
   dispose(){
     if(this.closed)return

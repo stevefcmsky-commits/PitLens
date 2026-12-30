@@ -53,6 +53,7 @@ export class Room{
  private alive=true
  get ready(){return this.alive&&(this.directReady||!!this.fallback?.ready)}
  get failed(){return this.directFailed&&(!this.fallback||this.fallback.failed)}
+ get backupFailed(){return !!this.fallback?.failed}
  get backup(){return !!this.fallback?.ready}
  direct(role:Role){return !!this.seats.get(role)?.open}
  relayed(role:Role){return !!this.fallback?.online(role)}
@@ -113,7 +114,7 @@ export class Room{
  online(role:Role){return this.direct(role)||this.relayed(role)}
  send(state:Telemetry){if(this.fallback)this.fallback.state=state;for(const c of this.seats.values())transmit(c,state)}
  link(role:Role,lang:string,controller:string){
-   return controller+'?v=40#remote/'+role+'/'+this.id+'/'+this.keys[role]+'/'+lang
+   return controller+'?v=41#remote/'+role+'/'+this.id+'/'+this.keys[role]+'/'+lang
  }
  dispose(){
    this.alive=false
