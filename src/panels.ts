@@ -132,6 +132,12 @@ export function showCredits(){
     const photo=trackPhotos[team.id]
     return `<li>${external(photo.url,team.car)} <small>${photo.note[en()?1:0]}</small></li>`
   }).join('')}</ul>${external(underSkin,t('拆罩实拍与技术分析','Under the bodywork'))}</details>
+  <details><summary>${t('驾驶录音与许可','Driving audio & licences')} ${icon('ChevronDown')}</summary>
+  <p>${t('以下录音经剪辑、变调、滤波和循环混音，随转速和轮胎状态变化。声音不对应特定赛季或车队。','These recordings were cut, pitch-corrected, filtered and looped for RPM and tyre response. The mix is independent of team and season.')}</p>
+  <p>${external('https://freesound.org/people/monkeyman535/sounds/400130/','Formula F1 Racing.wav')} · monkeyman535<br>
+  ${external('https://freesound.org/people/EvanBoyerman/sounds/755999/','Car Revving (Engine and Exhaust Mix)')} · EvanBoyerman<br>
+  ${external('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')}</p>
+  <p>${external('https://freesound.org/people/craigsmith/sounds/481668/','R03-19-Old Auto Tire Skid.wav')} · craigsmith · ${external('https://creativecommons.org/publicdomain/zero/1.0/','CC0')}</p></details>
   <h3>${t('模型作者与许可','Models & licences')}</h3>
   <p>${external('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')} · ${t('原模型经坐标校正、分件、材质调整、贴图压缩和网格优化。品牌与商标归各自权利人。','Adaptations include alignment, splitting, material changes, texture compression and mesh optimisation. Brands belong to their owners.')}</p>
   <ul class="credit-list">${sourceRows}</ul>

@@ -99,3 +99,38 @@ test('a large slide retains speed across a sideways heading and recovers without
   }
   assert.ok(slip>14&&peak<5)
 })
+
+test('a fully locked tyre opposes the road velocity independent of steering lock',()=>{
+  for(const angle of [-.29,-.13,0,.18,.29]){
+    const w=new Contact(true,1)
+    const c=Math.cos(angle),s=Math.sin(angle)
+    for(let i=0;i<70;i++)w.step(1/240,36*c,-36*s,2700,0,0,9000,'soft')
+    assert.ok(w.locked&&w.rim===0)
+    assert.ok(Math.abs(w.fx*s+w.fy*c)<.00001)
+    assert.ok(w.fx*c-w.fy*s<-.99*w.grip)
+    assert.ok(w.slipWork>90000&&w.skid>.9)
+    assert.ok(w.flatSpot>0)
+    for(let i=0;i<120;i++)w.step(1/240,36,0,2700,0,0,0,'soft')
+    assert.ok(!w.locked&&w.skid<.02&&w.scrub<.03)
+    w.reset(false)
+    assert.ok(w.flatSpot>0)
+    w.reset(true)
+    assert.equal(w.flatSpot,0)
+  }
+})
+
+test('rolling, wheelspin, cornering scrub and a stationary hold are distinguishable',()=>{
+  const w=new Contact(false,1)
+  w.rim=22
+  for(let i=0;i<80;i++)w.step(1/240,22,0,2400,0,0,0,'soft')
+  assert.ok(!w.locked&&!w.spinning&&w.scrub===0)
+  w.step(1/240,22,5,2400,0,0,0,'soft')
+  const initial=Math.abs(w.fy)
+  for(let i=0;i<15;i++)w.step(1/240,22,5,2400,0,0,0,'soft')
+  assert.ok(w.scrub>.15&&!w.spinning&&!w.locked&&Math.abs(w.fy)>initial)
+  for(let i=0;i<80;i++)w.step(1/240,22,0,2400,0,8000,0,'soft')
+  assert.ok(w.spinning&&w.skid>.65&&!w.locked)
+  w.reset(false)
+  w.step(1/240,0,0,2400,0,0,8000,'soft')
+  assert.ok(!w.locked&&!w.spinning&&w.scrub===0&&w.skid===0)
+})

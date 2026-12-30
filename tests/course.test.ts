@@ -47,3 +47,13 @@ test('all four wheel contacts use the visible corridor including the seam and tu
     }
   }
 })
+
+test('the visible road never reaches the ends of the rolling window',()=>{
+  const c=new Course(options)
+  for(const x of [-240.001,-239.999,240,721,-1e7,1e8]){
+    c.update(x)
+    assert.ok(c.points[0].x-x>=720&&x-c.points.at(-1)!.x>=720)
+    assert.equal(c.points.filter(p=>p.x%sectorSize===0).length,5)
+    for(let i=1;i<c.points.length;i++)assert.ok(c.points[i].at>c.points[i-1].at)
+  }
+})

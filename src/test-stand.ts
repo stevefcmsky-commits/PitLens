@@ -42,6 +42,7 @@ export class TestStand{
   get mode():'car'|'wheel'|'driver'|'pit'{return this.pit?'pit':this.driver?'driver':this.wheel?'wheel':'car'}
   constructor(private studio:Studio,private refresh:()=>void){
     const {signal}=this.controller
+    sound.driving()
     this.car=studio.car
     this.chassis=new Chassis(this.car)
     this.practice=new Practice(this.car)
@@ -395,19 +396,17 @@ export class TestStand{
     const b=this.state,last=b.gear,prev=b.steer,speed=b.speed
     const pedal=this.heldInput('gas')?1:Math.max(this.pad.gas,this.lights||this.pit?0:this.instruments.gas)
     const stop=this.pit||this.heldInput('brake')?1:Math.max(this.pad.brake,this.instruments.brake)
-    const gas=!!pedal
     b.dynamics.compound=this.car.compound??'soft'
     b.step(dt,pedal,stop,this.pit?0:this.dial??b.assisted(+this.heldInput('right')- +this.heldInput('left')||this.pad.steer))
     this.instruments.update(b,!this.pit&&!this.lights)
-    if(!this.pit)this.practice.step(b)
+    if(!this.pit)this.practice.step(b,dt)
     this.practice.show(!this.pit&&!this.wheel)
     const settling=this.chassis.moving
     this.chassis.step(dt,speed,b.speed,b.steer,b.straight,b.dynamics.ay)
     const pitActive=this.pit&& !['ready','done'].includes(this.pit.service.phase)
     if(this.pit&&pitActive)this.chassis.lift=this.pit.tick(dt,b.speed)
     this.driver?.set(b.steer,dt,b.speed,b.dynamics.ax,b.dynamics.ay,b.dynamics.yaw)
-    if(this.clock>.035||last!==b.gear||!this.last)
-      sound.engine(gas||b.speed?b.rpm:0,b.throttle,last!==b.gear,!!this.driver,b.dynamics)
+    sound.engine(this.pit&&!b.speed?0:b.rpm,b.throttle,b.gear,!!this.driver,b.dynamics)
     for(const [input,left] of this.pulses){
       if(left>dt){this.pulses.set(input,left-dt);continue}
       this.pulses.delete(input)
@@ -429,7 +428,7 @@ export class TestStand{
     this.clock+=dt
     let dirty=false
     if(this.clock>.04||last!==b.gear||!this.last){this.clock=0;dirty=this.update()}
-    return !!(dirty||pitActive||settling||this.chassis.moving||prev!==b.steer||speed||b.speed)
+    return !!(dirty||pitActive||this.practice.fading||settling||this.chassis.moving||prev!==b.steer||speed||b.speed)
   }
   dispose(){
     this.leavePit(false)

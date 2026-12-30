@@ -2,7 +2,7 @@
 
 用 3D 赛车和有出处的技术资料解释赛车为什么会改变。可以在同一个视角下切换车队，从零件打开对应的 FIA 申报页，再用快圈回放查看车手在赛道上的操作。
 
-[在线展厅](https://stevefcmsky-commits.github.io/PitLens/) · [座舱试驾](https://stevefcmsky-commits.github.io/PitLens/#haa/studio?test=driver) · [进站换胎](https://stevefcmsky-commits.github.io/PitLens/#wil/studio?test=pit) · [开发指南](DEVELOPING.md) · [模型与数据来源](CREDITS.md)
+[在线展厅](https://stevefcmsky-commits.github.io/PitLens/) · [座舱试驾](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&test=driver) · [进站换胎](https://stevefcmsky-commits.github.io/PitLens/#wil/studio?test=pit) · [开发指南](DEVELOPING.md) · [模型与数据来源](CREDITS.md)
 
 ![PitLens 展厅里可旋转的迈凯伦 MCL40](docs/showroom.jpg)
 
@@ -33,17 +33,17 @@ python -m http.server 4173 --bind 127.0.0.1 --directory dist
 
 用支持 WebGL 2 的浏览器打开 [本地展厅](http://127.0.0.1:4173/)。也可以直接打开 `dist/index.html`。静态托管时请只发布 `dist/` 的内容，保留 `cars/` 和 `remote.html` 的相对路径。手机联机使用 HTTPS。
 
-在试车台连接标准手柄并按任意键。左摇杆转向，右摇杆看周围，RT / R2 加速，LT / L2 制动，肩键换挡。点小地图切换综合、高速、多弯或练习场。前三种模式按路线编号向前和向后延伸，编号与模式相同就能复跑。选择「救援回赛道」会把车停回附近的路线中心。「视角」可按车队保存机位前移、高度和视场角。
+在试车台连接标准手柄并按任意键。左摇杆转向，右摇杆看周围，RT / R2 加速，LT / L2 制动，肩键换挡。点小地图切换综合、高速、多弯或练习场。前三种模式按路线编号向前和向后延伸，编号与模式相同就能复跑。每次保留前后至少 720 米的道路，路面在 425 到 680 米之间逐渐淡出。小地图直道前瞻随车速从约 300 米增至 540 米，白点间隔 100 米。弯前直道足够长时，外侧会出现 150、100、50 米距离牌。选择「救援回赛道」会把车停回附近的路线中心。「视角」可按车队保存机位前移、高度和视场角。
 
 ### 模拟驾驶与线性踏板
 
-[进入车手视角](https://stevefcmsky-commits.github.io/PitLens/?v=42#haa/studio?test=driver)。按住绿色或红色条的任意位置控制油门和制动力度，松手回零。手机方向盘上按住踏板为满量程，下滑减小力度。车手与工程师两端都能看到主机的实际模拟踏板值。键盘 W / S 有渐进响应。方向盘回正后车身的旋转会逐渐衰减。驾驶时请留意转弯与刹车共同占用轮胎抓地力，离开柏油路面后更容易滑动。
+[进入车手视角](https://stevefcmsky-commits.github.io/PitLens/?v=45#fer/studio?driver=44&test=driver)。按住绿色或红色条的任意位置控制油门和制动力度，松手回零。手机方向盘上按住踏板为满量程，下滑减小力度。车手与工程师两端都能看到主机的实际模拟踏板值。键盘 W / S 有渐进响应。方向盘回正后车身的旋转会逐渐衰减。驾驶时请留意转弯与刹车共同占用轮胎抓地力，离开柏油路面后更容易滑动。
 
 圆点显示惯性方向，最外圈为 5 g。ERS 显示假设的 4 MJ 可用能量窗口。动力、轮胎和转向使用教学模型，直道翼和弯道翼采用不同的阻力与下压力。电机输出上限参考 [F1 公布的调整](https://www.formula1.com/en/latest/article/refinements-to-2026-f1-regulations-agreed-by-all-stakeholders.1xA0TRau0DvyId6R7oZjFv.1xA0TRau0DvyId6R7oZjFv.html)。练习场用翼位简化选择功率曲线，没有复现分站能量分区、车队控制程序、分站路面和车队胎温数据。
 
 ### 体验轮胎抓地力
 
-- 从直道加速到 150 km/h，松油门后全力刹车。观察前轮抱死，再把刹车减到四成并轻轻打方向。轮速恢复时，转向也会恢复。
+- 从直道加速到 150 km/h，松油门后全力刹车。观察前轮抱死时轮速、烟迹和胎印的变化，再把刹车减到四成并轻轻打方向。轮速恢复时，转向也会恢复。
 - 打开踏板条下的「制动分配」调整前轴基准。调到 65% 更容易锁前轮，调到 52% 更容易锁后轮。高速时制动力分配会向后移动，最多偏移 5 个百分点。
 - 「左前、右前、左后、右后」显示模拟胎面温度，细条长度表示剩余寿命，磨损百分比显示磨损最大的轮胎。压到路肩、跑出赛道和单侧抱死会改变航向。工程师席可查看四条胎的温度和磨损。完整换胎会换上新胎，中途取消会保留原胎状态。
 - [复现速度区间对照](DEVELOPING.md#驾驶模拟的校验)可查看训练场直线模拟与公开排位圈样本的差距。四轮动力学、热量与磨损使用教学参数，未获轮胎供应商或车队标定。
@@ -71,7 +71,7 @@ python -m http.server 4173 --bind 127.0.0.1 --directory dist
 
 - [威廉姆斯进站换胎](https://stevefcmsky-commits.github.io/PitLens/#wil/studio?test=pit) · [小红牛第一视角](https://stevefcmsky-commits.github.io/PitLens/#vca/studio?test=driver) · [阿尔派轮毂](https://stevefcmsky-commits.github.io/PitLens/#alp/parts/brakes?solo=1&layer=hub&only=1)
 - 试车时按 P 自动刹停进站。选择软、中、硬胎，点「举升开始」，逐个点击各轮位，按卸轮、装轮、锁紧的顺序操作。数字键 1–4 分别控制左前、右前、左后、右后。四轮锁紧后点「落车放行」，再点「出站」。可以选择「自动演示」或在中途点「自动完成」。计时反映演示步骤和用户操作，不能用于比较真实进站成绩。中途取消将恢复旧胎。完成后当前车模在本次加载期间保留更换的轮胎。
-- V 切换车手视角。灯带试车直道会随模拟车速移动。引擎采用 Web Audio 合成，换挡时短暂收声。加速、制动、转向和翼位通过简化的弹簧阻尼模型影响俯仰、侧倾和下沉。试车台下方四角读数以毫米显示模拟压缩量，负数表示伸展。
+- V 切换车手视角。赛道与 V6 的录音随模拟转速、负载、升降挡和座舱视角混音。轮胎声和烟迹由各轮的滑移、发热与耗散功率驱动。重度抱死后会留下局部磨损，重新滚动时产生周期性的路噪。录音和处理方式见[声音来源](CREDITS.md)。加速、制动、转向和翼位通过简化的弹簧阻尼模型影响俯仰、侧倾和下沉。试车台下方四角读数以毫米显示模拟压缩量，负数表示伸展。
 - 前轮轴端以模型轮心、制动盘或车轮中面、制动鼓外缘定位。中央锁母和防松结构参考 [FIA C10.9](https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf#page=115)，锁止结构、销钉数量及千斤顶形状为原理示意。流程参考 [F1 进站分工](https://www.formula1.com/en/latest/article/anatomy-of-a-pit-stop-how-do-f1-teams-service-their-cars-in-less-than-two.5p9LNdd8XJdvP4mRsXoGsB)。进站电台原声的来源见 CREDITS.md。
 
 ## 试车台
@@ -116,7 +116,7 @@ V6 的缸径、缸距、气门数量和连杆尺寸参考 [FIA 2026 技术规则
 
 ## 一分钟演示
 
-1. 普通首页首次随机选车，以后每次进入轮换一台。链接中的指定车型优先。指向座舱滚轮放大。左键旋转，右键、中键或 Shift 加左键平移。手机单指旋转、双指缩放和平移。按 0 或重置图标恢复默认视角。
+1. 普通首页默认法拉利 SF-26 的 44 号车。开场以连续镜头掠过前翼、座舱和车尾，点击可跳过，展厅可重播。分享链接保留指定车型和车手。指向座舱滚轮放大。左键旋转，右键、中键或 Shift 加左键平移。手机单指旋转、双指缩放和平移。按 0 或重置图标恢复默认视角。
 2. 点选法拉利的尾翼标注，拖动进度查看翻转路径。打开 FTM 排气小翼，逐站查看轮廓与申报依据。金色示意只表达已整理的几何变化。
 3. 打开虚拟风洞，观察入场与车轮加速。在送风时关闭白雾，等半秒再开，观察新雾和残雾之间的空隙向车尾移动。关闭送风后，气流、动压和前轮转速逐渐降至零。再次送风，点「尾翼对比」后暂停，切换弯道与直道。青色实线表示当前翼位，黄色虚线表示另一翼位，均为同一入口高度的中轴流线。
 4. 打开[红牛和法拉利尾翼对比](https://pitlens-f1.netlify.app/#fer/compare/rear-wing?against=rbr&solo=1&view=hero&wing=100&sheet=model)，拖动翼位观察中央推杆与两端转轴。点「返回整车」后可以添加到四辆，选择同一个部件或全部拆开。切换单圈、尺寸或申报页签，点击车手缩写切换队友。

@@ -44,6 +44,8 @@ export class Crew implements Experiment{
    this.call=''
    this.change(stage.dataset.experiment!)
    this.chassis=new Chassis(s.car)
+   sound.driving()
+   s.practice=true
    this.practice=new Practice(s.car)
    this.carState=new Bench(s.car.team.id,this.practice.path)
    this.practice.show(true)
@@ -227,7 +229,7 @@ export class Crew implements Experiment{
    const brake=!!this.service||!!pressure,gas=!brake&&throttle
    b.dynamics.compound=s.car.compound??'soft'
    b.step(dt,gas?pedal:0,this.service?1:pressure,this.service?0:this.dial??b.assisted(local.steer||pad.steer||remote.steer))
-   this.practice.step(b)
+   this.practice.step(b,dt)
    this.instruments.update(b,false)
    const moving=this.chassis.moving,service=this.service
    if(service&&!b.speed){
@@ -262,13 +264,13 @@ export class Crew implements Experiment{
    this.elapsed+=dt
    if(this.elapsed>=.06||old!==b.gear){
      this.elapsed=0;this.update(gas,brake)
-     sound.engine(gas||b.speed?b.rpm:0,b.throttle,old!==b.gear,!!this.seat,b.dynamics)
    }
-   return !!(prev||b.speed||angle!==b.steer||moving||this.chassis.moving||service)
+   sound.engine(this.model?0:b.rpm,b.throttle,b.gear,!!this.seat,b.dynamics)
+   return !!(prev||b.speed||angle!==b.steer||moving||this.practice.fading||this.chassis.moving||service)
  }
  dispose(){
    this.events.abort();this.stop()
-   this.model?.dispose();this.ui.s.pitOrbit=false
+   this.model?.dispose();this.ui.s.pitOrbit=false;this.ui.s.practice=false
    this.seat?.dispose();this.ui.s.fixedCamera=undefined;this.ui.s.onDial=undefined
    this.chassis.dispose();this.practice.dispose();sound.stopEngine()
  }

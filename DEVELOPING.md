@@ -131,3 +131,15 @@ pnpm test
 ## 手机联机
 
 静态版支持 PeerJS。若要独立部署备用通道，请在自己的 Cloudflare Worker 中导入 `relay/worker.mjs` 的 `relay(request,env)`，只处理 `/api/pitlink`。绑定名为 DB 的 D1 数据库，初始化空库时应用一次 `relay/schema.sql`，对应 Drizzle 定义见 `relay/schema.ts`。将 `src/pitlink.ts` 及 Worker 的允许来源改为自己的站点并重新构建。生产环境使用 HTTPS，限制请求频率，不要记录请求正文。备用通道用短轮询交换最新操作，手动配对须核对四位数字。运行 `node tests/relay.mjs <主机站点URL> msedge cache/relay` 从屏幕二维码验证备用通道，运行 `node tests/pair-code.mjs <主机站点URL> msedge cache/pin --relay` 验证手动配对。
+
+### 检查驾驶声、视距与抱死
+
+```sh
+node tests/drive-audio.mjs dist/index.html msedge cache/audio/msedge
+node tests/skids.mjs dist/index.html msedge cache/skids/msedge
+node tests/course.mjs dist/index.html webkit cache/road/webkit
+```
+
+驾驶声音检查只从页面内录制 Web Audio 混音，不读取麦克风或系统声音。输出 `drive.wav` 及加速、急刹画面。缺少 Web Audio 的测试浏览器只验证控件和降级行为。胎印检查在练习场直道测试前轮抱死、后轮滚动、松刹恢复和静止。其他车辆和小屏端请结合截图回看。
+
+按 `CREDITS.md` 中的 Freesound 编号将来源文件解码为 24 kHz 单声道 16 位 PCM，命名为 `400130.wav`、`755999.wav`、`481668.wav`。用安装了 NumPy 和 SciPy 的 Python 运行 `python tools/drive-samples.py <录音目录>` 可重新生成五段循环素材。常规构建直接使用已处理的 `assets/drive.wav`。

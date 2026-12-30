@@ -102,11 +102,16 @@ export class Course {
     const index=Math.floor(-x/sectorSize+.5)
     if(index===this.index)return false
     this.index=index
-    // Two sectors always cover at least 240 m ahead and behind.
-    const first=sector(this.route,index-1),second=sector(this.route,index)
-    const offset=first.pop()!.at
-    for(const p of second)p.at+=offset
-    this.points=first.concat(second)
+    // Keep at least 720 m ahead and behind, including at a window swap.
+    const points:CoursePoint[]=[]
+    for(let i=index-2;i<index+2;i++){
+      const offset=points.pop()?.at??0
+      for(const p of sector(this.route,i)){
+        p.at+=offset
+        points.push(p)
+      }
+    }
+    this.points=points
     return true
   }
   // The course is strictly monotone along -X. Binary search reduces the
@@ -133,7 +138,7 @@ export class Course {
     return {index:best,t,distance:Math.sqrt(d2)}
   }
   width(x:number,z:number){
-    if(Math.abs(x+this.index*sectorSize)>sectorSize-12)this.update(x)
+    if(Math.abs(x+this.index*sectorSize)>sectorSize*2-12)this.update(x)
     return this.nearest(x,z,7).distance
   }
   locate(x:number,z:number){

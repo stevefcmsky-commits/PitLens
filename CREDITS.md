@@ -6,7 +6,13 @@
 
 历史电台录音由 www.formula1.com 提供，在线直连完整原声，未打包音频。开场选用 [2021 摩纳哥站 · 瓦尔特里·博塔斯](https://livetiming.formula1.com/static/2021/2021-05-23_Monaco_Grand_Prix/2021-05-23_Race/TeamRadio/VALBOT01_77_20210523_144118.mp3)，常规进站和遥测页点播选用 [2020 阿布扎比站 · 丹尼尔·里卡多](https://livetiming.formula1.com/static/2020/2020-12-13_Abu_Dhabi_Grand_Prix/2020-12-13_Race/TeamRadio/DANRIC01_3_20201213_142339.mp3)。检索参考 [MikCil 车队电台索引](https://huggingface.co/datasets/MikCil/f1-team-radio)。录音权利归原权利人，详见 [F1 使用说明](https://www.formula1.com/en/information/guidelines.4EOKE9RRqevL4niTK9kWyt)。
 
-风洞、试车台引擎、轮枪和换挡声由 Web Audio 合成。整车装配还使用了为本项目生成、剪辑的机械音效 `assets/assembly.wav`，与真实车队的电台录音分开。
+驾驶音效 `assets/drive.wav` 由下列录音片段加工混合。用 `tools/drive-samples.py` 校正经过麦克风时的音调变化，滤波、调整响度、重采样和交叉淡化，再由 Web Audio 根据转速、负载及轮胎滑移变调和混音。该声音设计不代表特定赛季或车队的真实车载录音。
+
+- [Formula F1 Racing.wav](https://freesound.org/people/monkeyman535/sounds/400130/) · monkeyman535 · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [Car Revving (Engine and Exhaust Mix)](https://freesound.org/people/EvanBoyerman/sounds/755999/) · EvanBoyerman · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [R03-19-Old Auto Tire Skid.wav](https://freesound.org/people/craigsmith/sounds/481668/) · craigsmith · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+风洞、轮枪和换挡机械声由 Web Audio 合成。整车装配还使用了为本项目生成、剪辑的机械音效 `assets/assembly.wav`，与真实车队的电台录音分开。
 
 ## 展厅模型
 

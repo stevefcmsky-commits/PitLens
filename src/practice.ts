@@ -4,18 +4,21 @@ import type {Car} from './car'
 import {Course,type Route} from './course'
 import {currentRoute,routeMenu} from './route-menu'
 import {Road} from './road'
+import {Skids} from './skids'
 import {t} from './ui'
 import {DrivePath} from './drive-path'
 
 export class Practice {
   private road:Road
+  private skids:Skids
+  get fading(){return this.skids.fading}
   private driving={value:0}
   private button=document.createElement('button')
   private label=document.createElement('span')
   private picker?:HTMLDialogElement
   get choosing(){return !!this.picker?.open}
   private offset={value:new T.Vector2()}
-  private ground=new T.Mesh(new T.PlaneGeometry(190,190),new T.ShaderMaterial({
+  private ground=new T.Mesh(new T.PlaneGeometry(1440,1440),new T.ShaderMaterial({
     uniforms:{offset:this.offset,driving:this.driving},transparent:true,depthWrite:false,
     vertexShader:`varying vec3 ground;
       void main(){
@@ -64,16 +67,18 @@ export class Practice {
         if(driving>.5){
           color=vec3(.012,.018,.027)*(.85+.19*noise)+min(1.,joints)*vec3(.009,.012,.018);
         }
-        float fade=1.-smoothstep(40.,83.,length(ground.xz));
+        float distanceToEye=length(ground.xz);
+        color=mix(color,vec3(.046,.065,.097),smoothstep(53.,driving>.5?680.:230.,distanceToEye));
+        float fade=1.-smoothstep(620.,716.,distanceToEye);
         gl_FragColor=vec4(color,fade);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
   }))
-  // The ceiling is seen from the seat and low trackside cameras only.
-  private ceiling=new T.Mesh(new T.PlaneGeometry(180,180),new T.ShaderMaterial({
+  // A camera-centred backdrop. Keep the indoor lights on the skid pad.
+  private ceiling=new T.Mesh(new T.SphereGeometry(775,40,20),new T.ShaderMaterial({
     side:T.BackSide,transparent:true,depthWrite:false,
-    uniforms:{offset:this.offset},
+    uniforms:{offset:this.offset,driving:this.driving},
     vertexShader:`varying vec3 world;
       void main(){
         vec4 p=modelMatrix*vec4(position,1.);
@@ -82,15 +87,28 @@ export class Practice {
       }`,
     fragmentShader:`varying vec3 world;
       uniform vec2 offset;
+      uniform float driving;
       void main(){
-        vec2 grid=abs(mod(world.xz+offset+6.,12.)-6.);
+        vec3 ray=normalize(world-cameraPosition);
+        vec2 p=ray.xz*6.4/max(.001,ray.y);
+        vec2 grid=abs(mod(p+offset+6.,12.)-6.);
         float beam=min(grid.x,grid.y);
         float rail=min(abs(grid.x-3.),abs(grid.y-3.));
         float glow=exp(-rail*3.8);
         float panel=(1.-smoothstep(.07,.14,rail))*smoothstep(.5,.62,beam);
         vec3 base=mix(vec3(.008,.012,.021),vec3(.022,.033,.049),smoothstep(.1,.24,beam));
         vec3 light=vec3(.62,.79,1.)*(glow*.24+panel*1.7);
-        gl_FragColor=vec4(base+light,1.-smoothstep(26.,76.,length(world.xz)));
+        if(driving>.5){
+          float a=atan(ray.z,ray.x);
+          float ridge=.039+.018*sin(a*9.)+.006*sin(a*23.+2.)+.003*cos(a*41.);
+          float haze=exp(-max(0.,ray.y)*9.);
+          vec3 sky=mix(vec3(.005,.009,.021),vec3(.105,.151,.226),haze);
+          float night=smoothstep(ridge-.002,ridge+.002,ray.y);
+          vec3 hills=mix(vec3(.038,.059,.091),vec3(.024,.034,.056),smoothstep(0.,.08,ray.y));
+          gl_FragColor=vec4(mix(hills,sky,night),1.);
+        }else{
+          gl_FragColor=vec4(base+light,1.-smoothstep(50.,155.,length(p)));
+        }
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
@@ -100,6 +118,7 @@ export class Practice {
   private map=document.createElement('canvas')
   private context=this.map.getContext('2d')!
   private lastDraw=-1
+  private preview=300
   constructor(private car:Car){
     const front=car.specimen('front-wheels')!.center
     const rear=car.specimen('rear-wheels')!.center
@@ -113,11 +132,10 @@ export class Practice {
     this.ground.position.y=-.009
     this.ground.renderOrder=-7
     this.ground.visible=false
-    this.ceiling.rotation.x=-Math.PI/2
-    this.ceiling.position.y=6.4
     this.ceiling.renderOrder=-8
     car.root.parent!.add(this.ground,this.ceiling)
     this.road=new Road(car.root.parent!)
+    this.skids=new Skids(car.root.parent!)
     this.choose(currentRoute())
   }
   private choose(route:Route){
@@ -164,27 +182,37 @@ export class Practice {
     ctx.fillStyle='rgba(8,13,20,.87)'
     ctx.fillRect(-120,-120,240,240)
     const course=this.path.course
-    const scale=course?1.12:2
+    const scale=course?159/this.preview:2
     const px=(lateral:number)=>scale*(z-lateral),py=(forward:number)=>scale*(forward-x)
     if(course){
       const here=course.locate(x,z)
-      ctx.translate(0,35)
+      ctx.translate(0,43)
       ctx.beginPath()
       for(const p of course.points)ctx.lineTo(px(p.z),py(p.x))
-      ctx.lineWidth=14;ctx.strokeStyle='#546676';ctx.stroke()
+      ctx.lineWidth=11;ctx.strokeStyle='#546676';ctx.stroke()
       ctx.lineWidth=2;ctx.strokeStyle='#b8cfde';ctx.stroke()
       ctx.beginPath()
       for(let i=here.index;i<course.points.length;i++){
         const p=course.points[i]
-        if(p.at-here.at>175)break
+        if(p.at-here.at>this.preview*1.2)break
         ctx.lineTo(px(p.z),py(p.x))
       }
-      ctx.lineWidth=4;ctx.strokeStyle='#83ffe2';ctx.stroke()
+      ctx.lineWidth=5;ctx.strokeStyle='#83ffe2';ctx.stroke()
+      // Range ticks track arc length around bends, not straight-line range.
+      let next=100
+      for(let i=here.index+1;i<course.points.length&&next<=this.preview;i++){
+        const a=course.points[i-1],b=course.points[i]
+        if(b.at-here.at<next)continue
+        const k=(here.at+next-a.at)/(b.at-a.at)
+        ctx.beginPath();ctx.arc(px(a.z+(b.z-a.z)*k),py(a.x+(b.x-a.x)*k),4.3,0,Math.PI*2)
+        ctx.fillStyle='#fafcff';ctx.fill()
+        next+=100
+      }
       if(here.distance>6){
         ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(px(here.z),py(here.x))
         ctx.lineWidth=3;ctx.strokeStyle='#ffbd65';ctx.stroke()
       }
-      this.label.textContent=here.distance>6?t('救援','Recover'):here.ahead<220?
+      this.label.textContent=here.distance>6?t('救援','Recover'):here.ahead<540?
         (here.turn>0?'↰ ':'↱ ')+(here.ahead<4?'R'+Math.round(1/Math.abs(here.turn)):Math.round(here.ahead)+' m'):t('换赛道','Course')
     }else{
       this.label.textContent=t('换赛道','Course')
@@ -216,7 +244,9 @@ export class Practice {
     const degrees=Math.round(-this.path.heading*180/Math.PI)
     return (degrees+360)%360
   }
-  step({speed,dynamics:d}:Bench){
+  step(b:Bench,dt:number){
+    const {speed,dynamics:d}=b
+    this.skids.update(b,dt)
     if(!speed&&!d.frontDistance&&!d.rearDistance)return
     for(const {pivot,spin,radius} of this.car.wheels){
       const {x,z}=pivot.position
@@ -229,17 +259,21 @@ export class Practice {
       this.trace.push({x,z})
       if(this.trace.length>180)this.trace.shift()
     }
+    this.preview=300+Math.min(240,.9*speed)
     if(speed===0||performance.now()-this.lastDraw>50)this.drawMap()
   }
   show(visible:boolean){
     this.ground.visible=this.ceiling.visible=visible
     this.road.mesh.visible=visible&&!!this.path.course
+    this.skids.show(visible)
     this.button.hidden=!visible
     this.car.root.rotation.y=visible?this.path.heading:0
   }
   reset(){
+    this.skids.reset()
     this.path.reset()
     this.trace=[]
+    this.preview=300
     this.drawMap()
     this.syncRoad()
     this.car.root.rotation.y=0
@@ -249,6 +283,7 @@ export class Practice {
     this.button.remove()
     this.picker?.remove()
     this.road.dispose()
+    this.skids.dispose()
     this.ceiling.removeFromParent()
     this.ceiling.geometry.dispose()
     this.ceiling.material.dispose()

@@ -104,28 +104,30 @@ export class Instruments {
       this.rubber!.style.setProperty('--rubber',compounds[d.compound])
       this.rubber!.textContent=t(({soft:'软胎',medium:'中性胎',hard:'硬胎'})[d.compound],d.compound.toUpperCase())+' °C'
     }
-    let worn=0,locked=false,spinning=false
+    let worn=0,front=false,rear=false,spinning=false,sliding=false
     for(let i=0;i<4;i++){
       const w=d.tyres[i],cell=this.tyreCells[i]
       const heat=Math.round(w.temperature),wear=Math.round(w.wear*100)
-      const lock=d.longitudinal>3&&w.slip<-.72
-      const spin=d.longitudinal>3&&!w.front&&w.slip>.27
-      locked||=lock;spinning||=spin
+      const lock=w.locked,spin=w.spinning
+      const slide=w.scrub>.28&&Math.abs(w.angle)>.12
+      if(lock){if(w.front)front=true;else rear=true}
+      spinning||=spin;sliding||=slide
       worn=Math.max(worn,wear)
-      const id=heat+'/'+wear+'/'+lock+'/'+spin
+      const id=heat+'/'+wear+'/'+lock+'/'+spin+'/'+slide
       if(cell.dataset.sample===id)continue
       cell.dataset.sample=id
       cell.textContent=String(heat)
       cell.parentElement!.style.setProperty('--life',String(1-w.wear))
-      cell.parentElement!.dataset.state=lock?'lock':spin?'spin':heat>115?'hot':heat<78?'cool':'ready'
+      cell.parentElement!.dataset.state=lock?'lock':spin?'spin':slide?'slide':heat>115?'hot':heat<78?'cool':'ready'
     }
-    const status=locked?(d.frontLock>.72&&d.rearLock>.72?t('前后抱死','LOCK'):d.frontLock>.72?t('前轮抱死','FR LOCK'):t('后轮抱死','RR LOCK')):spinning?t('后轮空转','SPIN'):
-      Math.abs(d.sideSpeed)>4&&Math.abs(d.sideSpeed)>b.speed*.048?t('侧滑','SLIDE'):
+    const locked=front||rear
+    const status=locked?(front&&rear?t('前后抱死','LOCK'):front?t('前轮抱死','FR LOCK'):t('后轮抱死','RR LOCK')):spinning?t('后轮空转','SPIN'):
+      sliding?t('侧滑','SLIDE'):
       d.kerb>.6?t('路肩','KERB'):t('磨损 ','Wear ')+worn+'%'
     if(status!==this.condition){
       this.condition=status
       this.alert!.textContent=status
-      this.alert!.classList.toggle('warning',locked||spinning)
+      this.alert!.classList.toggle('warning',locked||spinning||sliding)
     }
   }
   update(b:Bench,allow=true){

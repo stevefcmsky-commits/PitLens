@@ -78,7 +78,6 @@ export function record(key:string,score:number,lower=false){
   return score
 }
 
-const rolling={frontSlip:0,rearSlip:0,spin:0,frontLock:0,rearLock:0}
 export class TrialEngine {
   private gear=0
   update(v:number,gas:number){
@@ -86,6 +85,6 @@ export class TrialEngine {
     const limits=[111,140,175,210,245,283,319,359]
     if(this.gear<7&&kmh>limits[this.gear])this.gear++
     else if(this.gear>0&&kmh<limits[this.gear-1]-8)this.gear--
-    sound.engine(Math.min(12000,Math.max(3200,kmh/limits[this.gear]*11800)),gas,false,false,rolling)
+    sound.engine(Math.min(12000,Math.max(3200,kmh/limits[this.gear]*11800)),gas,this.gear+1,false,{longitudinal:v})
   }
 }

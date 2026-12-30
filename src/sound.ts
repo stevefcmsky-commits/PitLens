@@ -1,4 +1,4 @@
-import type {Dynamics} from './dynamics'
+import {Motor,type Rolling} from './engine-audio'
 import assembly from '../assets/assembly.wav'
 const mechanical={
   latch:[0,1.12,.64],pin:[1.12,.83,.62],rail:[1.95,.82,.60],clip:[2.77,.55,.57],
@@ -17,7 +17,7 @@ class Sound {
   private master!:GainNode
   private noise!:AudioBuffer
   private stream?:ReturnType<Sound['bed']>
-  private motor?:ReturnType<Sound['engineVoice']>
+  private motor?:Motor
   private prepared:Partial<Record<Recording,HTMLAudioElement>>={}
   private radioChannel?:HTMLAudioElement
   private pending?:Recording
@@ -45,6 +45,13 @@ class Sound {
   welcome(){
     if(this.greeted||!this.enabled||document.hidden)return
     void this.radio('monaco',true)
+  }
+  driving(){
+    // Leave historical radio available on demand. Opening the simulator
+    // directly should not duck the first launch under the welcome call.
+    if(this.opening)this.stopRadio()
+    this.greeted=true
+    if(this.enabled&&!this.ctx)this.start()
   }
   toggle(){
     if(this.waiting){this.start();return}
@@ -75,64 +82,14 @@ class Sound {
     if(c.state!=='running')void c.resume().catch(()=>{})
     this.master.gain.setTargetAtTime(.54,c.currentTime,.02)
   }
-  // Four-stroke V6: the periodic wave spans two crank revolutions.
-  // Staggered harmonics give the two banks different exhaust colours.
-  private engineVoice(){
-    const c=this.ctx!,level=c.createGain(),filter=c.createBiquadFilter()
-    level.gain.value=0;level.connect(this.master)
-    filter.type='lowpass';filter.Q.value=-5;filter.connect(level)
-    const voices=[0,1].map(bank=>{
-      const source=c.createOscillator(),pan=c.createStereoPanner()
-      const re=new Float32Array(31),im=new Float32Array(31)
-      for(let i=1;i<31;i++){
-        const weight=(i===3?.64:i===6?.96:i%6===0?.46:i%3===0?.27:i===2?.32:.095)*Math.exp(-i/23)
-        const phase=i*.14+bank*(i%6===0?.05:1.65)
-        re[i]=Math.sin(phase)*weight;im[i]=Math.cos(phase)*weight
-      }
-      source.setPeriodicWave(c.createPeriodicWave(re,im))
-      source.frequency.value=3500/120
-      pan.pan.value=bank?.27:-.27
-      source.connect(pan);pan.connect(filter);source.start()
-      return source
-    })
-    const rumble=c.createBufferSource(),air=this.band(220,.6,filter)
-    rumble.buffer=this.noise;rumble.loop=true;rumble.connect(air)
-    const flutter=c.createGain()
-    flutter.gain.value=21;air.connect(flutter)
-    for(const voice of voices)flutter.connect(voice.detune)
-    rumble.start()
-    // Broad filtered tyre scrub follows contact-patch slip, not engine speed.
-    const scrub=c.createGain(),rub=c.createBiquadFilter()
-    scrub.gain.value=0;rub.type='bandpass';rub.Q.value=.78;rub.frequency.value=480
-    rumble.connect(rub);rub.connect(scrub);scrub.connect(this.master)
-    return {level,filter,rumble,air,voices,scrub,rub}
-  }
-  engine(rpm:number,gas:number,shift:boolean,cockpit:boolean,d:Pick<Dynamics,'frontSlip'|'rearSlip'|'spin'|'frontLock'|'rearLock'>){
+  engine(rpm:number,gas:number,gear:number,cockpit:boolean,d:Rolling){
     const c=this.ctx
     if(!c||!this.enabled||document.hidden||!rpm){this.stopEngine();return}
-    const {level,filter,air,voices,scrub,rub}=this.motor??=this.engineVoice()
-    const t=c.currentTime
-    for(const [i,voice] of voices.entries())voice.frequency.setTargetAtTime(rpm/120*(1+i*.0014),t,.026)
-    air.frequency.setTargetAtTime(110+rpm*.032,t,.04)
-    filter.frequency.setTargetAtTime((cockpit?.72:1)*(590+gas*(90+rpm*.095)),t,.05)
-    const duck=this.radioChannel?.26:1
-    const volume=(.066+gas*.082)*duck
-    const scrubAngle=Math.max(Math.abs(d.frontSlip),Math.abs(d.rearSlip))
-    const slip=Math.min(1,Math.max(0,(scrubAngle-.074)*6,d.spin*2,d.frontLock*2,d.rearLock*2))
-    rub.frequency.setTargetAtTime(360+slip*410,t,.06)
-    scrub.gain.setTargetAtTime(slip*(cockpit?.093:.15)*duck,t,.055)
-    if(shift){
-      level.gain.cancelScheduledValues(t);level.gain.setTargetAtTime(.01,t,.009)
-      level.gain.setTargetAtTime(volume,t+.072,.037)
-    }else level.gain.setTargetAtTime(volume,t,.042)
+    this.motor??=new Motor(c,this.master,this.noise)
+    this.motor.update(rpm,gas,gear,cockpit,d,!!this.radioChannel)
   }
   stopEngine(){
-    if(!this.motor||!this.ctx)return
-    const {level,voices,rumble,scrub}=this.motor,t=this.ctx.currentTime
-    scrub.gain.setTargetAtTime(0,t,.035)
-    level.gain.cancelScheduledValues(t)
-    level.gain.setTargetAtTime(0,t,.046)
-    for(const node of [...voices,rumble])node.stop(t+.28)
+    this.motor?.stop()
     this.motor=undefined
   }
   private mechanics?:AudioBuffer

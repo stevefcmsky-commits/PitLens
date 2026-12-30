@@ -538,6 +538,7 @@ export class Studio{
   private frameCamera(w:number,h:number){
     const d=this.rig,e=d.elevation,y=d.yaw
     const aspect=w/h
+    this.camera.far=this.practice?880:90
     if(this.fixedCamera){
       this.camera.aspect=aspect
       this.fixedCamera(this.camera,aspect)

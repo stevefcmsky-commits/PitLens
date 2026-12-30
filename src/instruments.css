@@ -52,7 +52,7 @@
 .tyre-cells span::after{transform:scaleX(var(--life,1));transform-origin:left;background:var(--temp)}
 .tyre-cells b{color:#f5f9ff;font:600 12px Mono,monospace}
 .tyre-cells [data-state=cool]{--temp:#81bcfe}
-.tyre-cells [data-state=hot],.tyre-cells [data-state=spin]{--temp:#ffb54c}
+.tyre-cells [data-state=hot],.tyre-cells [data-state=slide],.tyre-cells [data-state=spin]{--temp:#ffb54c}
 .tyre-cells [data-state=lock]{--temp:#ff546b}
 .tyre-cells :is([data-state=lock],[data-state=spin],[data-state=hot]) b{color:var(--temp)}
 .brake-trim:not([hidden]){display:flex;padding-top:6px;pointer-events:auto}
@@ -76,6 +76,12 @@
   :is(.driving #stand,#stage[data-mode=lab] #overlay,body[data-mode=lab] #overlay) .instruments button[data-details]{display:block;position:absolute;bottom:4px;right:8px;min-height:18px;padding:0 4px;border-radius:3px;color:#ccdef0;border:1px solid #b0bbcb55;font:10px Barlow,sans-serif;pointer-events:auto;background:#101820}
   :is(.driving #stand,body[data-mode=lab] #overlay) .instruments .load-line{padding-right:48px}
   :is(.driving #stand,body[data-mode=lab] #overlay) [data-details][aria-expanded=false]+.tyre-monitor{display:none}
+  :is(.driving #stand,body[data-mode=lab] #overlay) [data-details][aria-expanded=false]+.tyre-monitor:has(.warning){display:flex;align-items:center;gap:5px;padding-right:42px}
+  :is(.driving #stand,body[data-mode=lab] #overlay) [data-details][aria-expanded=false]+.tyre-monitor :is(b,button,.brake-trim){display:none}
+  .instruments [data-details][aria-expanded=false]+.tyre-monitor .tyre-cells{display:flex;flex:1;gap:3px;margin:0}
+  .instruments [data-details][aria-expanded=false]+.tyre-monitor .tyre-cells span{color:#727d8a;font-size:8px;justify-content:center;padding:3px 0}
+  .instruments [data-details][aria-expanded=false]+.tyre-monitor .tyre-cells :is([data-state=lock],[data-state=spin],[data-state=slide]){color:var(--temp)}
+  .instruments [data-details][aria-expanded=false]+.tyre-monitor .tyre-cells span::after{display:none}
   :is(.driving #stand,body[data-mode=lab] #overlay) .instruments:has([data-details][aria-expanded=true]){padding-bottom:23px}
   .instruments [data-details][aria-expanded=true]+.tyre-monitor .tyre-cells{display:flex}
 }

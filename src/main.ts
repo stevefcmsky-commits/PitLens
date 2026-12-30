@@ -552,21 +552,11 @@ async function openScene(scene:Scene){
   if(scene.mode==='studio'&&scene.test)startTest(scene.test)
   if(scene.pose&&scene.mode!=='lab'&&scene.mode!=='evo'&&scene.mode!=='compare')camera(scene.pose)
 }
-// Only a bare visit advances the rotation. A shared scene always wins.
-function openingTeam(){
-  let index=Math.floor(Math.random()*teams.length)
-  try{
-    const previous=localStorage.getItem('pitlens-opening')
-    const last=teams.findIndex(t=>t.id===previous)
-    if(last>=0)index=(last+1)%teams.length
-    localStorage.setItem('pitlens-opening',teams[index].id)
-  }catch{ /* Restricted storage still permits a random opening car. */ }
-  return teams[index]
-}
 async function main(){
   const scene=route()
   sound.prepareRadio()
-  const team=scene?teamById(scene.team):openingTeam()
+  const team=teamById(scene?.team??'fer')
+  if(!scene)setDriver(team,44)
   document.documentElement.lang=scene?.language??'zh-CN'
   const loader=$('#loading')
   $('#load-brand').innerHTML=logo

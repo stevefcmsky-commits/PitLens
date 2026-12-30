@@ -25,6 +25,17 @@ export class Contact {
   temperature=75
   core=75
   wear=0
+  // Rate of work at the contact patch in watts and perceptible sliding.
+  slipWork=0
+  scrub=0
+  skid=0
+  locked=false
+  spinning=false
+  flatSpot=0
+  vibration=0
+  private lateral=0
+  private phase=0
+  private scar=0
   private sliding=0
   private readonly inertia:number
   readonly front:boolean
@@ -35,8 +46,10 @@ export class Contact {
   }
   reset(fresh:boolean){
     this.rim=this.travel=this.slip=this.angle=this.load=this.grip=0
-    this.fx=this.fy=this.runoff=this.kerb=this.sliding=0
-    if(fresh){this.temperature=this.core=75;this.wear=0}
+    this.fx=this.fy=this.runoff=this.kerb=this.sliding=this.slipWork=this.scrub=this.skid=0
+    this.locked=this.spinning=false
+    this.lateral=this.vibration=0
+    if(fresh){this.temperature=this.core=75;this.wear=this.flatSpot=this.phase=this.scar=0}
   }
   step(h:number,speed:number,sideways:number,normal:number,offset:number,drive:number,brake:number,compound:Compound,flat=0){
     this.load=normal
@@ -52,7 +65,15 @@ export class Contact {
       road*rubberType.mu*window*condition*(1-.24*this.sliding)*(1-.76*flat)
     const denom=Math.max(3,Math.abs(speed))
     this.angle=Math.atan2(sideways,denom)
-    const y=-this.angle*(this.front?13:18.6)*(1-.43*flat)
+    // Relax lateral deformation over a travelled length, with a finite
+    // time at low speed. At large slides the tread force aligns with slip
+    // velocity instead of continuing to follow the commanded steer angle.
+    const relax=1-Math.exp(-h*Math.max(9,Math.abs(speed)/(this.front?.37:.49)))
+    this.lateral+=(this.angle-this.lateral)*relax
+    const stretch=-this.lateral*(this.front?13:18.6)*(1-.43*flat)
+    const transition=clamp((Math.max(Math.abs(this.slip),Math.abs(this.angle))-.17)/.54)
+    const blend=transition*transition*(3-2*transition)
+    const y=stretch*(1-blend)-18*sideways/denom*blend
     const stiffness=18
     const prev=this.rim
     // Keep the rotating state in nominal-radius units through a puncture.
@@ -81,16 +102,41 @@ export class Contact {
     const patch=Math.abs(atRest)<=stopping?0:speed+Math.sign(demand)*(lo+hi)*.5
     this.rim=patch/radius
     this.slip=(patch-speed)/denom
+    this.locked=brake>0&&Math.abs(speed)>2&&Math.abs(patch)<Math.abs(speed)*(this.locked?.16:.045)
+    this.spinning=drive>0&&patch>4&&this.slip>(this.spinning?.15:.24)
     const x=this.slip*stiffness
     const scale=grip/Math.sqrt(1+x*x+y*y)
     this.fx=x*scale
     this.fy=y*scale
+    if(!patch&&brake){
+      // A locked tyre is a sliding block. Its world-space force opposes
+      // the contact velocity regardless of where the steering points.
+      const drag=-grip/Math.hypot(.33,speed,sideways)
+      this.fx=drag*speed
+      this.fy=drag*sideways
+      this.lateral=0
+    }
     this.sliding+=(clamp((Math.sqrt(x*x+y*y)-2.25)/7)-this.sliding)*(1-Math.exp(-h*46))
-    this.travel+=(prev+this.rim)*h*.5
+    const distance=(prev+this.rim)*h*.5
+    this.travel+=distance
+    this.phase=(this.phase+distance/.34)%(2*Math.PI)
 
     // Two thermal masses. Slip work is dissipated at the tread, rolling
     // losses heat the carcass, and air speed increases convective cooling.
-    const slipWork=Math.max(0,this.fx*(patch-speed)-this.fy*sideways)
+    const slipWork=this.slipWork=Math.max(0,this.fx*(patch-speed)-this.fy*sideways)
+    const slipSpeed=Math.hypot(patch-speed,sideways)
+    const level=clamp((slipSpeed-1)/6)*Math.sqrt(clamp(slipWork/85000))
+    const scrub=level*clamp((Math.max(Math.abs(this.slip)*.73,Math.abs(this.angle))-.053)/.13)
+    const skid=level*clamp((Math.abs(this.slip)-.22)/.53)
+    this.scrub+=(scrub-this.scrub)*(1-Math.exp(-h*(scrub>this.scrub?32:10)))
+    this.skid+=(skid-this.skid)*(1-Math.exp(-h*(skid>this.skid?38:12)))
+    // Concentrated wear leaves one high spot in the vibration signal
+    // per revolution. A service replaces the tyre, a pause does not.
+    if(this.locked&&patch===0){
+      if(!this.flatSpot)this.scar=this.phase
+      this.flatSpot=clamp(this.flatSpot+h*slipWork/340000)
+    }
+    this.vibration=this.flatSpot*Math.exp(-10*(1-Math.cos(this.phase-this.scar)))*clamp(Math.abs(patch)/14)
     const rolling=normal*Math.abs(speed)*.012
     const conduction=(this.temperature-this.core)*95
     const cooling=(this.temperature-28)*(6+.28*Math.abs(speed))

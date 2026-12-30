@@ -154,7 +154,7 @@ export class Incident implements Experiment{
     if(waiting&&!r.waiting)sound.fitting(this.fault==='wing'?'latch':'engage',.72)
     this.paintTrial()
     if(r.result)this.finish()
-    else sound.engine(Math.min(11300,2800+r.run.last.v*101),0,false,false,r.run.car)
+    else sound.engine(Math.min(11300,2800+r.run.last.v*101),waiting?.58:0,1,false,r.run.car)
     return true
   }
   render(){
