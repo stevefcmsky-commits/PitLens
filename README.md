@@ -12,6 +12,13 @@
 | --- | --- |
 | ![展开气缸与曲轴](docs/exploded.jpg) | ![驾驶员视角](docs/track.jpg) |
 
+## 实验工坊挑战
+
+- [极限救车](https://stevefcmsky-commits.github.io/PitLens/#rbr/lab/incident) 选择故障和速度，再点「挑战救车」。警报后按 S 或空格制动，A / D 修正。结束后可慢放自己的操作。成绩只保存在当前浏览器。
+- [尾流超车](https://stevefcmsky-commits.github.io/PitLens/#rbr/lab/chase?lead=fer) 先按 W 跟车。提前变线，X 开关限时冲刺，800 米内超越前车。估算减阻来自单车流场采样，接触采用简化碰撞范围。
+- [分段计时](https://stevefcmsky-commits.github.io/PitLens/#alp/lab/setup) 比较两段路线，保存一套参数作对照。试跑固定从 150 km/h 开始，系统控制转向，玩家用 W / S 控制踏板。可选择辅助制动。调校页车速滑条只影响静态估算。
+- 键盘之外，三项都可以使用触屏或标准手柄。以上为教学模型，无法代替实车试验。驾驶过程中按 Esc 退出。
+
 ## 从源码运行
 
 开发环境使用 Node.js 24 和 pnpm 11。仓库包含已处理的车模和流场，普通构建无需 CUDA、车队账号或 API 密钥。

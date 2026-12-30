@@ -139,6 +139,7 @@ export class MovingGround{
     this.surface.rotation.x=-Math.PI/2;this.surface.position.y=-.01
     this.surface.renderOrder=-6;scene.add(this.surface)
   }
+  width(scale:number){this.surface.scale.y=scale}
   shift(z:number){this.surface.position.z=z}
   update(distance:number,visible=true){
     this.travel.value=distance%400

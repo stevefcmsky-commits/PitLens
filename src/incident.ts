@@ -1,12 +1,18 @@
+import {Controls,challengeDeck,startButton,record} from './challenge'
+import {Rescue} from './rescue'
+import {sound} from './sound'
 import {Chassis} from './chassis'
 import {MovingGround} from './lab-air'
-import {incident,atTime,faultTime,sampleMs,type Fault,type PathSample} from './handling'
+import {Recovery,incident,atTime,faultTime,sampleMs,type Fault,type PathSample} from './handling'
 import {IncidentEffects} from './incident-effects'
 import {action,buttons,choice,dial,field,heading,note,numeric,stat,textAt,setPressed,type Experiment,type LabShell} from './lab-view'
 import {t} from './ui'
 
 const speeds=['1','.5','.25','.1'] as const
 export class Incident implements Experiment{
+  private trial?:Rescue
+  private controls?:Controls
+  private review=false
   private speed:number
   private fault:Fault
   private reaction:number
@@ -58,10 +64,105 @@ export class Incident implements Experiment{
     Object.assign(s.desired,{yaw:-2.38,elevation:.35,zoom:.93})
     Object.assign(s.rig,s.desired)
   }
+  private startTrial(){
+    this.controls?.dispose()
+    const {s,deck}=this.ui
+    const front=s.car.specimen('front-wheels')!.center,rear=s.car.specimen('rear-wheels')!.center
+    const run=new Recovery(this.speed,this.fault,rear.x-front.x,2*Math.abs(front.z),2*Math.abs(rear.z),rear.x)
+    this.trial=new Rescue(run)
+    this.controls=new Controls(deck)
+    this.path=run.frames
+    this.effects.dispose()
+    this.effects=new IncidentEffects(s,this.fault,this.path)
+    this.end=this.ms=faultTime
+    this.travel=-run.last.travel
+    this.playing=this.free=this.review=false
+    this.controls.clear()
+    s.setView('rear')
+    Object.assign(s.desired,{yaw:Math.PI/2,elevation:.57,zoom:.78,y:.36})
+    Object.assign(s.rig,s.desired)
+    sound.start()
+    this.render()
+  }
+  private renderTrial(){
+    const {panel,hud,deck}=this.ui
+    const r=this.trial!
+    const fault=this.fault==='wing'?t('右前翼脱落','Wing separation'):this.fault==='tyre'?t('右前爆胎','Puncture'):t('底板触地','Floor strike')
+    hud.innerHTML=`<div class="lab-stamp"><span class="lab-state">RECOVERY　/　${this.speed}</span><b>${fault}</b></div>
+      <div class="lab-scope"><strong id="garage-kmh"></strong>KM/H</div>
+      <div class="trial-call" role="status"></div>`
+    panel.innerHTML=heading('05   /   RECOVERY',t('极限救车','Catch the car'),t('等红色故障警报再刹车，轻点方向修正。让四个轮子都留在白线内直到停稳。','Wait for the red alarm, then brake. Feather the steering to stop inside the white lines.'))+
+      `<div class="lab-readout">${stat('reaction',t('反应','Reaction'),'ms')}${stat('run',t('行程','Travel'),'m')}
+       ${stat('offset',t('横向偏移','Deviation'),'m')}${stat('yaw',t('偏航','Yaw'),'°')}
+       ${stat('pedal',t('制动','Brake'),'%')}${stat('g',t('减速度','Deceleration'),'g')}
+       ${stat('lock',t('抱死时长','Lock-up'),'s')}${stat('temp',t('右前胎温','RF tread'),'°C')}</div>
+       <div class="trial-bar"><i></i></div><div class="trial-detail"></div>`+
+      note('A / D 或方向键转向，S 或空格制动。手柄使用左摇杆和左扳机。评分考虑反应、偏移、制动距离和抱死。','A/D or arrows to steer, S or Space to brake. Gamepad uses left stick and LT. Score includes reaction, deviation, distance and lock-ups.')
+    deck.innerHTML=challengeDeck(false)
+    panel.scrollTop=0
+    if(r.result)this.finish()
+    this.paintTrial()
+  }
+  private paintTrial(){
+    const {hud,panel,s}=this.ui
+    const r=this.trial!,f=this.frame=r.run.last
+    this.ms=this.end=r.time
+    this.setPose(f)
+    const value=(id:string,n:string)=>textAt(panel.querySelector('[data-stat='+id+']'),n)
+    value('reaction',r.reaction<0?'–':String(r.reaction))
+    value('run',r.distance.toFixed(1));value('offset',f.z.toFixed(2));value('yaw',(f.yaw*180/Math.PI).toFixed(1))
+    value('pedal',String(Math.round(f.braking*100)));value('g',(f.decel/9.81).toFixed(2))
+    value('lock',r.lock.toFixed(2));value('temp',String(Math.round(f.temp)))
+    panel.querySelector<HTMLElement>('.trial-bar i')!.style.transform='scaleX('+Math.min(1,r.peak/1.32)+')'
+    textAt(hud.querySelector('#garage-kmh'),(f.v*3.6).toFixed(1))
+    if(r.result)return
+    const call=hud.querySelector<HTMLElement>('.trial-call')!
+    const offset=f.z+f.yaw*Math.max(2,f.v*.34)+.24*f.side
+    call.dataset.tone=r.waiting?'':r.reaction<0||Math.abs(offset)>.85?'warn':''
+    textAt(call,r.waiting?t('等待警报 · 暂勿制动','Stand by · Do not brake'):r.reaction<0?t('故障！立即制动','FAILURE · BRAKE'):
+      offset>.28?t('向右轻修　→','Correct right →'):offset<-.28?t('←　向左轻修','← Correct left'):t('保持直线','Hold your line'))
+    textAt(panel.querySelector('.trial-detail'),r.waiting?t('故障时机随机，提前制动会判抢刹。','Onset varies each run. Braking early ends the attempt.'):
+      r.peak>1.32?t('已越过白线，继续尝试停稳。','Outside the lane. Try to stop safely.'):
+      f.lock>.8?t('车轮抱死，稍松刹车恢复转向。','Wheel locked. Ease the brake to regain steering.'):t('制动时留出横向抓地力。','Leave lateral grip for steering.'))
+    s.changed=true
+  }
+  private finish(){
+    const {panel,hud,deck}=this.ui,r=this.trial!
+    const won=r.result==='stopped'
+    const label=won?t('成功停稳','Under control'):r.result==='early'?t('抢刹','Too early'):r.result==='outside'?t('越过白线','Outside lane'):r.result==='spin'?t('失控','Spin'):t('未及时停车','Too late')
+    const call=hud.querySelector<HTMLElement>('.trial-call')!
+    call.dataset.tone=won?'win':'warn'
+    textAt(call,label)
+    const best=won?record('rescue-'+this.fault+'-'+this.speed,r.score):0
+    textAt(panel.querySelector('.trial-detail'),won?
+      t('历史最佳 ','Personal best ')+best+' / 100　·　'+t('最大偏移 ','Max shift ')+r.peak.toFixed(2)+' m':
+      r.result==='early'?t('等警报亮起再按制动。','Wait for the red alert.'):
+      r.result==='late'?t('需要在 12 秒内完成制动。','Stop within 12 seconds.'):
+      t('峰值偏移 ','Peak deviation ')+r.peak.toFixed(2)+t(' m。缩短修正动作，避免持续打满方向。',' m. Use shorter steering corrections.'))
+    deck.innerHTML=`<div class="trial-result"><strong>${r.score} / 100</strong>
+      ${r.result==='early'?'':action('review',t('回看','Replay'))}
+      ${action('quit',t('退出','Exit'))}${startButton(t('重试','Retry'))}</div>`
+    sound.stopEngine()
+    sound.click(won?'lock':'mode')
+  }
+  private runTrial(dt:number){
+    const r=this.trial!
+    if(r.result||!this.controls?.sample())return false
+    const waiting=r.waiting
+    if(waiting)this.travel+=r.run.last.v*dt
+    r.advance(dt*1000,this.controls.brake,this.controls.steer)
+    if(waiting&&!r.waiting)sound.fitting(this.fault==='wing'?'latch':'engage',.72)
+    this.paintTrial()
+    if(r.result)this.finish()
+    else sound.engine(Math.min(11300,2800+r.run.last.v*101),0,false,false,r.run.car)
+    return true
+  }
   render(){
+    if(this.trial){this.renderTrial();return}
     const {panel,hud,deck}=this.ui
     hud.innerHTML=`<div class="lab-stamp"><div class="lab-state"></div><b id="garage-status"></b></div><div class="lab-scope"><strong id="garage-kmh"></strong>KM/H</div><div class="lab-hint" id="brake-status"></div>`
     panel.innerHTML=heading('05   /   INCIDENT',t('事故模拟','Incident study'),t('选择故障和反应时间。自动演示会跑到停车，试跑时由你选择触发时机。','Watch the complete stop or start a free run and choose when the failure happens.'))+
+      startButton(t('挑战救车','Try a recovery'))+
       field(t('故障类型','Failure'),buttons('fault',[['wing',t('前翼脱落','Wing loss')],['tyre',t('右前爆胎','Puncture')],['floor',t('底板受损','Floor')]],this.fault))+
       dial('speed',t('初速度','Entry speed'),80,350,this.speed,' km/h',5)+
       dial('reaction',t('制动反应时间','Brake reaction'),180,1100,this.reaction,' ms',10)+
@@ -73,11 +174,17 @@ export class Incident implements Experiment{
       note('按模型轴距与轮距推演，质量假设为 806 kg。制动、抓地力与损伤参数为演示设定，非真实事故重建。','Estimated from model dimensions, assumed 806 kg mass and illustrative grip and damage. Not a reconstruction of an actual crash.')
     deck.innerHTML=`<button data-act="play"></button>
       <label class="lab-timeline"><div><output></output><span></span></div><input aria-label="ms" type="range" data-dial="ms" min="0" max="${this.end}"></label><button data-act="free"></button>`
+    if(this.review){
+      panel.querySelector('.lab-intro p')!.textContent=t('正在回看本次救车。拖动时间轴复盘制动和修正，记录仅保留在本次页面。','Replay your own inputs using the timeline. This attempt is local to the page.')
+      panel.querySelectorAll('.range,.lab-field').forEach(e=>e.remove())
+      deck.querySelector('[data-act=free]')!.setAttribute('data-act','quit')
+      textAt(deck.querySelector('[data-act=quit]'),t('退出回看','End replay'))
+    }
     this.last=''
     this.update()
   }
   private update(){
-    const {s,panel,deck,hud}=this.ui
+    const {panel,deck,hud}=this.ui
     const f=this.frame=atTime(this.path,this.ms)
     const set=(k:string,v:number,d=0)=>textAt(panel.querySelector('[data-stat='+k+']'),v.toFixed(d))
     set('down',f.down);set('drag',f.drag);set('a',f.z,2);set('b',f.yaw*180/Math.PI,2)
@@ -101,11 +208,15 @@ export class Incident implements Experiment{
       textAt(deck.querySelector('.lab-timeline span'),this.free?t('不限时','Open run'):this.playing?this.repeat?t('循环演示','Repeat'):t('单次演示','Single run'):(this.end/1000).toFixed(3)+' s')
       textAt(deck.querySelector('[data-act=play]'),this.playing?t('暂停','Pause'):t('播放','Play'))
       const trigger=deck.querySelector<HTMLButtonElement>('[data-act=free]')!
-      trigger.setAttribute('aria-pressed',String(this.free))
+      trigger?.setAttribute('aria-pressed',String(this.free))
       textAt(trigger,this.free?t('触发事故','Trigger'):t('自由试跑','Free run'))
       textAt(hud.querySelector('.lab-state'),'INCIDENT   /   '+(+this.pace)+'×')
       panel.querySelector('[data-act=loop]')!.setAttribute('aria-pressed',String(this.repeat))
     }
+    this.setPose(f)
+  }
+  private setPose(f:PathSample){
+    const {s}=this.ui
     const flat=this.fault==='tyre'?f.loss:0
     this.chassis.frontRightDrop=flat*.081
     this.chassis.heave=f.compression*.00078+flat*.009-f.vertical*.42
@@ -132,6 +243,16 @@ export class Incident implements Experiment{
     this.playing=true
   }
   act(id:string,value:string){
+    if(id==='challenge'){this.startTrial();return}
+    if(id==='quit'||id==='review'||id==='reset'&&this.review){
+      this.controls?.dispose();this.controls=undefined
+      this.trial=undefined;this.review=id==='review'
+      sound.stopEngine()
+      if(!this.review)this.rebuild()
+      this.reset();this.restart();this.render()
+      return
+    }
+    if(this.trial)return
     if(id==='free'){
       this.travel+=this.frame.travel
       this.free=!this.free
@@ -153,6 +274,11 @@ export class Incident implements Experiment{
     this.update()
   }
   key(e:KeyboardEvent){
+    if(this.trial){
+      if(e.code==='Escape'){this.act('quit','');return true}
+      if(this.trial.result&&e.code==='KeyR'){this.startTrial();return true}
+      return this.controls?.key(e)??false
+    }
     if((e.target as HTMLElement).matches('input,select')||e.code!=='Space')return false
     if(!e.repeat)this.act('play','')
     return true
@@ -169,6 +295,7 @@ export class Incident implements Experiment{
     this.update()
   }
   tick(dt:number){
+    if(this.trial)return this.runTrial(dt)
     if(!this.playing)return false
     if(this.free)this.travel+=dt*(+this.pace)*this.speed/3.6
     else if(this.ms>=this.end){
@@ -182,6 +309,8 @@ export class Incident implements Experiment{
   }
   dispose(){
     const {s}=this.ui
+    this.controls?.dispose()
+    if(this.trial)sound.stopEngine()
     this.effects.dispose();this.road.dispose();this.chassis.dispose()
     s.car.root.rotation.y=s.shadow.rotation.y=0
   }

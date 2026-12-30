@@ -37,7 +37,7 @@ const ramp=(n:number)=>{n=clamp(n);return n*n*(3-2*n)}
 export type PathSample=ReturnType<typeof load>&{
   v:number,x:number,z:number,yaw:number,loss:number,a:number,braking:number,
   decel:number,slip:number,steer:number,travel:number,flatTravel:number,vertical:number,
-  fl:number,rl:number,rr:number,side:number,rate:number,lock:number,temp:number
+  fl:number,rl:number,rr:number,side:number,rate:number,lock:number,temp:number,markFL:number,markRL:number,markRR:number
 }
 
 // Both the demonstration and the driver's attempt advance this solver. The
@@ -60,7 +60,7 @@ export class Recovery {
     for(let i=0;i<=faultTime/sampleMs;i++){
       const x=this.travel=i*dt*this.speed
       this.frames.push({...p,v:this.speed,x,z:0,yaw:0,loss:0,a:0,braking:0,decel:0,slip:0,steer:0,
-        travel:x,flatTravel:x,vertical:0,fl:x,rl:x,rr:x,side:0,rate:0,lock:0,temp:75})
+        travel:x,flatTravel:x,vertical:0,fl:x,rl:x,rr:x,side:0,rate:0,lock:0,temp:75,markFL:0,markRL:0,markRR:0})
     }
     this.car.path.x=-this.travel
     for(const tyre of this.car.tyres)tyre.travel=this.travel
@@ -91,7 +91,8 @@ export class Recovery {
     const frame={...p,v,x:-d.path.x,z:d.path.z,yaw:d.path.heading,loss,a,braking:this.pedal,
       decel,slip:-fr.slip,steer:-this.steer*.30,travel:this.travel,flatTravel:fr.travel,
       fl:fl.travel,rl:rl.travel,rr:rr.travel,vertical:this.vertical,side:d.sideSpeed,rate:d.yaw,
-      lock:Math.max(d.frontLock,d.rearLock),temp:fr.temperature}
+      lock:Math.max(d.frontLock,d.rearLock),temp:fr.temperature,
+      markFL:-fl.slip,markRL:-rl.slip,markRR:-rr.slip}
     this.frames.push(frame)
     return frame
   }

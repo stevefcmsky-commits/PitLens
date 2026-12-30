@@ -1,5 +1,8 @@
+import {Pursuit} from './pursuit'
+import {Controls,TrialEngine,challengeDeck,startButton,record} from './challenge'
+import {sound} from './sound'
 import {Tracers,MovingGround} from './lab-air'
-import {action,buttons,dial,field,heading,note,numeric,params,stat,type Experiment,type LabShell} from './lab-view'
+import {textAt,action,buttons,dial,field,heading,note,numeric,params,stat,type Experiment,type LabShell} from './lab-view'
 import {t,teamName} from './ui'
 import {teams} from './teams'
 import {tandem} from './tandem'
@@ -40,6 +43,7 @@ export class Chase implements Experiment{
   }
   settings(){return {lead:this.leader.team.id,gap:this.gap,offset:this.offset,kmh:this.speed,open:this.wing,stop:+!this.play,top:+this.top}}
   reset(){
+    if(this.race){this.raceCamera();return}
     const s=this.ui.s
     s.setView(this.top?'top':'side')
     const d=s.desired
@@ -60,12 +64,122 @@ export class Chase implements Experiment{
     this.dirty=true
     s.changed=true
   }
+  private race?:Pursuit
+  private engine=new TrialEngine()
+  private controls?:Controls
+  private pressure=1
+  private raceCamera(){
+    const s=this.ui.s
+    s.setView('rear')
+    Object.assign(s.desired,{yaw:Math.PI/2,elevation:.94,zoom:.32,y:.3,x:0,z:0})
+    Object.assign(s.rig,s.desired)
+  }
+  private start(){
+    const {s,deck}=this.ui
+    this.controls?.dispose()
+    this.race=new Pursuit(this.span,Math.min(10,Math.max(5,this.gap+4)),Math.min(275,Math.max(185,this.speed)))
+    this.controls=new Controls(deck)
+    this.clock=1;this.pressure=1
+    this.air.update(0,0,false)
+    this.base.width(2.22)
+    this.raceCamera()
+    s.setWing(0,true)
+    sound.start()
+    this.render()
+    this.racing(0)
+  }
+  private renderRace(){
+    const {panel,hud,deck,s}=this.ui,r=this.race!
+    hud.innerHTML=`<div class="lab-stamp"><span class="lab-state">SPRINT　/　800 M</span><b id="gap-text"></b></div>
+      <div class="lab-scope"><strong id="race-kmh"></strong>KM/H</div><div class="trial-call"></div>`
+    panel.innerHTML=heading('03   /   ATTACK',t('尾流超车','Slipstream pass'),t('先跟车节省阻力，再变线并用冲刺拉开一个车身。800 米内完成干净超车。','Draft your rival, change lanes and deploy boost. Clear the entire car within 800 metres.'))+
+      `<div class="lab-readout">${stat('gap',t('车头距离','Gap'),'m')}${stat('time',t('已用','Time'),'s')}
+       ${stat('draft',t('减阻估算','Est. drag cut'),'%')}${stat('remaining',t('剩余','Remaining'),'m')}
+       ${stat('speed',this.leader.team.car,'km/h')}${stat('kmh',s.car.team.car,'km/h')}</div>
+       <div class="trial-bar"><i></i></div>
+       <button class="lab-primary" data-act="boost"></button><div class="trial-detail"></div>`+
+      note('W 油门，A / D 转向，S 制动，X 切换冲刺。手柄用方向、扳机和 A。冲刺可分次使用，共 2.45 秒。减阻根据前车尾流估算。','W throttle, A/D steer, S brake, X deploy. Gamepad stick, triggers and A. Split the 2.45 s boost between runs of full throttle. Drag relief is an estimate.')
+    panel.scrollTop=0
+    deck.innerHTML=challengeDeck()
+    deck.insertAdjacentHTML('beforeend',action('burst',t('冲刺','Boost')))
+    if(r.result)this.endRace()
+  }
+  private endRace(){
+    const {panel,hud,deck}=this.ui,r=this.race!
+    const win=r.result==='pass'
+    const label=win?t('超车完成','Clean pass'):r.result==='edge'?t('超出赛道','Track limits'):
+      r.result==='contact'?t('发生接触','Contact'):r.result==='lost'?t('被甩开','Lost the tow'):t('未完成超车','Finish line')
+    const call=hud.querySelector<HTMLElement>('.trial-call')!
+    call.dataset.tone=win?'win':'warn';textAt(call,label)
+    const best=win?record('pass-'+this.leader.team.id+'-'+this.speed+'-'+this.gap,r.time,true):0
+    textAt(panel.querySelector('.trial-detail'),win?t('最佳用时 ','Best ')+best.toFixed(2)+' s':
+      r.result==='edge'?t('横向移动有惯性，提前松开方向。','Release steering earlier to catch the drift.'):
+      r.result==='contact'?t('不要贴到车尾才变线，至少横移 2.1 米。','Pull out sooner. Leave at least 2.1 m laterally.'):
+      t('先利用尾流缩短距离，再打开冲刺。','Close in using the tow first, then deploy.'))
+    panel.querySelector<HTMLButtonElement>('[data-act=boost]')!.disabled=true
+    deck.innerHTML=`<div class="trial-result"><strong>${r.time.toFixed(2)} s</strong>${action('quit',t('退出','Exit'))}${startButton(t('再来','Retry'))}</div>`
+    sound.stopEngine()
+    sound.click(win?'lock':'mode')
+  }
+  private racing(dt:number){
+    const {s,hud,panel}=this.ui,r=this.race!,c=this.controls!
+    if(r.result||!c.sample())return false
+    if(c.deploy)this.act('boost','')
+    this.clock+=dt
+    if(this.clock>.08){
+      this.clock=0
+      this.pressure=r.separation>this.span-1?tandem(this.leader.grid![0],s.car.grid![0],r.separation,r.offset).pressure:1
+    }
+    r.advance(dt,c.gas,c.brake,c.steer,this.pressure)
+    if(r.time)this.engine.update(r.speed,c.gas)
+    const d=r.separation
+    s.desired.zoom=4.7/(Math.max(7,Math.abs(d))+this.span+1.7)
+    s.car.root.position.set(d/2,0,r.z)
+    s.car.root.rotation.y=Math.atan2(r.vy,Math.max(1,r.speed))
+    s.car.steer(c.steer*.17)
+    s.car.roll(r.position)
+    s.shadow.position.set(d/2,-.005,r.z)
+    this.leader.root.position.set(-d/2,0,r.rivalZ)
+    this.shadow.position.set(-d/2,-.005,r.rivalZ)
+    this.leader.pose(0,0)
+    this.leader.roll(r.opponent)
+    this.base.update((r.position+r.opponent)*.5)
+    if(!r.active&&s.targetAero)s.setWing(0)
+    const state=(id:string,num:number,decimals=0)=>textAt(panel.querySelector('[data-stat='+id+']'),num.toFixed(decimals))
+    state('gap',d,1);state('time',r.time,2);state('draft',r.tow*100,1)
+    state('remaining',Math.max(0,800-r.position));state('speed',r.rival*3.6);state('kmh',r.speed*3.6)
+    textAt(hud.querySelector('#race-kmh'),Math.round(r.speed*3.6)+'')
+    textAt(hud.querySelector('#gap-text'),(d<0?t('领先 ','LEAD '):t('落后 ','GAP '))+Math.abs(d).toFixed(1)+' m')
+    const danger=r.clearGap<Math.max(3.7,(r.speed-r.rival)*1.1+1.35)&&Math.abs(r.offset)<2.1
+    const call=hud.querySelector<HTMLElement>('.trial-call')!
+    call.dataset.tone=danger?'warn':''
+    textAt(call,!r.time?t('按住油门开始','Hold gas to start'):danger?t('立即变线','Pull out now'):
+      d<this.span?t('保持车距 · 全力加速','Hold your lane · Push'):t('跟车吸尾流','Stay in the tow'))
+    const boost=panel.querySelector<HTMLButtonElement>('[data-act=boost]')!
+    textAt(boost,(r.active?t('停止冲刺','Cancel boost'):t('冲刺','Deploy'))+'　'+(r.energy*2.45).toFixed(2)+' s')
+    boost.disabled=!r.energy
+    const quick=this.ui.deck.querySelector<HTMLButtonElement>('[data-act=burst]')!
+    quick.disabled=!r.energy
+    quick.setAttribute('aria-pressed',String(r.active))
+    textAt(panel.querySelector('.trial-detail'),t('横向间距 ','Lateral gap ')+Math.abs(r.offset).toFixed(2)+' m　·　'+t('尾流 ','Tow ')+r.draftTime.toFixed(1)+' s')
+    panel.querySelector<HTMLElement>('.trial-bar i')!.style.transform='scaleX('+r.energy+')'
+    if(r.result)this.endRace()
+    return true
+  }
+  key(e:KeyboardEvent){
+    if(!this.race)return false
+    if(e.code==='Escape'){this.act('quit','');return true}
+    if(e.code==='KeyX'){if(!e.repeat)this.act('boost','');return true}
+    return this.controls!.key(e)
+  }
   render(){
+    if(this.race){this.renderRace();return}
     const {hud,panel,deck,s}=this.ui
     hud.innerHTML=`<div class="lab-stamp"><span class="lab-state">01 · ${t('前车','LEAD')}</span><b>${this.leader.team.car}</b></div>
     <div class="lab-scope"><strong>${s.car.team.car}</strong>02 · ${t('后车','CHASE')}</div>
     <div class="lab-hint">${t('来流方向 →　·　烟迹慢放 1/20','Flow →　·　Tracers at 1/20 speed')}</div>`
     panel.innerHTML=heading('03   /   SLIPSTREAM',t('双车追逐','Slipstream'),t('切到俯视，把后车移出前车尾流。观察前翼前方的来流变化。','Switch to plan view and pull out of the wake. Watch the air reaching the following car.'))+
+      startButton(t('挑战超车 · 800 m','Overtake · 800 m'))+
       `<label class="lab-select">${t('前车','Leading car')}<select data-dial="lead">${teams.filter(c=>c!==s.car.team).map(c=>`<option value="${c.id}" ${c===this.leader.team?'selected':''}>${teamName(c)} · ${c.car}</option>`).join('')}</select></label>`+
       dial('gap',t('首尾净距','Clear gap'),.5,14,this.gap,' m',.1)+dial('offset',t('横向错位','Lateral offset'),-2.4,2.4,this.offset,' m',.1)+
       dial('speed',t('自由来流','Free stream'),60,360,this.speed,' km/h')+
@@ -94,6 +208,23 @@ export class Chase implements Experiment{
     this.clock=0;this.dirty=false
   }
   act(id:string,value:string){
+    if(id==='challenge'){this.start();return}
+    if(this.race){
+      if((id==='boost'||id==='burst')&&!this.race.result){
+        this.race.deploy=!this.race.deploy
+        this.ui.s.setWing(+this.race.active)
+      }
+      if(id==='quit'){
+        this.controls?.dispose()
+        sound.stopEngine()
+        this.race=undefined
+        this.ui.s.setWing(this.wing,true)
+        this.ui.s.car.steer(0);this.ui.s.car.root.rotation.y=0
+        this.base.width(1)
+        this.reset();this.render()
+      }
+      return
+    }
     if(id==='run')this.play=!this.play
     if(id==='top'){this.top=value==='1';this.reset()}
     if(id==='wing'){this.wing=+value;this.ui.s.setWing(this.wing,true);this.position()}
@@ -114,6 +245,7 @@ export class Chase implements Experiment{
     if(commit)this.clock=1
   }
   tick(dt:number){
+    if(this.race)return this.racing(dt)
     this.clock+=dt
     const dirty=this.dirty
     if(dirty&&this.clock>.08)this.trace()
@@ -125,6 +257,9 @@ export class Chase implements Experiment{
   }
   dispose(){
     const {s}=this.ui
+    if(this.race)sound.stopEngine()
+    this.controls?.dispose()
+    s.car.root.rotation.y=0
     this.air.dispose();this.base.dispose()
     this.shadow.removeFromParent();this.leader.root.removeFromParent()
     this.leader.roll(0);this.leader.root.position.set(0,0,0)

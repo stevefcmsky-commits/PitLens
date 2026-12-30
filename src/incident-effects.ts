@@ -131,20 +131,46 @@ function flex(car:Car,tyre:boolean,value:{value:number}){
 
 // Trail and particles are reconstructed from the sampled path, so scrubbing
 // backwards never leaves marks from the future or restarts random effects.
-function skid(frames:PathSample[],hub:T.Vector3){
-  const position:number[]=[],indices:number[]=[]
-  for(const [i,f] of frames.entries()){
-    const c=Math.cos(f.yaw),s=Math.sin(f.yaw)
-    for(const dz of [-.14,.14])position.push(-f.x+c*hub.x+s*(hub.z+dz),-.006,f.z-s*hub.x+c*(hub.z+dz))
-    const k=2*i
-    if(i)indices.push(k-2,k,k+1,k-2,k+1,k-1)
-  }
+function skid(car:Car,fault:Fault){
+  const hubs=car.wheels.map(w=>w.pivot.position)
+  const capacity=4002*8
   const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(position,3))
-  geo.setIndex(indices)
-  const mark=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x040608,transparent:true,opacity:.67,depthWrite:false,side:T.DoubleSide}))
-  mark.renderOrder=-4
-  return mark
+  const pos=new T.BufferAttribute(new Float32Array(capacity*3),3).setUsage(T.DynamicDrawUsage)
+  const tint=new T.BufferAttribute(new Float32Array(capacity*4),4).setUsage(T.DynamicDrawUsage)
+  const indices=new Uint16Array((capacity-8)*3)
+  for(let i=0;i<capacity-8;i+=2)indices.set([i,i+8,i+9,i,i+9,i+1],3*i)
+  geo.setAttribute('position',pos);geo.setAttribute('color',tint)
+  geo.setIndex(new T.BufferAttribute(indices,1))
+  const mark=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x040608,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}))
+  mark.renderOrder=-4;mark.frustumCulled=false
+  let count=0
+  function update(frames:PathSample[],ms:number){
+    const n=Math.min(frames.length,Math.floor(ms/sampleMs)+1)
+    if(n>count){
+      for(const attribute of [pos,tint]){
+        attribute.clearUpdateRanges()
+        attribute.addUpdateRange(count*8*attribute.itemSize,(n-count)*8*attribute.itemSize)
+        attribute.needsUpdate=true
+      }
+      for(;count<n;count++){
+        const f=frames[count],c=Math.cos(f.yaw),s=Math.sin(f.yaw)
+        let k=count*8
+        for(const hub of hubs){
+          const right=hub.z<0,front=hub.x<0
+          const flat=right&&front&&fault==='tyre'?f.loss:0
+          const slip=front?right?f.slip:f.markFL:right?f.markRR:f.markRL
+          const opacity=clip((slip-.12)*1.6+Math.abs(f.side)/12+flat*.51)*clip(f.v/4)
+          const width=front?.135:.165
+          for(const dz of [-width,width]){
+            pos.setXYZ(k,-f.x+c*hub.x+s*(hub.z+dz),-.006,f.z-s*hub.x+c*(hub.z+dz))
+            tint.setXYZW(k++,1,1,1,opacity*.76)
+          }
+        }
+      }
+    }
+    geo.setDrawRange(0,Math.max(0,n-1)*24)
+  }
+  return {mark,update}
 }
 
 const random=(i:number)=>{const r=Math.sin(i*235.35+72.82)*654.312;return r-Math.floor(r)}
@@ -162,10 +188,8 @@ export class IncidentEffects{
     this.hub=s.car.pieces.find(p=>p.key==='front-wheels'&&p.side<0)!.center
     if(fault==='wing')this.tip=new WingTip(s)
     else this.restore=flex(s.car,fault==='tyre',this.value)
-    if(fault==='tyre'){
-      this.mark=skid(frames,this.hub)
-      s.scene.add(this.mark)
-    }
+    this.mark=skid(s.car,fault)
+    s.scene.add(this.mark.mark)
     const sparks=fault==='floor'
     this.dust=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({
       color:sparks?0xffb342:0x15161a,toneMapped:false,transparent:sparks,blending:sparks?T.AdditiveBlending:T.NormalBlending
@@ -178,9 +202,8 @@ export class IncidentEffects{
     const {fault,dust,piece,hub}=this
     const sparks=fault==='floor',flat=fault==='tyre'
     if(this.mark){
-      this.mark.position.set(f.x,0,-f.z)
-      const start=Math.ceil((faultTime+70)/sampleMs)
-      this.mark.geometry.setDrawRange(start*6,Math.max(0,Math.floor(ms/sampleMs)-start)*6)
+      this.mark.mark.position.set(f.x,0,-f.z)
+      this.mark.update(this.frames,ms)
     }
     this.value.value=f.loss*(sparks?1+.24*Math.sin(f.a*61)*Math.min(1,f.v/20):1)
     this.tip?.update(f,this.initial,ms>faultTime)
@@ -223,8 +246,8 @@ export class IncidentEffects{
   dispose(){
     this.tip?.dispose()
     this.restore?.()
-    this.mark?.removeFromParent()
-    this.mark?.geometry.dispose();this.mark?.material.dispose()
+    this.mark?.mark.removeFromParent()
+    this.mark?.mark.geometry.dispose();this.mark?.mark.material.dispose()
     this.dust.removeFromParent();this.dust.dispose();this.dust.material.dispose();this.dust.geometry.dispose()
   }
 }

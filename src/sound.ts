@@ -107,7 +107,7 @@ class Sound {
     rumble.connect(rub);rub.connect(scrub);scrub.connect(this.master)
     return {level,filter,rumble,air,voices,scrub,rub}
   }
-  engine(rpm:number,gas:number,shift:boolean,cockpit:boolean,d:Dynamics){
+  engine(rpm:number,gas:number,shift:boolean,cockpit:boolean,d:Pick<Dynamics,'frontSlip'|'rearSlip'|'spin'|'frontLock'|'rearLock'>){
     const c=this.ctx
     if(!c||!this.enabled||document.hidden||!rpm){this.stopEngine();return}
     const {level,filter,air,voices,scrub,rub}=this.motor??=this.engineVoice()
