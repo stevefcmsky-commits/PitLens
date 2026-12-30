@@ -130,7 +130,7 @@ export class Pads{
  private fingers=new Map<number,string>()
  private travel=new Map<number,{start:number,span:number,value:number}>()
  private keys=new Set<string>()
- private map:Record<string,string>={KeyW:'gas',KeyS:'brake',KeyA:'left',KeyD:'right',ArrowUp:'gas',ArrowDown:'brake',ArrowLeft:'left',ArrowRight:'right'}
+ private map:Record<string,string>={KeyW:'gas',KeyS:'brake',Space:'brake',KeyA:'left',KeyD:'right',ArrowUp:'gas',ArrowDown:'brake',ArrowLeft:'left',ArrowRight:'right'}
  constructor(private root:HTMLElement,signal:AbortSignal,private refresh=()=>{}){
    root.addEventListener('pointerdown',e=>{
      const b=(e.target as Element).closest<HTMLElement>('[data-pad]')

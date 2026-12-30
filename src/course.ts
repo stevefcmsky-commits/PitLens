@@ -1,7 +1,7 @@
 // The course extends along -X. Each sector meets its neighbours at z = 0
 // with zero heading. Rebuilding one in reverse order gives the same route.
 export const sectorSize=480
-export const profiles=['mixed','fast','technical','pad'] as const
+export const profiles=['mixed','fast','technical','sprint','pad'] as const
 export type Profile=typeof profiles[number]
 export type CoursePoint={x:number,z:number,heading:number,at:number,curve:number}
 export type Route={profile:Profile,seed:number}
@@ -35,6 +35,13 @@ export function sector(route:Route,index:number){
       z+=Math.sin(mid)*chord
       heading+=turn;at+=h
     }
+  }
+  // Two straight sectors before the first braking zone. Farther down
+  // the route, vary the gaps between straights with the route seed.
+  if(route.profile==='sprint'&&(index===0||index===1||index>2&&index%4<2&&random()<.76)){
+    section(sectorSize)
+    points.push({x:start-sectorSize,z:0,heading:0,at,curve:0})
+    return points
   }
   // Vary the lead-in and exit, apex radius and connecting straights. The
   // opposing arcs cancel their lateral offsets. No U-turns across old asphalt.

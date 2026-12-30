@@ -57,3 +57,16 @@ test('the visible road never reaches the ends of the rolling window',()=>{
     for(let i=1;i<c.points.length;i++)assert.ok(c.points[i].at>c.points[i-1].at)
   }
 })
+
+test('sprint provides a kilometre-scale long sightline with a reproducible bend after it',()=>{
+  for(let seed=10000;seed<10100;seed++){
+    const c=new Course({profile:'sprint',seed})
+    for(const x of [0,-239.99,-240.01,-719.99,-720.01,-960]){
+      c.update(x)
+      assert.equal(c.width(x,0),0)
+      for(const p of c.points)if(p.x<=0&&p.x>=-960)assert.equal(p.z,0)
+    }
+    const turn=c.locate(-960,0)
+    assert.ok(Number.isFinite(turn.ahead)&&turn.ahead>0&&turn.turn!==0)
+  }
+})

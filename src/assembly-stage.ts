@@ -85,7 +85,7 @@ export class AssemblyStage{
       g.rotation.set(0,0,0)
       g.position.set(0,lift,0)
       if(!loose)continue
-      const v=fitting(key,side||1,u)
+      const v=fitting(key,side||1,u,this.s.car.team.id)
       // Rotate about the piece itself, then seat it. Rotating the parent
       // around the car origin would make the wheels and endplates wobble.
       g.rotation.set(0,v.yaw,v.pitch)

@@ -11,7 +11,7 @@ import {Practice} from './practice'
 import {params} from './lab-view'
 
 const pedals:Record<string,Input>={
-  KeyW:'gas',ArrowUp:'gas',KeyS:'brake',ArrowDown:'brake',
+  KeyW:'gas',ArrowUp:'gas',KeyS:'brake',Space:'brake',ArrowDown:'brake',
   KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'
 }
 
@@ -141,14 +141,14 @@ export class TestStand{
       <button data-rig="pit">${t('换胎','Pit')}<kbd>P</kbd></button>
       <button data-rig="wing">${icon('Wind',16)}${t('直道翼','Straight')}<kbd>X</kbd></button>
       <button data-rig="launch" title="${t('起步挑战 · 熄灯后踩油门','Launch test · Press throttle on lights out')}">${icon('Flag',16)}<span></span><kbd>R</kbd></button>
-      <button data-do="freeze" title="${t('时间冻结 · 空格','Freeze time · Space')}" aria-label="${t('时间冻结','Freeze time')}">${icon('Timer',17)}</button>
+      <button data-do="freeze" title="${t('时间冻结 · F','Freeze time · F')}" aria-label="${t('时间冻结','Freeze time')}">${icon('Timer',17)}</button>
       <button data-do="end-test" title="${t('退出试车','Exit test')}" aria-label="${t('退出试车','Exit test')}">${icon('X',17)}</button></div>
       <div class="bench-controls">
         <div class="steer-pad">${hold('left','A',icon('ArrowLeft',19))}${hold('right','D',icon('ArrowRight',19))}</div>
         <div class="gear-pad"><button data-step="-1" aria-label="${t('降挡','Downshift')}">−<kbd>Q</kbd></button>
         <button data-rig="auto" aria-label="${t('自动换挡','Automatic shifting')}"></button>
         <button data-step="1" aria-label="${t('升挡','Upshift')}">+<kbd>E</kbd></button></div>
-        <div class="pedals">${hold('brake','S',t('刹车','Brake'))}${hold('gas','W',t('油门','Throttle'))}</div>
+        <div class="pedals">${hold('brake','␣ / S',t('刹车','Brake'))}${hold('gas','W',t('油门','Throttle'))}</div>
       </div>
       <div class="bench-meter">
         <div><b data-speed></b><small>KM/H</small></div>
@@ -264,7 +264,7 @@ export class TestStand{
   key(e:KeyboardEvent){
     if(this.pit)return this.pit.key(e)
     const code=e.code
-    const pedal=pedals[code]??(['Space','Enter'].includes(code)?(e.target as HTMLElement).dataset.hold:undefined)
+    const pedal=pedals[code]??(code==='Enter'?(e.target as HTMLElement).dataset.hold:undefined)
     if(!pedal&&!['KeyQ','KeyE','KeyX','KeyC','KeyR','KeyV','KeyP'].includes(code))return false
     e.preventDefault()
     if(e.repeat)return true

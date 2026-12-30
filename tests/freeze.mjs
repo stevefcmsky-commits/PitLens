@@ -52,7 +52,7 @@ try{
  await p.keyboard.down('w')
  await p.waitForFunction(()=>Number(document.querySelector('[data-speed]').textContent)>15)
  if(mobile)await click('[data-do=freeze]')
- else await p.keyboard.press('Space')
+ else await p.keyboard.press('f')
  await p.keyboard.up('w')
  await p.waitForSelector('[data-act=standard]')
  assert.equal(await time(),0)

@@ -3,7 +3,7 @@ import {t} from './ui'
 
 const seed=()=>10000+Math.floor(Math.random()*90000)
 let active:Route={seed:seed(),profile:'mixed'}
-const name=(p:Profile)=>p==='mixed'?t('综合','Mixed'):p==='technical'?t('多弯','Technical'):p==='fast'?t('高速','Fast'):t('练习场','Grid')
+const name=(p:Profile)=>p==='mixed'?t('综合','Mixed'):p==='technical'?t('多弯','Technical'):p==='fast'?t('高速','Fast'):p==='sprint'?t('长直道','Sprint'):t('练习场','Grid')
 export const currentRoute=()=>active
 
 export function routeMenu(onPick:(route:Route,recover:boolean)=>void){
@@ -27,7 +27,7 @@ export function routeMenu(onPick:(route:Route,recover:boolean)=>void){
     const pad=profile==='pad'
     id.disabled=shuffle.disabled=pad
     for(const button of dialog.querySelectorAll('button[data-route]'))button.setAttribute('aria-pressed',String(button.getAttribute('data-route')===profile))
-    dialog.querySelector('p')!.textContent=pad?t('自由练习和绕圆。选择其他模式可进入无限赛道。','A skid pad and grid for open practice.'):t('预览前 1.92 公里。赛道会持续延伸，相同模式和编号可以复跑。','First 1.92 km shown. The road keeps extending. Replay with this mode and ID.')
+    dialog.querySelector('p')!.textContent=pad?t('自由练习和绕圆。选择其他模式可进入无限赛道。','A skid pad and grid for open practice.'):profile==='sprint'?t('起步至少 960 米直道，随后进入连续弯。白点每隔 100 米。','At least 960 m of straight before the bends. Map dots are 100 m apart.'):t('预览前 1.92 公里。赛道会持续延伸，相同模式和编号可以复跑。','First 1.92 km shown. The road keeps extending. Replay with this mode and ID.')
     ctx.clearRect(0,0,960,240)
     ctx.strokeStyle='#213040';ctx.lineWidth=1
     ctx.beginPath()

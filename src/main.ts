@@ -442,7 +442,7 @@ function events(){
   document.addEventListener('keydown',e=>{
     if(busy||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
     if(stand&&e.key==='Escape'){actions('end-test');return}
-    if(e.code==='Space'&&stand&&!stand.pit&&!e.repeat&&!(e.target as HTMLElement).matches('input,select,textarea,button')){
+    if(e.code==='KeyF'&&stand&&!stand.pit&&!e.repeat&&!(e.target as HTMLElement).matches('input,select,textarea')){
       e.preventDefault();actions('freeze');return
     }
     if(stand?.key(e))return

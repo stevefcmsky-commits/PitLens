@@ -27,13 +27,30 @@ export function smooth(x:number){
   const t=Math.max(0,Math.min(1,x))
   return t*t*t*(10+t*(-15+6*t))
 }
-export function fitting(key:Part,side:number,u:number){
+// Clearance paths for the individual shells, in car coordinates. Keep
+// the rear plane and its endplates on the same rigid trajectory.
+function route(key:Part,team:string){
   const [start,end,x,y,z]=travel[key]
+  let axis=[x,y,z]
+  if(key==='sidepods'){
+    if(team==='aud')axis=[0,.75,.28]
+    else if(['fer','mer','rbr','wil','vca','cad'].includes(team))axis=[0,.9,0]
+  }
+  if((key==='rear-wing'||key==='rear-plates')&&['fer','mcl','rbr','wil','alp','aud','mer'].includes(team)){
+    axis=team==='aud'||team==='mer'?[.94,0,0]:[1.1,.27,0]
+  }
+  if(key==='rear-suspension'&&team==='mer')axis=[0,.08,.55]
+  if(key==='front-suspension'&&team==='amr')axis=[-.54,.28,.44]
+  if(key==='mirrors'&&(team==='amr'||team==='aud'))axis=[0,.68,0]
+  return [start,end,...axis]
+}
+export function fitting(key:Part,side:number,u:number,team=''){
+  const [start,end,x,y,z]=route(key,team)
   const t=(u-start)/(end-start)
   const approach=1-smooth(t/.69),seat=1-smooth((t-.52)/.48)
   const remaining=.79*approach+.21*seat
   return {
-    x:x*remaining,y:y*(x?approach:remaining),z:z*side*remaining,
+    x:x*remaining,y:y*((key==='v6'||key==='electric')?approach:remaining),z:z*side*remaining,
     yaw:0,pitch:0,remaining
   }
 }
