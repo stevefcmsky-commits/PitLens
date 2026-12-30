@@ -1,12 +1,12 @@
 import {ArrowUpRight,ArrowLeft,ArrowRight,ChevronRight,ChevronDown,ChevronLeft,Plus,Minus,X,
-  Flag,Gauge,Boxes,Layers,Eye,EyeOff,Minimize,Maximize,Wind,Cloud,Fan,Mouse,Orbit,Pause,Play,RotateCcw,
+  Disc3,Scan,Rotate3D,Flag,Gauge,Boxes,Layers,Eye,EyeOff,Minimize,Maximize,Wind,Cloud,Fan,Mouse,Orbit,Pause,Play,RotateCcw,
   Timer,Camera,StepBack,StepForward,Aperture,Info,Volume2,VolumeX,Radio,Globe,RefreshCw,ArrowLeftRight,Focus,View,Share2,Copy,Check} from 'lucide'
 import {guide} from './parts'
 import type {Part} from './car'
 import type {Team} from './teams'
 
 const symbols={ArrowUpRight,ArrowLeft,ArrowRight,ChevronRight,ChevronDown,ChevronLeft,Plus,Minus,X,
-  Flag,Gauge,Boxes,Layers,Eye,EyeOff,Minimize,Maximize,Wind,Cloud,Fan,Mouse,Orbit,Pause,Play,RotateCcw,
+  Disc3,Scan,Rotate3D,Flag,Gauge,Boxes,Layers,Eye,EyeOff,Minimize,Maximize,Wind,Cloud,Fan,Mouse,Orbit,Pause,Play,RotateCcw,
   Timer,Camera,StepBack,StepForward,Aperture,Info,Volume2,VolumeX,Radio,Globe,RefreshCw,ArrowLeftRight,Focus,View,Share2,Copy,Check}
 export type SymbolName=keyof typeof symbols
 export function icon(key:SymbolName,size=18){
@@ -14,7 +14,7 @@ export function icon(key:SymbolName,size=18){
     const props=Object.entries(attrs).map(([k,v])=>`${k}="${v}"`).join(' ')
     return `<${tag} ${props}/>`
   })
-  return `<svg aria-hidden="true" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${items.join('')}</svg>`
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${items.join('')}</svg>`
 }
 export const $=<E extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<E>(selector)!
 export const en=()=>document.documentElement.lang==='en'

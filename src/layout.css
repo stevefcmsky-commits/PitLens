@@ -130,6 +130,7 @@ body:not([data-mode=studio]) #horizon:before{background:linear-gradient(#ffffff0
 .testing .reel{display:none}
 .launching,.launching #stage{background:#020304}
 .launching :is(#bar,#dock,#overlay){opacity:var(--return,0);pointer-events:none}
+.launching #stage:before{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;opacity:calc(1 - var(--return,0));background:linear-gradient(#020304,transparent 12%,transparent 81%,#020304)}
 .launching #horizon{isolation:isolate}
 .launching #horizon:after{content:"";position:absolute;inset:0;opacity:calc(1 - var(--return,0));background:radial-gradient(ellipse 58% 34% at 51% 54%,#1e2229 0%,#0a0c10 52%,#020304 98%)}
 .team-wall{position:absolute;z-index:1;top:36%;left:50%;transform:translate(-50%,-50%);font:700 min(var(--size),41vh)/1 Cond,sans-serif;letter-spacing:-.035em;white-space:nowrap;background:linear-gradient(175deg,#35363c 4%,#191a1f 50%,#0c0d10 83%);background-clip:text;color:transparent}
@@ -151,7 +152,11 @@ body:not([data-mode=studio]) #horizon:before{background:linear-gradient(#ffffff0
 #opening [data-launch] span{display:flex;color:var(--team)}
 #opening [data-launch] svg+svg{margin-left:-10px}
 #opening kbd{border:1px solid #ffffff40;color:#cdd0d6;font:11px Mono,monospace;border-radius:4px;padding:3px 8px}
-#opening[data-state=running] [data-launch]{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .3s,visibility .3s}
+#opening[data-state=running] [data-launch]{opacity:.8;transform:translateX(-50%) scale(.94)}
+#opening [data-launch]{touch-action:none;-webkit-touch-callout:none;background:#f6f6f4;border:none;border-radius:3px;color:#0a0a0b;transition:transform .28s,background .22s}
+#opening [data-launch] kbd{border-color:#15161940;color:#282828}
+#opening.pressed [data-launch]{background:var(--team);color:#fff;transform:translateX(-50%) scale(.9)}
+#opening.pressed [data-launch] span,#opening.pressed kbd{color:white}
 .launch-line{position:absolute;bottom:calc(var(--base)*.48);left:var(--x);right:var(--x);height:1px;background:#ffffff19}
 .launch-line i{display:block;height:2px;background:var(--team);box-shadow:0 0 13px var(--team);transform-origin:left;transform:scaleX(var(--progress,0))}
 @media(max-width:760px),(max-height:550px){.hero .reel{margin-top:5px;min-height:26px;font-size:10px;padding:0 8px}
@@ -164,7 +169,9 @@ body:not([data-mode=studio]) #horizon:before{background:linear-gradient(#ffffff0
 }
 @media(max-width:620px) and (orientation:portrait){
   #opening{--base:max(8dvh,42px)}
-  .launch-title,.launch-meter{bottom:calc(var(--base) + 94px)}
+  .launch-title,.launch-meter{bottom:calc(var(--base) + 104px);transition:transform .55s cubic-bezier(.22,1,.36,1)}
+  #opening[data-state=running] :is(.launch-title,.launch-meter){transform:translateY(28px)}
+  .launching #stage:before{background:linear-gradient(#020304,transparent 17%,transparent 71%,#020304)}
   #opening [data-launch]{min-width:184px;height:54px;font-size:16px}
   .team-wall{top:34%}
 }

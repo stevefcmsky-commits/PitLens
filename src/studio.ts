@@ -113,7 +113,8 @@ export class Studio{
   practice=false
   fixedCamera?:(camera:T.PerspectiveCamera,aspect:number)=>void
   onDial?:(delta?:number)=>void
-  onFrame?: (dt:number)=>boolean
+  openingPixelLimit=Infinity
+  onFrame?: (dt:number,elapsed:number)=>boolean
   onMove?:()=>void
   onDraw?:()=>void
   onReset?:()=>void
@@ -173,7 +174,7 @@ export class Studio{
     // changes only the viewport, avoiding a GPU buffer reallocation on click.
     const ratio=this.view==='wind'?
       Math.min(Math.max(1,window.devicePixelRatio),Math.sqrt([1800000,1140000,760000][this.windTier]/(w*h))):
-      Math.min(2,Math.max(1.42,window.devicePixelRatio),Math.sqrt(3700000/(w*h)))
+      Math.min(2,Math.max(1.42,window.devicePixelRatio),Math.sqrt(Math.min(3700000,this.openingPixelLimit)/(w*h)))
     if(this.canvas.width!==Math.floor(w*ratio)||this.canvas.height!==Math.floor(h*ratio)||this.renderer.getPixelRatio()!==ratio){
       this.renderer.setDrawingBufferSize(w,h,ratio)
     }
@@ -532,7 +533,7 @@ export class Studio{
     }
     const wasMoving=this.moving
     this.moving=diff+Math.abs(ex)+Math.abs(air)>.00005
-    const frame=this.onFrame?.(dt)
+    const frame=this.onFrame?.(dt,elapsed)
     if(this.changed||this.moving||wasMoving||frame){this.draw();this.changed=false}
   }
   private frameCamera(w:number,h:number){

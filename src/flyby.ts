@@ -1,6 +1,6 @@
 import {CatmullRomCurve3,Vector3,MathUtils} from 'three'
 
-export const duration=8.8
+export const duration=7.55
 const v=(x:number,y:number,z:number)=>new Vector3(x,y,z)
 
 // Integrate a smooth velocity ramp at both ends. The camera only slows at
@@ -20,7 +20,7 @@ export class Flyby {
     v(-.08,.7,-4.56),v(-.93,.93,-2.74),v(-1.09,1.29,-1.48),
     v(-.39,1.55,-.86),v(.85,1.44,-1.33),v(2.44,1.09,-1.67),
     v(3.73,.77,-.98),v(4.53,.74,.5),v(4.08,1.07,2.82),
-    v(2.1,1.63,4.75),v(-.49,2.25,5.86),v(-3.23,2.67,5.41)
+    v(1.24,1.63,5.66),v(-2.48,2.17,6.12),v(-4.4,2.6,6.1)
   ],false,'catmullrom',.45)
   private aim=new CatmullRomCurve3([
     v(-.28,.51,0),v(-.14,.5,0),v(-.08,.5,0),
@@ -36,7 +36,7 @@ export class Flyby {
     const eye=this.position.getPoint(p,this.eye),target=this.aim.getPoint(p,this.target)
     const portrait=MathUtils.clamp((1.78-aspect)/1.23,0,1)
     const wide=MathUtils.smoothstep(p,.62,1)
-    const blend=MathUtils.smootherstep(p,.76,1)
+    const blend=MathUtils.smootherstep(t,.666,1)
     // Keep the close passes at the same physical distance on narrow screens.
     const start=MathUtils.clamp(2*Math.atan((.53-.125*portrait)/aspect)*180/Math.PI,18,97)
     const fov=MathUtils.lerp(start,47+portrait*22+7*Math.sin(Math.PI*p)**2-14*wide,MathUtils.smootherstep(p,.02,.34))
