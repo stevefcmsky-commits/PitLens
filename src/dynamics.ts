@@ -1,28 +1,13 @@
-import {DrivePath,roadWidth} from './drive-path.ts'
+import {DrivePath,roadAngle,roadWidth} from './drive-path.ts'
+import {Contact,clamp} from './contact.ts'
 import type {Compound} from './service.ts'
 
-const clamp=(n:number,a=0,b=1)=>Math.max(a,Math.min(b,n))
-const gravity=9.81
 // Generic loaded car and dry tyre assumptions, not team setup data.
 // All forces are in N, velocities in m/s, angles in radians.
-const mass=806,weight=mass*gravity,frontShare=.46,cgHeight=.294,airDensity=1.2
-const rubber={soft:1,medium:.974,hard:.949}
-
-// Sum left and right contact patches with lateral load transfer. The more
-// heavily loaded tyre gains less grip than the light tyre loses.
-function capacity(load:number,transfer:number,mu:number){
-  const half=load/2,delta=Math.min(half*.94,Math.abs(transfer))
-  const tyre=(n:number)=>n*Math.pow(Math.max(450,n)/2000,-.115)
-  return mu*(tyre(half-delta)+tyre(half+delta))
-}
-function lateralForce(slip:number,available:number,longitudinal:number,stiffness:number){
-  const max=Math.sqrt(Math.max(0,available**2-longitudinal**2))
-  // Saturating force, with a gentle fall-off beyond peak slip angle.
-  return -max*Math.tanh(slip*stiffness)*(1-.13*clamp((Math.abs(slip)-.125)/.28))
-}
-
+const mass=806,weight=mass*9.81,frontShare=.46,cgHeight=.294,airDensity=1.2
 export class Dynamics {
   yaw=0
+  longitudinal=0
   sideSpeed=0
   ax=0
   ay=0
@@ -32,94 +17,112 @@ export class Dynamics {
   frontLock=0
   rearLock=0
   runoff=0
-  frontDistance=0
-  rearDistance=0
-  rotation=0
-  cross=0
+  kerb=0
   wing=0
   driveForce=0
   rearBrake=0
   compound:Compound='soft'
+  // Pedal balance at low speed. Aero-dependent migration stays additive.
+  brakeBias=.60
+  readonly tyres=[new Contact(true,1),new Contact(true,-1),new Contact(false,1),new Contact(false,-1)]
+  ready=false
+  get drivenSpeed(){return (this.tyres[2].rim+this.tyres[3].rim)*.5}
+  get frontDistance(){return (this.tyres[0].travel+this.tyres[1].travel)*.5}
+  get rearDistance(){return (this.tyres[2].travel+this.tyres[3].travel)*.5}
   readonly path:DrivePath
   constructor(path=new DrivePath(3.4)){this.path=path}
-  reset(){
-    this.ax=this.ay=this.sideSpeed=this.yaw=0
+  reset(fresh=true){
+    this.ax=this.ay=this.longitudinal=this.sideSpeed=this.yaw=0
     this.spin=this.frontSlip=this.rearSlip=this.frontLock=this.rearLock=0
-    this.driveForce=this.rearBrake=this.runoff=0
-    this.clearOdometer()
+    this.driveForce=this.rearBrake=this.runoff=this.kerb=0
+    this.ready=false
+    for(const tyre of this.tyres)tyre.reset(fresh)
     this.path.reset()
   }
   clearOdometer(){
-    this.frontDistance=this.rearDistance=this.rotation=this.cross=0
+    for(const tyre of this.tyres)tyre.travel=0
   }
-  step(h:number,u:number,rack:number,drive:number,overrun:number,brake:number,straight:boolean){
-    const base=this.path.wheelbase,b=base*frontShare,a=base-b
-    const w=this.yaw,v=this.sideSpeed
+  step(h:number,speed:number,rack:number,drive:number,overrun:number,brake:number,straight:boolean){
+    const path=this.path,base=path.wheelbase,b=base*frontShare,a=base-b
+    const w=this.yaw,v=this.sideSpeed,u=this.ready?this.longitudinal:speed
     this.wing+=clamp(+straight-this.wing,-h*3.5,h*3.5)
     const q=.5*airDensity*u*u
-    const down=q*(3.48-1.36*this.wing),drag=q*(1.23-.34*this.wing)
+    const down=u>0?q*(3.48-1.36*this.wing):0,drag=q*(1.23-.34*this.wing)
     const transfer=mass*this.ax*cgHeight/base
     const total=weight+down
     const normalF=clamp(weight*frontShare+down*(.425-.025*this.wing)-transfer,.13*total,.87*total)
     const normalR=total-normalF
-    const roll=mass*this.ay*cgHeight/1.56
-    this.runoff=clamp((roadWidth(this.path.x,this.path.z)-5.6)/1.05)
-    const mu=rubber[this.compound]*(1-.43*this.runoff)
-    const f=capacity(normalF,.52*roll,1.78*mu)
-    const r=capacity(normalR,.48*roll,1.94*mu)
-    // Demand and available tyre forces differ. Use a speed-dependent brake
-    // map and a small rear overrun torque when the engine is coupled.
-    const brakeDemand=brake*(15000+.5*down+55*u)
-    const bias=.595-.048*clamp(u/85)
-    const requestF=brakeDemand*bias,requestR=brakeDemand*(1-bias)+overrun
-    const delta=-rack*.30
-    const sa=Math.sin(delta),ca=Math.cos(delta)
-    const vyF=v+a*w,vyR=v-b*w
-    const speedF=Math.max(3,u*ca+vyF*sa)
-    this.frontSlip=Math.atan2(vyF*ca-u*sa,speedF)
-    this.rearSlip=Math.atan2(vyR,Math.max(3,u))
-    // Combined-slip envelope. Steering takes a share of the contact patch.
-    // Keep some lateral reserve during braking and initial wheelspin.
-    const reserveF=.98*Math.sqrt(1-(.88*Math.tanh(this.frontSlip*13))**2)
-    const reserveR=.97*Math.sqrt(1-(.82*Math.tanh(this.rearSlip*15))**2)
-    const fxF=-Math.min(requestF,f*reserveF)
-    this.rearBrake=Math.min(requestR,r*reserveR)
-    this.driveForce=Math.min(drive,r*reserveR)
-    const fxR=this.driveForce-this.rearBrake
-    const fyF=lateralForce(this.frontSlip,f,fxF,12.8)
-    const fyR=lateralForce(this.rearSlip,r,fxR,18.6)
-    const lateralF=fxF*sa+fyF*ca
-    const resistance=drag+weight*(.014+this.runoff*.065)
-    const ax=(fxR+fxF*ca-fyF*sa-resistance)/mass
+    const roll=mass*this.ay*cgHeight
+    const brakeDemand=brake*(15900+.73*down+46*speed)
+    const bias=clamp(this.brakeBias,.52,.65)-.05*clamp(u/85)
+    const requestF=brakeDemand*bias,requestR=brakeDemand*(1-bias)+(u>0?overrun:0)*(1-.72*brake)
+    const [fl,fr,rl,rr]=this.tyres
+    if(!this.ready){
+      for(const tyre of this.tyres)tyre.rim=u
+      this.ready=true
+    }
+    // Viscous differential coupling moves torque from the faster rear wheel
+    // to the slower one. Opposite contributions sum to zero at the axle.
+    const coupling=clamp((rr.rim-rl.rim)*1050,-drive*.38,drive*.38)
+    const cos=Math.cos(path.heading),sin=Math.sin(path.heading)
+    let forceX=0,forceY=0,moment=0
+    this.runoff=this.kerb=0
+    for(const tyre of this.tyres){
+      const {front,side}=tyre
+      const half=path.halfTrack[front?0:1]
+      const axle=front?normalF:normalR
+      const load=clamp(axle*.5-side*roll*(front?.52:.48)/(2*half),.02*axle,.98*axle)
+      // Local axes point forward and left. Project the actual wheel centre
+      // into the same ground tile the renderer uses, even on a split surface.
+      const x=front?a:-b,y=side*half,fromOrigin=(front?base:0)-path.rearOffset
+      const surface=roadWidth(path.x-fromOrigin*cos+y*sin,path.z+fromOrigin*sin+y*cos)
+      const angle=front?roadAngle(rack,side,base,2*half):0
+      const sa=Math.sin(angle),ca=Math.cos(angle)
+      const localX=u-w*y,localY=v+w*x
+      tyre.step(h,localX*ca+localY*sa,localY*ca-localX*sa,load,surface,
+        front?0:drive*.5+side*coupling,(front?requestF:requestR)*.5,this.compound)
+      this.runoff+=tyre.runoff*.25
+      this.kerb=Math.max(this.kerb,tyre.kerb)
+      const fx=tyre.fx*ca-tyre.fy*sa,fy=tyre.fx*sa+tyre.fy*ca
+      forceX+=fx;forceY+=fy
+      moment+=x*fy-y*fx
+    }
+    this.driveForce=drive
+    this.rearBrake=requestR
+    this.frontSlip=(fl.angle+fr.angle)*.5
+    this.rearSlip=(rl.angle+rr.angle)*.5
+    this.spin=Math.max(0,rl.slip,rr.slip)
+    this.frontLock=clamp(-Math.min(fl.slip,fr.slip))
+    this.rearLock=clamp(-Math.min(rl.slip,rr.slip))
+    const rollingForce=weight*(.014+this.runoff*.065+.008*this.kerb)
+    const ax=(forceX-Math.sign(u)*drag-rollingForce*u/Math.max(.1,speed))/mass
+    const windSide=-.5*airDensity*1.8*speed*v
+    const ay=(forceY+windSide-rollingForce*v/Math.max(.1,speed))/mass
     const inertia=mass*(base*.39)**2
-    const next=Math.max(0,u+(ax+w*v)*h)
-    // Blend to rolling geometry near rest where a slip angle becomes singular.
-    const k=clamp((next-3)/6),blend=k*k*(3-2*k)
-    const rolling=next*Math.tan(delta)/base
-    // Lateral aerodynamic force acts behind the mass centre. Yaw damping
-    // accounts for finite tyre contact patches absent on a single track.
-    const windSide=-.5*airDensity*1.8*Math.hypot(u,v)*v
-    const dynamic=w+((a*lateralF-b*fyR-.78*windSide)/inertia-w*.58)*h
-    const ay=(lateralF+fyR+windSide)/mass
+    // Rotate the velocity vector into the new body frame. Use ground
+    // speed, not just the forward component, for the near-rest blend:
+    // a sideways car still has kinetic energy and may roll backwards.
+    const k=clamp((speed-2)/6),blend=k*k*(3-2*k)
+    const x=u+ax*h,y=v+ay*h
+    const rolling=x*Math.tan(-rack*.30)/base
+    const dynamic=w+((moment-.78*windSide)/inertia-w*.58)*h
     this.yaw=rolling+(dynamic-rolling)*blend
-    this.sideSpeed=b*rolling+(v+(ay-w*u)*h-b*rolling)*blend
-    const rollingAy=rolling*next
+    const turn=(w+this.yaw)*.5*h
+    const ct=Math.cos(turn),st=Math.sin(turn)
+    this.longitudinal=x*ct+y*st
+    this.sideSpeed=b*rolling+(y*ct-x*st-b*rolling)*blend
+    if(speed<2&&!drive&&(u*this.longitudinal<=0||Math.abs(this.longitudinal)<.002)){
+      this.longitudinal=this.sideSpeed=this.yaw=0
+    }
+    const next=Math.hypot(this.longitudinal,this.sideSpeed)
+    const rollingAy=rolling*this.longitudinal
     const actualY=rollingAy+(ay-rollingAy)*blend
     const loadLag=1-Math.exp(-h*27)
     this.ax+=((next===0?0:ax)-this.ax)*loadLag
     this.ay+=(actualY-this.ay)*loadLag
-    // Slip ratios affect wheel rotation, distinct from body translation.
-    const slipLag=1-Math.exp(-h*35)
-    const moving=clamp(next/2)
-    this.spin+=(moving*clamp((drive/r-.72)*.29,0,.32)-this.spin)*slipLag
-    this.frontLock+=(moving*clamp((requestF/(f*reserveF)-.86)*.78,0,.83)-this.frontLock)*slipLag
-    this.rearLock+=(moving*clamp((requestR/(r*reserveR)-.9)*.67,0,.74)-this.rearLock)*slipLag
-    const forward=(u+next)*.5*h,side=(v+this.sideSpeed)*.5*h,turn=(w+this.yaw)*.5*h
-    this.path.integrate(forward,side,turn,b)
-    this.rotation+=turn
-    this.cross+=side
-    this.frontDistance+=forward*(1-this.frontLock)
-    this.rearDistance+=forward*(1+this.spin-this.rearLock)
+    const forward=(u+this.longitudinal)*.5*h,side=(v+this.sideSpeed)*.5*h
+    path.integrate(forward,side,turn,b)
+    if(!next&&!drive)for(const tyre of this.tyres)tyre.rim=0
     return next
   }
 }

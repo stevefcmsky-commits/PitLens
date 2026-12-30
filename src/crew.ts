@@ -1,3 +1,4 @@
+import {relayURL} from './pitlink'
 import {Instruments} from './instruments'
 import {DrivingPad} from './gamepad'
 import {publicUrl} from './scene-link'
@@ -66,7 +67,7 @@ export class Crew implements Experiment{
    hud.innerHTML=`<div class="lab-stamp"><div class="lab-state">PITLENS  /  RADIO</div><b id="crew-radio" aria-live="polite"></b></div>
    <div class="lab-scope"><strong id="crew-speed"></strong>KM/H　<span id="crew-rpm"></span>　<span id="crew-heading"></span></div>`
    this.practice.attach(hud)
-   this.instruments.mount(hud,false)
+   this.instruments.mount(hud)
    this.pads.clear()
    deck.innerHTML=`<div class="drivepads"><button data-pad="left" aria-label="A">←</button><button data-pad="right" aria-label="D">→</button><button data-pad="brake">${t('刹车','Brake')}</button><button data-pad="gas">${t('油门','Gas')}</button></div><div class="lab-options crew-actions">${action('seat',t('座舱','Seat'),undefined,!!this.seat)}${action('wing',t('直道','Aero'),undefined,this.carState.straight)}${action('ack',t('收到','Copy'))}${action('pit',t('进站','Pit'))}</div>`
    this.panel()
@@ -81,7 +82,7 @@ export class Crew implements Experiment{
    }
    const driver=this.role==='driver'
    const ready=room?.ready
-   const eligible=typeof RTCPeerConnection!=='undefined'
+   const eligible=typeof RTCPeerConnection!=='undefined'||!!relayURL()
    const controller=new URL('remote.html',publicUrl).href
    const request=room?.pending
    const online=(r:Role)=>room?.online(r)?' ●':''
@@ -89,9 +90,10 @@ export class Crew implements Experiment{
     heading('08   /   PIT WALL',t('工程师席','Pit wall'),t('让朋友看实时遥测、指定下一套胎并呼叫进站。车手按「收到」或「进站」回应。','Invite a friend to read live data and call a stop. Press Copy or Pit to respond.')))+
     buttons('role',[['driver',t('车手','Driver')+online('driver')],['engineer',t('工程师','Engineer')+online('engineer')]],this.role)+
     (ready?`<div class="crew-code"><button data-act="enlarge" aria-label="${t('放大二维码','Enlarge QR code')}"><canvas id="pair-code"></canvas></button><a id="pair-link" target="_blank" rel="noopener noreferrer">${driver?t('打开方向盘','Open controls'):t('打开工程师席','Open pit wall')} ↗</a>
-    <small>${room.online(this.role)?t('已连接','Connected'):t('等待扫码','Waiting for scan')}</small><span class="crew-number">${room.code.slice(0,5)} ${room.code.slice(5)}</span></div><div class="lab-options">${action('copy',t('复制邀请','Copy invite'),'Copy')}${action('stop',t('结束联机','End session'))}</div>`:
+    <small>${room.relayed(this.role)?t('已连接 · 备用通道','Via relay'):room.direct(this.role)?t('已连接 · 直连','Direct'):t('等待扫码','Waiting for scan')}</small><span class="crew-number">${room.code.slice(0,5)} ${room.code.slice(5)}</span></div><div class="lab-options">${action('copy',t('复制邀请','Copy invite'),'Copy')}${action('stop',t('结束联机','End session'))}</div>`:
     eligible?`<button data-act="pair" class="lab-primary">${room&&!room.failed?t('正在连接 · 取消','Connecting · cancel'):t('生成配对码','Create pairing code')}</button>${room?.failed||this.unavailable?' <p>'+t('连接失败，请检查网络或换浏览器重试。','Connection failed. Check your network or try another browser.')+'</p>':''}`:
     `<a class="lab-caption" href="${publicUrl}#${this.ui.s.car.team.id}/lab/${driver?'phone':'engineer'}">${t('打开在线版配对','Pair on the live site')} ↗</a>`)+
+    (ready&&room.backup?`<small class="link-note">${t('直连失败时可用本站转发。请保持本页打开。','Site relay available. Keep this page open.')}</small>`:'')+
     `<a class="lab-caption join-page" target="_blank" rel="noopener noreferrer" href="${controller}">${ready?t('扫不开？在手机打开控制页，输入上方配对码','Can’t scan? Type the code on your phone'):t('已有配对码？用这台设备加入','Have a code? Join here')} ↗</a>`+
     `<p class="lab-caption">${t('车手和工程师可同时接入。切换车队或退出联机会使邀请失效。','One driver and one engineer can join together. Switching cars or leaving expires both links.')}</p>`+
     note('联机时通过 PeerJS 建立点对点连接，双方可能看到对方网络地址。仅邀请信任的人。只传模拟数据与按键，无麦克风。','PeerJS connects peers who may see each other’s network addresses. Invite trusted people only. Simulated data and controls only. No microphone.')
@@ -176,7 +178,8 @@ export class Crew implements Experiment{
  private update(gas:boolean,brake:boolean){
    const {hud,deck,s}=this.ui,b=this.carState
    const speed=Math.round(b.speed),rpm=Math.round(b.rpm),tyre=s.car.compound??'soft'
-   const state:Telemetry={speed,rpm,gear:b.gear,steer:Math.round(b.steer*100),gas,brake,gasLevel:b.throttle,brakeLevel:b.brake,straight:b.straight,call:this.call,tyre,next:this.next,ack:this.ack,stop:this.service?statusOf(this.service):undefined,releaseGas:this.pedal.waiting,service:this.service?Math.max(.1,this.service.seconds):0,car:s.car.team.car}
+   const state:Telemetry={speed,rpm,temperatures:b.dynamics.tyres.map(w=>Math.round(w.temperature)),
+     wear:b.dynamics.tyres.map(w=>Math.round(w.wear*100)),gear:b.gear,steer:Math.round(b.steer*100),gas,brake,gasLevel:b.throttle,brakeLevel:b.brake,straight:b.straight,call:this.call,tyre,next:this.next,ack:this.ack,stop:this.service?statusOf(this.service):undefined,releaseGas:this.pedal.waiting,service:this.service?Math.max(.1,this.service.seconds):0,car:s.car.team.car}
    this.room?.send(state)
    textAt(hud.querySelector('#crew-speed'),String(speed))
    textAt(hud.querySelector('#crew-rpm'),'G'+b.gear+'  /  '+rpm+' RPM')

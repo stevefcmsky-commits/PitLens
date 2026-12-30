@@ -2,7 +2,7 @@
 
 用 3D 赛车和有出处的技术资料解释赛车为什么会改变。可以在同一个视角下切换车队，从零件打开对应的 FIA 申报页，再用快圈回放查看车手在赛道上的操作。
 
-[在线展厅](https://pitlens.nicehyssop4096.chatgpt.site/) · [备用展厅（较早版本）](https://pitlens-f1.netlify.app/) · [开发指南](DEVELOPING.md) · [模型与数据来源](CREDITS.md)
+[在线展厅](https://stevefcmsky-commits.github.io/PitLens/) · [座舱试驾](https://stevefcmsky-commits.github.io/PitLens/#haa/studio?test=driver) · [进站换胎](https://stevefcmsky-commits.github.io/PitLens/#wil/studio?test=pit) · [开发指南](DEVELOPING.md) · [模型与数据来源](CREDITS.md)
 
 ![PitLens 展厅里可旋转的迈凯伦 MCL40](docs/showroom.jpg)
 
@@ -30,37 +30,46 @@ python -m http.server 4173 --bind 127.0.0.1 --directory dist
 
 ### 模拟驾驶与线性踏板
 
-[进入车手视角](https://pitlens.nicehyssop4096.chatgpt.site/?v=39#haa/studio?test=driver)。按住绿色或红色条的任意位置控制油门和制动力度，松手回零。手机方向盘上按住踏板为满量程，下滑减小力度。车手与工程师两端都能看到主机的实际模拟踏板值。键盘 W / S 有渐进响应。方向盘回正后车身的旋转会逐渐衰减。驾驶时请留意转弯与刹车共同占用轮胎抓地力，离开柏油路面后更容易滑动。
+[进入车手视角](https://stevefcmsky-commits.github.io/PitLens/?v=40#haa/studio?test=driver)。按住绿色或红色条的任意位置控制油门和制动力度，松手回零。手机方向盘上按住踏板为满量程，下滑减小力度。车手与工程师两端都能看到主机的实际模拟踏板值。键盘 W / S 有渐进响应。方向盘回正后车身的旋转会逐渐衰减。驾驶时请留意转弯与刹车共同占用轮胎抓地力，离开柏油路面后更容易滑动。
 
-圆点显示惯性方向，最外圈为 5 g。ERS 显示假设的 4 MJ 可用能量窗口。动力、轮胎和转向使用教学模型，直道翼和弯道翼采用不同的阻力与下压力。电机输出上限参考 [F1 公布的调整](https://www.formula1.com/en/latest/article/refinements-to-2026-f1-regulations-agreed-by-all-stakeholders.1xA0TRau0DvyId6R7oZjFv.1xA0TRau0DvyId6R7oZjFv.html)。练习场用翼位简化选择功率曲线，没有复现分站能量分区、车队控制程序、真实路面及轮胎温度与磨损。
+圆点显示惯性方向，最外圈为 5 g。ERS 显示假设的 4 MJ 可用能量窗口。动力、轮胎和转向使用教学模型，直道翼和弯道翼采用不同的阻力与下压力。电机输出上限参考 [F1 公布的调整](https://www.formula1.com/en/latest/article/refinements-to-2026-f1-regulations-agreed-by-all-stakeholders.1xA0TRau0DvyId6R7oZjFv.1xA0TRau0DvyId6R7oZjFv.html)。练习场用翼位简化选择功率曲线，没有复现分站能量分区、车队控制程序、分站路面和车队胎温数据。
+
+### 体验轮胎抓地力
+
+- 从直道加速到 150 km/h，松油门后全力刹车。观察前轮抱死，再把刹车减到四成并轻轻打方向。轮速恢复时，转向也会恢复。
+- 打开踏板条下的「制动分配」调整前轴基准。调到 65% 更容易锁前轮，调到 52% 更容易锁后轮。高速时制动力分配会向后移动，最多偏移 5 个百分点。
+- 「左前、右前、左后、右后」显示模拟胎面温度，细条长度表示剩余寿命，磨损百分比显示磨损最大的轮胎。压到路肩、跑出赛道和单侧抱死会改变航向。工程师席可查看四条胎的温度和磨损。完整换胎会换上新胎，中途取消会保留原胎状态。
+- [复现速度区间对照](DEVELOPING.md#驾驶模拟的校验)可查看训练场直线模拟与公开排位圈样本的差距。四轮动力学、热量与磨损使用教学参数，未获轮胎供应商或车队标定。
 
 ## 实验工坊
 
-- [时间冻结](https://pitlens.nicehyssop4096.chatgpt.site/#fer/lab/freeze) 连续行驶会交替制动、转弯和加速。暂停后出现可回看的时间轴。可在全车、V6、前制动、悬架、变速箱和底板之间切换。空格暂停，方向键步进 0.1 毫秒，按住 Shift 步进 10 毫秒。也可以从试车台点秒表，捕捉车速和车身姿态。向后播放的是从捕捉状态开始的模拟，非实测回放。分享链接在选定时刻暂停。
+- [时间冻结](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/freeze) 连续行驶会交替制动、转弯和加速。暂停后出现可回看的时间轴。可在全车、V6、前制动、悬架、变速箱和底板之间切换。空格暂停，方向键步进 0.1 毫秒，按住 Shift 步进 10 毫秒。也可以从试车台点秒表，捕捉车速和车身姿态。向后播放的是从捕捉状态开始的模拟，非实测回放。分享链接在选定时刻暂停。
 
-- [摄影棚](https://pitlens.nicehyssop4096.chatgpt.site/#mcl/lab/photo) 支持三种画幅、四种布光、焦距、曝光、光圈、雨幕、点选对焦和 PNG 导出。点距离读数恢复自动对焦。分享会保留当前机位。
+- [摄影棚](https://stevefcmsky-commits.github.io/PitLens/#mcl/lab/photo) 支持三种画幅、四种布光、焦距、曝光、光圈、雨幕、点选对焦和 PNG 导出。点距离读数恢复自动对焦。分享会保留当前机位。
 
-- [双车追逐](https://pitlens.nicehyssop4096.chatgpt.site/#rbr/lab/chase?lead=fer) 选择前车、车距、横向错位和翼位。前车网格末段速度差按经验衰减，与后车网格单向组合。显示的是后车前方 147 个采样点的轴向动压比，无法推算实车下压力。
-- [调校](https://pitlens.nicehyssop4096.chatgpt.site/#alp/lab/setup) 改前翼角、翼面开度、车高和刚度，再切回基准。[故障模拟](https://pitlens.nicehyssop4096.chatgpt.site/#mer/lab/incident) 提供自由试跑和循环演示。点「触发事故」可模拟右前翼段脱落、右前爆胎或底板触地。可调整反应时间，暂停拖动时间轴，从失效前看到完全停稳。模型包含简化的前后轴侧向力、轮胎抓地上限、制动载荷转移、方向修正与阻力。两个模式都以相同的假设质量和系数做相对比较。
-- [整车装配](https://pitlens.nicehyssop4096.chatgpt.site/#wil/lab/build) 从生存舱开始，按依赖关系逐步装上其余十组部件，支持撤回、重演、分享装配进度。
+- [双车追逐](https://stevefcmsky-commits.github.io/PitLens/#rbr/lab/chase?lead=fer) 选择前车、车距、横向错位和翼位。前车网格末段速度差按经验衰减，与后车网格单向组合。显示的是后车前方 147 个采样点的轴向动压比，无法推算实车下压力。
+- [调校](https://stevefcmsky-commits.github.io/PitLens/#alp/lab/setup) 改前翼角、翼面开度、车高和刚度，再切回基准。[故障模拟](https://stevefcmsky-commits.github.io/PitLens/#mer/lab/incident) 提供自由试跑和循环演示。点「触发事故」可模拟右前翼段脱落、右前爆胎或底板触地。可调整反应时间，暂停拖动时间轴，从失效前看到完全停稳。模型包含简化的前后轴侧向力、轮胎抓地上限、制动载荷转移、方向修正与阻力。两个模式都以相同的假设质量和系数做相对比较。
+- [整车装配](https://stevefcmsky-commits.github.io/PitLens/#wil/lab/build) 从生存舱开始，按依赖关系逐步装上其余十组部件，支持撤回、重演、分享装配进度。
 
 ### 联机试车
 
-1. 电脑用在线版打开 [手机方向盘](https://pitlens.nicehyssop4096.chatgpt.site/#wil/lab/phone)，点「生成配对码」。手机扫码后点「连接主机」。无法扫码时，在同一站点的 [手机控制页](https://pitlens.nicehyssop4096.chatgpt.site/remote.html) 输入 10 位房间码。双方核对 4 位数字，在主机上确认。保持主机在前台。
+1. 电脑用在线版打开 [手机方向盘](https://stevefcmsky-commits.github.io/PitLens/#wil/lab/phone)，点「生成配对码」。手机扫码后点「连接主机」。无法扫码时，在同一站点的 [手机控制页](https://stevefcmsky-commits.github.io/PitLens/remote.html) 输入 10 位房间码。双方核对 4 位数字，在主机上确认。保持主机在前台。
 2. 按住油门，拖动滑杆转向。也可让手机居中后点「启用倾斜」，允许传感器访问。变更握姿后点「回正」。电脑可以单独用 WASD 或方向键驾驶，点「座舱」进入第一视角。
-3. 同一主机切到 [工程师席](https://pitlens.nicehyssop4096.chatgpt.site/#wil/lab/engineer) 即可显示另一个邀请，原车手保持连接。让朋友扫码或复制邀请。工程师能看模拟车速、转速、挡位、转向和踏板，选择下一套胎，发出 BOX BOX、STAY OUT、PUSH 或 LIFT & COAST。车手按「收到」确认，按「进站」自动刹停并模拟换胎。手动操作四个轮位请到展厅的进站模式。
-4. 两个席位各限一台设备。普通分享链接不含控制权限。邀请仅发给信任的人，结束联机、刷新、换车或退出联机页会作废。传感器可用性受设备和浏览器权限影响。进入联机页不会自动请求麦克风。点击生成或连接才通过 PeerJS 公共服务协商，由 WebRTC 传输模拟数据和操作。网络受限时可改用主机按键。部署在本机的 127.0.0.1 地址只适合同机测试。
+3. 同一主机切到 [工程师席](https://stevefcmsky-commits.github.io/PitLens/#wil/lab/engineer) 即可显示另一个邀请，原车手保持连接。让朋友扫码或复制邀请。工程师能看模拟车速、转速、挡位、转向和踏板，选择下一套胎，发出 BOX BOX、STAY OUT、PUSH 或 LIFT & COAST。车手按「收到」确认，按「进站」自动刹停并模拟换胎。手动操作四个轮位请到展厅的进站模式。
+4. 两个席位各限一台设备。普通分享链接不含控制权限。邀请仅发给信任的人，结束联机、刷新、换车或退出联机页会作废。传感器可用性受设备和浏览器权限影响。进入联机页不会自动请求麦克风。点击生成或连接才通过 PeerJS 公共服务协商，优先通过 WebRTC 传输。电脑和手机应保持网页在前台。二维码过期、换车或刷新后请重新生成。直连失败时，官方线上版会尝试通过 PitLens 站点的 HTTPS 服务转发，也可在手机点击「使用备用连接」。P2P / HTTPS 标记表示当前通道。转发延迟可能更高，网络必须能访问该站点。
+
+转发服务按房间保留最近一次模拟状态、操作、配对状态与临时凭据摘要。结束联机会请求删除，主机 25 秒未更新则房间失效，后续创建房间时分批清理。请勿公开分享临时配对链接。独立部署说明见 [开发指南](DEVELOPING.md#手机联机)。部署在本机的 127.0.0.1 地址只适合同机测试。
 
 ## 进站换胎与座舱驾驶
 
-- [威廉姆斯进站换胎](https://pitlens.nicehyssop4096.chatgpt.site/#wil/studio?test=pit) · [小红牛第一视角](https://pitlens.nicehyssop4096.chatgpt.site/#vca/studio?test=driver) · [阿尔派轮毂](https://pitlens.nicehyssop4096.chatgpt.site/#alp/parts/brakes?solo=1&layer=hub&only=1)
+- [威廉姆斯进站换胎](https://stevefcmsky-commits.github.io/PitLens/#wil/studio?test=pit) · [小红牛第一视角](https://stevefcmsky-commits.github.io/PitLens/#vca/studio?test=driver) · [阿尔派轮毂](https://stevefcmsky-commits.github.io/PitLens/#alp/parts/brakes?solo=1&layer=hub&only=1)
 - 试车时按 P 自动刹停进站。选择软、中、硬胎，点「举升开始」，逐个点击各轮位，按卸轮、装轮、锁紧的顺序操作。数字键 1–4 分别控制左前、右前、左后、右后。四轮锁紧后点「落车放行」，再点「出站」。可以选择「自动演示」或在中途点「自动完成」。计时反映演示步骤和用户操作，不能用于比较真实进站成绩。中途取消将恢复旧胎。完成后当前车模在本次加载期间保留更换的轮胎。
 - V 切换车手视角。灯带试车直道会随模拟车速移动。引擎采用 Web Audio 合成，换挡时短暂收声。加速、制动、转向和翼位通过简化的弹簧阻尼模型影响俯仰、侧倾和下沉。试车台下方四角读数以毫米显示模拟压缩量，负数表示伸展。
 - 前轮轴端以模型轮心、制动盘或车轮中面、制动鼓外缘定位。中央锁母和防松结构参考 [FIA C10.9](https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf#page=115)，锁止结构、销钉数量及千斤顶形状为原理示意。流程参考 [F1 进站分工](https://www.formula1.com/en/latest/article/anatomy-of-a-pit-stop-how-do-f1-teams-service-their-cars-in-less-than-two.5p9LNdd8XJdvP4mRsXoGsB)。进站电台原声的来源见 CREDITS.md。
 
 ## 试车台
 
-在展厅点「试车台」，或从拆解页的方向盘、显示面点「试转方向盘」。[威廉姆斯整车](https://pitlens.nicehyssop4096.chatgpt.site/#wil/studio?test=car) · [小红牛方向盘](https://pitlens.nicehyssop4096.chatgpt.site/#vca/studio?test=wheel)
+在展厅点「试车台」，或从拆解页的方向盘、显示面点「试转方向盘」。[威廉姆斯整车](https://stevefcmsky-commits.github.io/PitLens/#wil/studio?test=car) · [小红牛方向盘](https://stevefcmsky-commits.github.io/PitLens/#vca/studio?test=wheel)
 
 - 按住 W / S 加速或刹车，A / D 转向，也能用方向键或屏幕按钮。按 C 切换整车与方向盘。在方向盘近景直接拖动握把转向，松手回正。拖空白处可旋转视角。
 - 用 Q / E 降挡或升挡，点「手动」恢复自动换挡。按 X 切换直道翼，Esc 退出。手机支持同时踩油门和转向。

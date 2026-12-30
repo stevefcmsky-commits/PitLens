@@ -1,3 +1,4 @@
+import {HostLink,relayURL,secret,type PairRequest} from './pitlink'
 import type {StopStatus} from './crew-service'
 import {Peer,type DataConnection} from 'peerjs'
 
@@ -9,6 +10,7 @@ export type Compound=typeof compounds[number]
 export type Call=typeof calls[number]
 type Pressure={gasLevel?:number,brakeLevel?:number}
 export type Telemetry=Pressure & {
+ temperatures?:number[],wear?:number[],
  speed:number,rpm:number,gear:number,steer:number,gas:boolean,brake:boolean,straight:boolean,
  call:Call|'',tyre:Compound,next:Compound,ack:boolean,service:number,car:string,stop?:StopStatus,releaseGas?:boolean
 }
@@ -26,7 +28,6 @@ export function controls(o:unknown):Controls|undefined{
  }
  return result
 }
-const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 // The room name is a locator, never a credential. A typed code requires
 // explicit confirmation at the host. QR invitations keep the role key.
 const alphabet='23456789abcdefghjkmnpqrstuvwxyz'
@@ -41,19 +42,34 @@ export function transmit(c:DataConnection|undefined,data:unknown){
 export class Room{
  readonly code=roomCode()
  private id='pl-'+this.code
- pending?:{role:Role,pin:string,respond:(allow:boolean)=>void}
+ pending?:PairRequest
  private deadline=0
- private keys={driver:random(),engineer:random()}
- private peer=new Peer(this.id)
+ private keys={driver:secret(),engineer:secret()}
+ private peer?:Peer
+ private fallback?:HostLink
+ private directReady=false
+ private directFailed=false
  private seats=new Map<Role,DataConnection>()
  private alive=true
- ready=false
- failed=false
+ get ready(){return this.alive&&(this.directReady||!!this.fallback?.ready)}
+ get failed(){return this.directFailed&&(!this.fallback||this.fallback.failed)}
+ get backup(){return !!this.fallback?.ready}
+ direct(role:Role){return !!this.seats.get(role)?.open}
+ relayed(role:Role){return !!this.fallback?.online(role)}
  constructor(changed:()=>void,receive:(role:Role,m:unknown)=>void){
-   const peer=this.peer
-   const failed=()=>{if(this.alive){this.failed=true;this.dispose();changed()}}
+   if(relayURL())this.fallback=new HostLink(this.code,this.keys,this,changed,receive)
+   const failed=()=>{
+     if(!this.alive||this.directFailed)return
+     this.directReady=false;this.directFailed=true
+     clearTimeout(this.deadline)
+     this.peer?.destroy();this.seats.clear()
+     changed()
+   }
+   let peer:Peer
+   try{peer=this.peer=new Peer(this.id)}
+   catch{this.directFailed=true;return}
    this.deadline=window.setTimeout(failed,15000)
-   peer.on('open',()=>{if(this.alive){clearTimeout(this.deadline);this.ready=true;changed()}})
+   peer.on('open',()=>{if(this.alive){clearTimeout(this.deadline);this.directReady=true;changed()}})
    peer.on('disconnected',failed)
    peer.on('error',e=>{if(!['webrtc','peer-unavailable','negotiation-failed'].includes(e.type))failed()})
    peer.on('connection',c=>{
@@ -68,8 +84,9 @@ export class Room{
      c.on('error',gone)
      c.on('close',gone)
      c.on('open',()=>{
-       const busy=()=>!this.alive||!roles.includes(role)||this.seats.has(role)
-       if(busy()){c.close();return}
+       const deny=(reason:string)=>{transmit(c,{denied:reason});window.setTimeout(()=>c.close(),180)}
+       const busy=()=>!this.alive||!roles.includes(role)||this.seats.has(role)||this.relayed(role)
+       if(busy()){deny('busy');return}
        const admit=()=>{
          if(busy()||!c.open){c.close();return}
          this.seats.set(role,c)
@@ -77,13 +94,13 @@ export class Room{
          changed()
        }
        if(c.metadata?.key===this.keys[role]){admit();return}
-       if(c.metadata?.request!==true||this.pending){c.close();return}
+       if(c.metadata?.request!==true||this.pending){deny(this.pending?'busy':'expired');return}
        const pin=String(crypto.getRandomValues(new Uint16Array(1))[0]%10000).padStart(4,'0')
        const respond=(allow:boolean)=>{
          if(this.pending?.respond!==respond)return
          this.pending=undefined;cancel=undefined;clearTimeout(timeout)
          if(allow)admit()
-         else{c.close();if(this.alive)changed()}
+         else{deny('reject');if(this.alive)changed()}
        }
        cancel=()=>respond(false)
        const timeout=window.setTimeout(cancel,45000)
@@ -93,17 +110,18 @@ export class Room{
      })
    })
  }
- online(role:Role){return !!this.seats.get(role)?.open}
- send(state:Telemetry){for(const c of this.seats.values())transmit(c,state)}
+ online(role:Role){return this.direct(role)||this.relayed(role)}
+ send(state:Telemetry){if(this.fallback)this.fallback.state=state;for(const c of this.seats.values())transmit(c,state)}
  link(role:Role,lang:string,controller:string){
-   return controller+'#remote/'+role+'/'+this.id+'/'+this.keys[role]+'/'+lang
+   return controller+'?v=40#remote/'+role+'/'+this.id+'/'+this.keys[role]+'/'+lang
  }
  dispose(){
-   this.alive=this.ready=false
+   this.alive=false
+   this.fallback?.dispose()
    clearTimeout(this.deadline)
    this.pending?.respond(false)
    this.seats.clear()
-   this.peer.destroy()
+   this.peer?.destroy()
  }
 }
 

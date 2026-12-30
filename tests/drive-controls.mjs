@@ -17,6 +17,9 @@ try{
   assert.equal(await heading('[data-heading]'),0,'turning at rest must not spin the chassis')
   await p.keyboard.down('w')
   await p.waitForFunction(()=>parseInt(document.querySelector('[data-heading]').textContent.match(/\d+/)[0])>16)
+  // Test free steering recovery. Holding full power through the screenshot
+  // delay can carry the car across a split-grip edge with rear wheelspin.
+  await p.keyboard.up('w')
   await shot('drag')
   await p.mouse.up()
   await p.waitForFunction(()=>document.querySelector('[data-angle]').textContent==='0°')
@@ -29,7 +32,6 @@ try{
   assert.ok(Math.abs(course-released)<16,'the car should settle after steering is released')
   await p.waitForTimeout(490)
   assert.ok(Math.abs(await heading('[data-heading]')-course)<=1,'heading lost after settling')
-  await p.keyboard.up('w')
   await click('[data-rig=seat]')
   await p.keyboard.down('s')
   await p.waitForFunction(()=>document.querySelector('[data-speed]').textContent==='0')

@@ -54,6 +54,9 @@ importers:
       esbuild:
         specifier: 0.25.10
         version: 0.25.10
+      jsqr:
+        specifier: 1.4.0
+        version: 1.4.0
       meshoptimizer:
         specifier: 0.24.0
         version: 0.24.0
@@ -512,6 +515,9 @@ packages:
   is-fullwidth-code-point@3.0.0:
     resolution: {integrity: sha512-zymm5+u+sCsSWyD9qNaejV3DFvhCKclKdizYaJUuHA83RLjb7nSuGnddCHGv0hk+KY7BMAlsWeK4Ueg6EV6XQg==}
     engines: {node: '>=8'}
+
+  jsqr@1.4.0:
+    resolution: {integrity: sha512-dxLob7q65Xg2DvstYkRpkYtmKm2sPJ9oFhrhmudT1dZvNFFTlroai3AWSpLey/w5vMcLBXRgOJsbXpdN9HzU/A==}
 
   ktx-parse@1.1.0:
     resolution: {integrity: sha512-mKp3y+FaYgR7mXWAbyyzpa/r1zDWeaunH+INJO4fou3hb45XuNSwar+7llrRyvpMWafxSIi99RNFJ05MHedaJQ==}
@@ -989,6 +995,8 @@ snapshots:
   is-buffer@1.1.6: {}
 
   is-fullwidth-code-point@3.0.0: {}
+
+  jsqr@1.4.0: {}
 
   ktx-parse@1.1.0: {}
 

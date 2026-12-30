@@ -120,3 +120,15 @@ body.remote{background:radial-gradient(ellipse at top,#19232e,transparent 66%),#
 #trace [data-level]::after{left:0;width:100%;bottom:-4px;height:2px}
 #remote [data-level]::before{content:attr(data-level);display:block;text-align:center;font:600 11px Mono,monospace;margin:0 0 3px;font-variant-numeric:tabular-nums}
 #remote [data-pad][data-level]{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}
+#tyre-data:not([hidden]){display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+#tyre-data div{font-size:11px;color:#aab5c4}
+#tyre-data b,#tyre-data small{display:block;font-variant-numeric:tabular-nums}
+#tyre-data b{color:#f5f7fa;font-size:14px;margin:3px 0}
+#tyre-data small{font-size:10px}
+@media(orientation:landscape) and (max-height:540px){
+ #tyre-data:not([hidden]){margin-top:4px;padding-top:4px}
+ #tyre-data b{display:inline;margin-left:4px;font-size:11px}
+}
+#invite #backup{width:100%;margin-top:10px;font-size:15px}
+#remote #pair-state{line-height:1.6;color:#c9d5e5}
+.link-note{display:block;color:#ccd4df;font-size:13px;margin:12px 0}

@@ -38,3 +38,35 @@
 @media(max-width:760px) and (min-height:561px){
   .driving #stand .instruments{position:fixed;top:calc(var(--bar) + 10px);bottom:auto;right:10px;z-index:3}
 }
+.tyre-monitor{grid-column:1/-1;margin-top:7px;border-top:1px solid #ffffff1c;padding-top:5px;font-size:10px}
+.tyre-caption,.tyre-cells,.brake-trim{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.tyre-caption{color:#cdd6e1;min-height:18px}
+.tyre-caption b{font-weight:500;color:#f8faff;white-space:nowrap}
+.tyre-caption b::before{content:"";display:inline-block;border:2px solid var(--rubber);width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.tyre-caption .warning{color:#ff9a79}
+#stand .tyre-caption button{pointer-events:auto;background:none;font:inherit;min-height:24px;padding:0 5px;border-radius:4px;color:#b8d9fa}
+#stand .tyre-caption button[aria-expanded=true]{background:#c8e3ff;color:#111821}
+.tyre-cells{margin-top:5px;gap:8px}
+.tyre-cells span{flex:1;display:flex;position:relative;align-items:baseline;justify-content:space-between;padding-bottom:5px;font-size:10px;color:#acb5c4;--temp:#74dbad}
+.tyre-cells span::before,.tyre-cells span::after{content:"";position:absolute;bottom:0;left:0;width:100%;height:2px;border-radius:1px;background:#ffffff22}
+.tyre-cells span::after{transform:scaleX(var(--life,1));transform-origin:left;background:var(--temp)}
+.tyre-cells b{color:#f5f9ff;font:600 12px Mono,monospace}
+.tyre-cells [data-state=cool]{--temp:#81bcfe}
+.tyre-cells [data-state=hot],.tyre-cells [data-state=spin]{--temp:#ffb54c}
+.tyre-cells [data-state=lock]{--temp:#ff546b}
+.tyre-cells :is([data-state=lock],[data-state=spin],[data-state=hot]) b{color:var(--temp)}
+.brake-trim:not([hidden]){display:flex;padding-top:6px;pointer-events:auto}
+.brake-trim[hidden]{display:none}
+.brake-trim input[type=range]{width:auto;flex:1;min-width:0;accent-color:#b5daff;height:21px;touch-action:none;cursor:ew-resize}
+.brake-trim output{width:34px;text-align:right}
+@media(max-width:1050px),(max-height:560px){
+  .tyre-monitor{font-size:9px;margin-top:3px;padding-top:2px}
+  .tyre-cells{margin-top:2px;gap:5px}
+  .tyre-cells span{font-size:9px;letter-spacing:-.6px}
+  .tyre-cells b{font-size:10px}
+}
+@media(max-height:420px){
+  .tyre-monitor{padding-top:0;margin-top:0}
+  .tyre-cells{display:none}
+  .tyre-monitor:has([aria-expanded=true]) .tyre-cells{display:flex}
+}

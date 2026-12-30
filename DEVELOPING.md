@@ -123,3 +123,11 @@ pnpm test
 时间冻结使用有限片段和累计曲轴相位、里程，不需要持续分配新的物理帧。事故模拟按 4 毫秒步长运行至停车。横向偏移、制动、车身姿态、碎片、火星及胎痕按同一时刻重建。故障时刻为 300 毫秒，手动触发从该点衔接自由试跑。
 
 可运行 `node tests/continuous.mjs dist/index.html msedge` 和 `node tests/continuous.mjs dist/index.html webkit` 检查入口、时间回看、长时间分享、故障触发与停车。
+
+## 驾驶模拟的校验
+
+运行 `node tools/drive-envelope.mjs`。脚本线性插值相邻遥测样本的车速过线时刻，仅保留连续全油门（至少 95%）或制动标记，剔除超过 0.65 秒的采样间隔。输出是多个赛道的分位数与 11 辆车练习场直线模拟的对照。公开刹车信号不含线性力度，弯道、坡度和能量状态没有对齐。低速全力制动可能比样本更快。轮胎模型参考 [组合滑移](https://www.mathworks.com/help/vdynblks/ref/dugoffwheel2dof.html) 的思路，使用独立的经验曲线与隐式轮速积分。开度、附着力、温度、热容和磨损参数仅作教学。
+
+## 手机联机
+
+静态版支持 PeerJS。若要独立部署备用通道，请在自己的 Cloudflare Worker 中导入 `relay/worker.mjs` 的 `relay(request,env)`，只处理 `/api/pitlink`。绑定名为 DB 的 D1 数据库，初始化空库时应用一次 `relay/schema.sql`，对应 Drizzle 定义见 `relay/schema.ts`。将 `src/pitlink.ts` 及 Worker 的允许来源改为自己的站点并重新构建。生产环境使用 HTTPS，限制请求频率，不要记录请求正文。备用通道用短轮询交换最新操作，手动配对须核对四位数字。运行 `node tests/relay.mjs <主机站点URL> msedge cache/relay` 从屏幕二维码验证备用通道，运行 `node tests/pair-code.mjs <主机站点URL> msedge cache/pin --relay` 验证手动配对。

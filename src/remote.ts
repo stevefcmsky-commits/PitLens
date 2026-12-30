@@ -1,6 +1,7 @@
 import {stations,stationCommand} from './crew-stations'
 import {validStatus} from './crew-service'
 import {Peer,type DataConnection} from 'peerjs'
+import {PhoneLink,relayURL} from './pitlink'
 import {validCode,normalizeCode,address,transmit,Pads,calls,compounds,type Telemetry,type Compound} from './crew-link'
 import {clamp,textAt} from './lab-view'
 import {$,logo,t} from './ui'
@@ -36,7 +37,8 @@ export function remote(){
    <div id="invite"><small>PADDOCK  /  ${driver?'DRIVER':'ENGINEER'}</small><h1>${title}</h1>
     <p>${driver?t('控制主机上的赛车，按住油门加速，拖动滑杆或倾斜手机转向。','Hold the throttle to accelerate. Drag the slider or tilt your phone to steer.'):t('查看车手的实时仪表和踏板，选择轮胎并向车手发送策略指令。','Follow live driver inputs, select tyres and send strategy calls.')}</p>
     <button id="join">${t('连接主机','Connect')}</button>
-    <p id="pair-state" role="status">${t('仅接受信任的邀请。点对点连接可能向对方显示网络地址。','Only join a trusted host. A direct connection may reveal your network address.')}</p>
+    <button id="backup" ${relayURL()?'':'hidden'}>${t('使用备用连接','Use site relay')}</button>
+    <p id="pair-state" role="status">${t('只连接信任的电脑。直连可能向对方显示网络地址。直连失败时由本站转发操作和模拟数据。','Only join a trusted host. Direct links may reveal your IP. The site relays controls and simulation data if needed.')}</p>
     <a class="manual-entry" href="remote.html">${t('改用配对码','Enter a code instead')}</a>
    </div>
    <div id="controls" hidden>
@@ -52,7 +54,8 @@ export function remote(){
       <div class="remote-row"><button data-send="wing">${t('直道模式','Straight')}</button><button data-send="ack">${t('收到','Copy')}</button><button data-send="pit">${t('进站','Pit')}</button></div>
       <p id="tilt-hint">${t('按住踏板给满，向下滑减小力度，松手归零。中间滑杆转向。','Hold a pedal and slide to steer. Hold your phone centred to enable tilt.')}</p>`:
       `<div id="trace"><svg viewBox="0 0 300 76" preserveAspectRatio="none"><polyline id="speed-line"/><polyline id="steer-line"/></svg>
-      <div><small>${t('车速','Speed')}　<span>${t('转向','Steer')}</span></small><small id="throttle">THROTTLE</small><small id="braking">BRAKE</small></div></div>
+      <div><small>${t('车速','Speed')}　<span>${t('转向','Steer')}</span></small><small id="throttle">THROTTLE</small><small id="braking">BRAKE</small></div>
+      <section id="tyre-data" hidden>${t('左前 右前 左后 右后','FL FR RL RR').split(' ').map(label=>`<div>${label}<b></b><small></small></div>`).join('')}</section></div>
       <div class="stations"></div><section id="pit-plan">
       <label><input type="checkbox" id="manual"> ${t('协作换胎','Manual service')}</label>
       <small>${t('下一套轮胎','Next compound')}</small><div class="remote-row" id="compounds">${compounds.map((c,i)=>`<button data-compound="${c}" aria-pressed="${i===1}">${t(['软胎','中性胎','硬胎'][i],c.toUpperCase())}</button>`).join('')}</div>
@@ -63,7 +66,9 @@ export function remote(){
  let tyre:Compound='medium'
  const history:[number,number][]=[]
  const join=$<HTMLButtonElement>('#join'),exit=$('#disconnect'),control=$('#controls'),intro=$('#invite')
- const send=(data:unknown)=>transmit(channel,data)
+ let link:PhoneLink|undefined,waiting=false
+ const alternate=$<HTMLButtonElement>('#backup')
+ const send=(data:unknown)=>link?link.send(data):transmit(channel,data)
  const signal=new AbortController()
  const pads=new Pads(control,signal.signal,sendDrive)
  function sendDrive(){
@@ -71,7 +76,8 @@ export function remote(){
    const values=pads.value()
    send(document.hidden?{gas:false,brake:false,steer:0}:{...values,steer:dial})
  }
- function close(){
+ function close(reason='closed'){
+   link?.dispose();link=undefined;waiting=alternate.disabled=false
    joined=false;window.clearTimeout(deadline)
    const old=peer;peer=channel=undefined
    old?.destroy()
@@ -80,12 +86,15 @@ export function remote(){
    history.length=0
    intro.hidden=join.disabled=false
    exit.hidden=control.hidden=true
-   textAt($('#pair-state'),t('未连接。请检查主机是否在线、席位是否空闲，或重新扫码。','Offline. Check the host and seat availability, or scan a new code.'))
+   note(Object.hasOwn(messages,reason)?messages[reason]:messages.unavailable)
  }
  function dashboard(v:Telemetry){
    if(!v||![v.gear,v.speed,v.rpm,v.steer,v.service].every(Number.isFinite)||!compounds.includes(v.tyre)||!compounds.includes(v.next)||!calls.includes(v.call||'box')||typeof v.car!=='string')return
    last=performance.now()
-   if(!joined){joined=true;clearTimeout(deadline);intro.hidden=true;exit.hidden=control.hidden=false}
+   if(!joined){
+     joined=true;clearTimeout(deadline);intro.hidden=true;exit.hidden=control.hidden=false
+     $('#remote header small').textContent=link?'PITLENS  /  HTTPS':'PITLENS  /  P2P'
+   }
    for(const [id,value] of Object.entries({rig:v.car.slice(0,24),kmh:v.speed,rpm:v.rpm,gear:v.gear,tyre:v.tyre.toUpperCase(),turn:'↔ '+v.steer+'%'}))textAt($('#'+id),String(value))
    $('.rev i').style.transform='scaleX('+clamp(v.rpm/12000,0,1)+')'
    textAt($('#command'),!v.service&&v.releaseGas?t('请松开油门再起步','Release throttle to start'):v.service?'BOX · '+v.next.toUpperCase()+' · '+v.service.toFixed(1)+' s':v.call?['BOX BOX','STAY OUT','PUSH','LIFT & COAST'][calls.indexOf(v.call)]+' · '+v.next.toUpperCase()+(v.ack?' ✓':' …'):t('无线电就绪','RADIO READY'))
@@ -102,6 +111,15 @@ export function remote(){
      $<HTMLButtonElement>('[data-send=pit]').disabled=!!v.service
      $<HTMLButtonElement>('[data-send=ack]').disabled=!v.call||v.ack
    }else{
+     const tyres=$('#tyre-data')
+     const {temperatures,wear}=v
+     if(Array.isArray(temperatures)&&Array.isArray(wear)&&temperatures.length===4&&wear.length===4&&temperatures.every(Number.isFinite)&&wear.every(Number.isFinite)){
+       tyres.hidden=false
+       for(const [i,cell] of Array.from(tyres.children).entries()){
+         textAt(cell.querySelector('b')!,Math.round(temperatures[i])+' °C')
+         textAt(cell.querySelector('small')!,t('磨损 ','Wear ')+Math.round(wear[i])+'%')
+       }
+     }else tyres.hidden=true
      history.push([v.speed,v.steer]);if(history.length>150)history.shift()
      for(const [i,id] of ['#speed-line','#steer-line'].entries())
        $(id).setAttribute('points',history.map((a,j)=>(300-2*(history.length-1-j))+','+Math.round(i?38-.34*a[i]:74-a[i]*.20)).join(' '))
@@ -117,38 +135,69 @@ export function remote(){
      textAt($('#strategy'),v.service?t('进站作业中','Service in progress'):v.call?(v.ack?t('车手已确认','Acknowledged'):t('等待车手确认','Awaiting driver')):t('选择下一套轮胎，再发送策略。','Choose tyres and send a call.'))
    }
  }
- if(typeof RTCPeerConnection==='undefined'){
-   join.disabled=true
-   textAt($('#pair-state'),t('此浏览器不支持联机，请用 Safari 或 Chrome 打开邀请。','WebRTC unavailable. Open the invitation in Safari or Chrome.'))
+ const messages:Record<string,string>={
+   busy:t('席位已被使用。请先断开原手机，或在电脑重新配对。','Seat occupied. Disconnect the previous phone or start a new room.'),
+   reject:t('电脑端已拒绝配对。请重新申请并核对四位数字。','The host declined. Request again and compare the four digits.'),
+   expired:t('邀请已过期，请回电脑重新扫码。','Invitation expired. Scan a fresh code on the host.'),
+   offline:t('找不到主机。请保持电脑的联机页打开，换车或刷新后要重新扫码。','Host not found. Keep the host open and rescan after reloading or changing cars.'),
+   timeout:t('主机未回应。请让电脑保持在联机页，再试一次。','No response. Keep the host tab visible and try again.'),
+   unavailable:t('备用通道暂时无法访问。请检查网络，再点连接主机。','Relay unavailable. Check your connection and retry.'),
+   closed:t('连接已断开。请确认电脑仍在联机，再点连接主机。','Disconnected. Check the host and tap Connect.'),
+   left:t('已断开连接。','Disconnected.')
  }
+ const note=(s:string)=>textAt($('#pair-state'),s)
+ function confirm(pin:string){
+   if(joined||!typed||!/^\d{4}$/.test(pin))return
+   alternate.disabled=true
+   if(!waiting){
+     clearTimeout(deadline);waiting=true
+     deadline=window.setTimeout(()=>close('timeout'),47000)
+   }
+   note(t('请在电脑核对后允许加入 · ','Confirm on the host · ')+pin)
+ }
+ function backup(){
+   if(link)return
+   const old=peer;peer=channel=undefined;old?.destroy()
+   clearTimeout(deadline)
+   if(!relayURL()){close('timeout');return}
+   join.disabled=alternate.disabled=true
+   waiting=false
+   note(t('正在通过本站备用通道连接…','Connecting through the site relay…'))
+   deadline=window.setTimeout(()=>close('timeout'),16000)
+   const candidate=link=new PhoneLink(room.slice(3),driver?'driver':'engineer',typed?undefined:key,r=>{
+     if(link!==candidate)return
+     if(r.status==='confirm')confirm(r.pin??'')
+     else if(r.status==='online'&&r.state)dashboard(r.state)
+     else if(!['ready','online'].includes(r.status))close(r.status)
+   })
+ }
+ alternate.onclick=backup
  join.onclick=()=>{
+   if(typeof RTCPeerConnection==='undefined'){backup();return}
    join.disabled=true
-   textAt($('#pair-state'),t('正在连接…','Connecting…'))
+   note(t('正在寻找主机…','Finding the host…'))
    try{
      const p=peer=new Peer()
-     const failed=()=>{if(peer===p)close()}
-     deadline=window.setTimeout(failed,18000)
+     const failed=()=>{if(peer===p){if(joined||waiting)close();else backup()}}
+     deadline=window.setTimeout(failed,6200)
      p.on('error',failed)
      p.on('open',()=>{
        if(peer!==p)return
+       note(t('正在尝试直连，超时后自动切换备用通道…','Trying direct connection, with automatic relay fallback…'))
        const c=channel=p.connect(room,{metadata:{role,key,request:!!typed},reliable:true})
        c.on('close',failed);c.on('error',failed)
        c.on('data',m=>{
          if(peer!==p)return
-         const pin=(m as {confirm?:unknown})?.confirm
-         if(typed&&!joined&&typeof pin==='string'&&/^\d{4}$/.test(pin)){
-           clearTimeout(deadline)
-           deadline=window.setTimeout(failed,47000)
-           textAt($('#pair-state'),t('请在电脑核对后允许加入 · ','Confirm on the host · ')+pin)
-           return
-         }
+         const data=m as {confirm?:unknown,denied?:unknown}
+         if(typeof data?.denied==='string'){close(data.denied);return}
+         if(typeof data?.confirm==='string'){confirm(data.confirm);return}
          dashboard(m as Telemetry)
        })
      })
-   }catch{close()}
+   }catch{backup()}
  }
- exit.onclick=close
- window.addEventListener('pagehide',close)
+ exit.onclick=()=>close('left')
+ window.addEventListener('pagehide',()=>close())
  window.setInterval(()=>{
    if(joined&&performance.now()-last>6000)close()
    if(joined&&driver&&!document.hidden)sendDrive()

@@ -82,16 +82,14 @@ export class Practice {
       }`
   }))
   readonly path:DrivePath
-  private rear:number
   private trace:{x:number,z:number}[]=[]
   private map=document.createElement('canvas')
   private context=this.map.getContext('2d')!
   private lastDraw=-1
   constructor(private car:Car){
-    const front=car.specimen('front-wheels')!.center.x
-    const rear=car.specimen('rear-wheels')!.center.x
-    this.path=new DrivePath(rear-front,rear)
-    this.rear=rear
+    const front=car.specimen('front-wheels')!.center
+    const rear=car.specimen('rear-wheels')!.center
+    this.path=new DrivePath(rear.x-front.x,rear.x,Math.abs(front.z)*2,Math.abs(rear.z)*2)
     this.map.width=this.map.height=240
     this.map.className='course-map'
     this.map.setAttribute('aria-hidden','true')
@@ -144,15 +142,11 @@ export class Practice {
     return (degrees+360)%360
   }
   step({speed,dynamics:d}:Bench){
-    if(!d.frontDistance&&!d.rearDistance)return
+    if(!speed&&!d.frontDistance&&!d.rearDistance)return
     for(const {pivot,spin,radius} of this.car.wheels){
       const {x,z}=pivot.position
-      const forward=(x<0?d.frontDistance:d.rearDistance)-z*d.rotation
-      const offset=this.rear-this.path.wheelbase*.46-x
-      const side=d.cross+offset*d.rotation
-      // Only the projection along the rolling direction spins a wheel.
-      const arc=forward*Math.cos(pivot.rotation.y)+side*Math.sin(pivot.rotation.y)
-      spin.rotation.z=(spin.rotation.z+arc/radius)%(2*Math.PI)
+      const tyre=d.tyres[(x<0?0:2)+(z>0?0:1)]
+      spin.rotation.z=(spin.rotation.z+tyre.travel/radius)%(2*Math.PI)
     }
     this.offset.value.set(this.path.x%96,this.path.z%96)
     const {x,z}=this.path,last=this.trace.at(-1)

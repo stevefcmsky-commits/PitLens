@@ -24,17 +24,17 @@ export class Bench {
     this.rates=ratios[id].rate
     this.dynamics=new Dynamics(path)
   }
-  grid(){
+  grid(fresh=true){
     this.speed=this.steer=this.travel=this.throttle=this.brake=this.electricKW=0
     this.rpm=3500
     this.gear=1
     this.energy=4
     this.hold=0
-    this.dynamics.reset()
+    this.dynamics.reset(fresh)
   }
   shift(direction:number,manual=true){
     const gear=this.gear+direction
-    if(gear<1||gear>8||this.speed*this.rates[gear-1]>limit)return false
+    if(gear<1||gear>8||Math.max(this.speed,this.dynamics.drivenSpeed*3.6)*this.rates[gear-1]>limit)return false
     this.gear=gear
     this.hold=.155
     if(manual)this.auto=false
@@ -63,7 +63,8 @@ export class Bench {
       this.brake+=Math.max(-h*10,Math.min(h*8.5,brake-this.brake))
       const prev=this.speed,u=prev/3.6
       const rate=this.rates[this.gear-1]
-      const coupled=prev*rate
+      const rim=d.ready?Math.max(0,d.drivenSpeed):u
+      const coupled=3.6*rim*rate
       const rpm=Math.max(3500+2280*this.throttle,coupled)
       // Power is limited by gear, clutch pickup, electrical energy and traction.
       // This is an illustrative hybrid map, not an ECU or qualifying lap model.
@@ -72,34 +73,28 @@ export class Bench {
       const driveable=!brake&&this.hold<.094&&coupled<limit
       const pedalForce=driveable?this.throttle**1.28:0
       const total=(combustion+assist)*.95
-      const clutch=10700+Math.min(19500,29*u*u)
-      const demand=pedalForce*Math.min(clutch,total*rate*3.6/rpm)
+      const clutch=8350+Math.min(19500,2.75*u*u)
+      const demand=pedalForce*Math.min(clutch,total*rate*3.6/rpm)*Math.min(1,Math.max(0,(limit-coupled)/380))
       const overrun=Math.min(1,u/9)*(1-this.throttle)*(500+720*coupled/limit)
       const next=d.step(h,u,this.steer,demand,overrun,this.brake,this.straight)
-      const power=total?d.driveForce*u*assist/total:0
-      const regen=Math.min(350000,d.rearBrake*u*.72,(4-this.energy)*1e6/h)
+      const power=Math.min(assist,d.driveForce*rim*assist/total)
+      const regen=Math.min(350000,d.rearBrake*rim*.72,(4-this.energy)*1e6/h)
       this.electricKW=(power-regen)/1000
       this.energy=Math.min(4,Math.max(0,this.energy-this.electricKW*h/1000))
       this.speed=3.6*next
       this.travel+=(u+next)*.5*h
       if(this.auto&&!this.hold){
-        if(gas&&!brake&&this.speed*rate>11450)this.shift(1,false)
+        if(gas&&!brake&&this.speed*rate>10100&&d.drivenSpeed*3.6*rate>11450)this.shift(1,false)
         else if(this.gear>1&&this.speed*this.rates[this.gear-2]<9700)this.shift(-1,false)
       }
-      const targetRPM=Math.min(limit,Math.max(3500+2280*this.throttle,this.speed*this.rates[this.gear-1]*(1+d.spin*.45)))
+      const targetRPM=Math.min(limit,Math.max(3500+2280*this.throttle,d.drivenSpeed*3.6*this.rates[this.gear-1]))
       this.rpm+=(targetRPM-this.rpm)*(1-Math.exp(-h*22))
       if(Math.abs(targetRPM-this.rpm)<.5)this.rpm=targetRPM
     }
   }
 }
 
-// Angle is positive toward the driver's left (+Z), front is -X.
-export function roadAngle(command:number,side:number,base:number,track:number){
-  const angle=-command*.30
-  if(!angle)return 0
-  const radius=base/Math.tan(Math.abs(angle))
-  return Math.sign(angle)*Math.atan(base/(radius-side*Math.sign(angle)*track/2))
-}
+export {roadAngle} from './drive-path.ts'
 
 // Use the frame that actually switches the lights off as the time origin.
 // A late animation frame must never count as a driver's reaction delay.

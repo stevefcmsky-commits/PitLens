@@ -7,7 +7,9 @@ export class DrivePath {
   heading=0
   readonly wheelbase:number
   readonly rearOffset:number
-  constructor(wheelbase:number,rearOffset=wheelbase/2){
+  readonly halfTrack:readonly number[]
+  constructor(wheelbase:number,rearOffset=wheelbase/2,frontTrack=1.6,rearTrack=1.56){
+    this.halfTrack=[frontTrack/2,rearTrack/2]
     this.wheelbase=wheelbase
     this.rearOffset=rearOffset
   }
@@ -29,4 +31,12 @@ export class DrivePath {
 export function roadWidth(x:number,z:number){
   const a=Math.abs(x-96*Math.round(x/96)),b=Math.abs(z-96*Math.round(z/96))
   return Math.min(a,b,Math.abs(Math.hypot(48-a,48-b)-29))
+}
+
+// Angle is positive toward the driver's left (+Z), front is -X.
+export function roadAngle(command:number,side:number,base:number,track:number){
+  const angle=-command*.30
+  if(!angle)return 0
+  const radius=base/Math.tan(Math.abs(angle))
+  return Math.sign(angle)*Math.atan(base/(radius-side*Math.sign(angle)*track/2))
 }

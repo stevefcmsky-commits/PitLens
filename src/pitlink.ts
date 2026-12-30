@@ -1,0 +1,158 @@
+import type {Role,Telemetry} from './crew-link'
+
+// Static GitHub Pages uses the same first-party relay as the hosted app.
+// No outbound fallback calls in offline builds or unofficial mirrors.
+export function relayURL(){
+  const {origin,hostname}=location
+  if(hostname==='stevefcmsky-commits.github.io')return 'https://pitlens.nicehyssop4096.chatgpt.site/api/pitlink'
+  if(hostname==='pitlens.nicehyssop4096.chatgpt.site'||hostname==='127.0.0.1'||hostname==='localhost')return origin+'/api/pitlink'
+  return ''
+}
+export const secret=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
+export type PairRequest={role:Role,pin:string,client?:string,respond:(allow:boolean)=>void}
+type Action={n:number,data:unknown}
+type Seat={role:Role,client:string,age:number,pin:string,status:string,seq:number,ack:number,input?:unknown,command?:Action}
+type Reply={role:Role,client:string,status:string,ack:number}
+type ResponseData={status:string,pin?:string,seats?:Seat[],ack?:number,state?:Telemetry}
+type Host={pending?:PairRequest,direct:(role:Role)=>boolean}
+
+async function post(data:object,ending=false):Promise<ResponseData>{
+  const url=relayURL()
+  if(!url)throw Error('offline')
+  const abort=new AbortController()
+  const timer=window.setTimeout(()=>abort.abort(),4500)
+  try{
+    const result=await fetch(url,{method:'POST',body:JSON.stringify(data),cache:'no-store',credentials:'omit',
+      referrerPolicy:'no-referrer',keepalive:ending,signal:abort.signal})
+    if(!result.ok||!result.headers.get('content-type')?.includes('application/json'))throw Error('unavailable')
+    return await result.json()
+  }finally{clearTimeout(timer)}
+}
+
+// A single in-flight exchange coalesces fast steering events. One-shot
+// commands wait for a host acknowledgement, unlike continuous pedal inputs.
+export class PhoneLink {
+  private credentials
+  private input:unknown
+  private actions:Action[]=[]
+  private seq=0
+  private command=0
+  private timer=0
+  private closed=false
+  private errors=0
+  constructor(code:string,role:Role,key:string|undefined,private receive:(response:ResponseData)=>void){
+    this.credentials={code,role,secret:secret()}
+    void this.loop(true,key)
+  }
+  send(data:unknown){
+    if(data&&typeof data==='object'&&'steer' in data)this.input=data
+    else if(this.actions.length<8)this.actions.push({n:++this.command,data})
+  }
+  private async loop(join=false,key?:string){
+    const start=performance.now()
+    try{
+      const r=await post(join?{...this.credentials,op:'join',key}:
+        {...this.credentials,op:'tick',seq:++this.seq,input:this.input,command:this.actions[0]})
+      if(this.closed)return
+      this.errors=0
+      if(r.ack&&this.actions[0]?.n<=r.ack)this.actions.shift()
+      this.receive(r)
+      if(!this.closed)this.timer=window.setTimeout(()=>this.loop(),Math.max(12,(r.status==='online'?100:320)-(performance.now()-start)))
+    }catch{
+      if(this.closed)return
+      if(!join&&++this.errors<3)this.timer=window.setTimeout(()=>this.loop(),280)
+      else this.receive({status:'unavailable'})
+    }
+  }
+  dispose(){
+    if(this.closed)return
+    this.closed=true
+    clearTimeout(this.timer)
+    void post({...this.credentials,op:'leave'},true).catch(()=>{})
+  }
+}
+
+export class HostLink {
+  private credentials
+  private timer=0
+  private closed=false
+  private replies:Reply[]=[]
+  private seats=new Map<Role,{id:string,seq:number,ack:number}>()
+  private choice?:{client:string,allow:boolean}
+  private errors=0
+  private signature=''
+  ready=false
+  failed=false
+  state?:Telemetry
+  constructor(code:string,private keys:Record<Role,string>,private host:Host,
+    private changed:()=>void,private receive:(role:Role,m:unknown)=>void){
+    this.credentials={code,secret:secret()}
+    void this.loop(true)
+  }
+  online(role:Role){return this.seats.has(role)}
+  private update(list:Seat[]){
+    const {host}=this
+    if(host.pending?.client&&!list.some(s=>s.client===host.pending?.client))host.pending=undefined
+    for(const [role,seat] of this.seats){
+      if(!list.some(s=>s.role===role&&s.client===seat.id&&s.status==='online'&&s.age<4500))this.seats.delete(role)
+    }
+    this.replies=[]
+    for(const s of list){
+      if(s.status==='reject'||s.status==='busy')continue
+      const {role,client}=s
+      const reply=(status:string,ack=s.ack)=>this.replies.push({role,client,status,ack})
+      if(host.direct(role)){reply('busy');continue}
+      if(s.status==='confirm'){
+        if(this.choice?.client===client){reply(this.choice.allow?'online':'reject');continue}
+        if(!host.pending){
+          host.pending={role,pin:s.pin,client,respond:allow=>{
+            if(host.pending?.client!==client)return
+            this.choice={client,allow};host.pending=undefined;this.changed()
+          }}
+        }
+        continue
+      }
+      if(s.status==='ready'){reply('online');continue}
+      if(s.status!=='online'||s.age>=4500)continue
+      const track=this.seats.get(role)??{id:client,seq:0,ack:s.ack}
+      this.seats.set(role,track)
+      if(s.input&&s.age<440&&s.seq>track.seq)this.receive(role,s.input)
+      track.seq=s.seq
+      if(s.command&&Number.isSafeInteger(s.command.n)&&s.command.n>track.ack){
+        track.ack=s.command.n
+        if(s.age<1800)this.receive(role,s.command.data)
+      }
+      if(track.ack>s.ack)reply('online',track.ack)
+    }
+  }
+  private async loop(open=false){
+    let delay=1200
+    const start=performance.now()
+    try{
+      const direct=Number(this.host.direct('driver'))+2*Number(this.host.direct('engineer'))
+      const r=await post(open?{...this.credentials,op:'open',...this.keys}:
+        {...this.credentials,op:'sync',direct,replies:this.replies,state:this.seats.size||this.replies.length?this.state:undefined})
+      if(this.closed)return
+      if(r.status!=='ok')throw Error('unavailable')
+      this.ready=true;this.failed=false;this.errors=0
+      this.update(r.seats??[])
+      if(r.seats?.length)delay=this.seats.size?100:220
+    }catch{
+      if(this.closed)return
+      if(!open&&++this.errors<3)delay=450
+      else{this.ready=false;this.failed=true;this.update([])}
+    }
+    const signature=[this.ready,this.failed,this.host.pending?.client,...this.seats.keys()].join('/')
+    if(signature!==this.signature){this.signature=signature;this.changed()}
+    if(!this.closed&&!this.failed)this.timer=window.setTimeout(()=>this.loop(),Math.max(12,delay-(performance.now()-start)))
+  }
+  dispose(){
+    if(this.closed)return
+    this.closed=true
+    clearTimeout(this.timer)
+    this.seats.clear()
+    if(this.host.pending?.client)this.host.pending=undefined
+    if(this.ready)void post({...this.credentials,op:'stop'},true).catch(()=>{})
+    this.ready=false
+  }
+}

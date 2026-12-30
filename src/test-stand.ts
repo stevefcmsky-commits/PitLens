@@ -158,7 +158,7 @@ export class TestStand{
       </div>
       <div class="bench-note"><b data-angle></b><span></span><em data-load hidden></em><output data-heading></output></div>`
     this.practice.attach(this.root)
-    this.instruments.mount(this.root,true)
+    this.instruments.mount(this.root,this.state)
     this.root.insertAdjacentHTML('beforeend','<output class="gamepad-guide" hidden></output>')
     this.pit?.render()
     this.root.querySelector('[data-hold=left]')!.setAttribute('aria-label',t('向左转','Steer left'))
@@ -195,14 +195,15 @@ export class TestStand{
   }
   private leavePit(resume:boolean){
     if(!this.pit)return
-    if(resume&&this.pit.service.phase==='done'){
+    const fitted=resume&&this.pit.service.phase==='done'
+    if(fitted){
       this.car.fit(this.pit.service.compound)
     }
     this.pit.dispose()
     this.pit=undefined
     this.chassis.lift=0
     this.stage.classList.remove('servicing')
-    this.state.grid()
+    this.state.grid(fitted)
     this.practice.reset()
     this.studio.practice=true
     if(resume){this.view(false);this.studio.resize()}
