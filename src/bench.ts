@@ -1,0 +1,124 @@
+import {Dynamics} from './dynamics.ts'
+import type {DrivePath} from './drive-path.ts'
+import ratios from '../data/transmission.json' with {type:'json'}
+
+export const limit=12000
+export const lock=1.76
+export type Input='gas'|'brake'|'left'|'right'
+export class Bench {
+  readonly rates:number[]
+  speed=0
+  rpm=3500
+  gear=1
+  auto=true
+  steer=0
+  travel=0
+  straight=false
+  readonly dynamics:Dynamics
+  throttle=0
+  brake=0
+  energy=4
+  electricKW=0
+  private hold=0
+  constructor(id:keyof typeof ratios,path?:DrivePath){
+    this.rates=ratios[id].rate
+    this.dynamics=new Dynamics(path)
+  }
+  grid(){
+    this.speed=this.steer=this.travel=this.throttle=this.brake=this.electricKW=0
+    this.rpm=3500
+    this.gear=1
+    this.energy=4
+    this.hold=0
+    this.dynamics.reset()
+  }
+  shift(direction:number,manual=true){
+    const gear=this.gear+direction
+    if(gear<1||gear>8||this.speed*this.rates[gear-1]>limit)return false
+    this.gear=gear
+    this.hold=.155
+    if(manual)this.auto=false
+    return true
+  }
+  // Reduce sensitivity of keys and short sticks at high speed. A dragged
+  // steering wheel directly commands rack travel, independent of this assist.
+  assisted(input:number){
+    return input*(.083+.917/(1+(this.speed/73)**1.88))
+  }
+  step(dt:number,pedal:boolean|number,stop:boolean|number,direction:number){
+    const gas=Math.max(0,Math.min(1,+pedal)),brake=Math.max(0,Math.min(1,+stop))
+    const rack=Math.max(-1,Math.min(1,direction))
+    const d=this.dynamics
+    d.clearOdometer()
+    if(!(dt>0))return
+    // Short bounded substeps keep tyre and yaw dynamics stable when a frame is late.
+    const iterations=Math.ceil(dt*240),h=dt/iterations
+    for(let i=0;i<iterations;i++){
+      this.hold=Math.max(0,this.hold-h)
+      this.steer+=(rack-this.steer)*(1-Math.exp(-h*10))
+      if(Math.abs(this.steer-rack)<.0005)this.steer=rack
+      // Keyboard pressure ramps; analogue controls retain their exact endpoint.
+      const target=brake?0:gas
+      this.throttle+=Math.max(-h*12,Math.min(h*5.4,target-this.throttle))
+      this.brake+=Math.max(-h*10,Math.min(h*8.5,brake-this.brake))
+      const prev=this.speed,u=prev/3.6
+      const rate=this.rates[this.gear-1]
+      const coupled=prev*rate
+      const rpm=Math.max(3500+2280*this.throttle,coupled)
+      // Power is limited by gear, clutch pickup, electrical energy and traction.
+      // This is an illustrative hybrid map, not an ECU or qualifying lap model.
+      const combustion=397000*Math.min(1,rpm/10500)*(1-.07*Math.max(0,(rpm-10900)/1100))
+      const assist=Math.min(this.straight?350000:250000,350000*Math.max(0,(345-prev)/55),this.energy*1e6/h)
+      const driveable=!brake&&this.hold<.094&&coupled<limit
+      const pedalForce=driveable?this.throttle**1.28:0
+      const total=(combustion+assist)*.95
+      const clutch=10700+Math.min(19500,29*u*u)
+      const demand=pedalForce*Math.min(clutch,total*rate*3.6/rpm)
+      const overrun=Math.min(1,u/9)*(1-this.throttle)*(500+720*coupled/limit)
+      const next=d.step(h,u,this.steer,demand,overrun,this.brake,this.straight)
+      const power=total?d.driveForce*u*assist/total:0
+      const regen=Math.min(350000,d.rearBrake*u*.72,(4-this.energy)*1e6/h)
+      this.electricKW=(power-regen)/1000
+      this.energy=Math.min(4,Math.max(0,this.energy-this.electricKW*h/1000))
+      this.speed=3.6*next
+      this.travel+=(u+next)*.5*h
+      if(this.auto&&!this.hold){
+        if(gas&&!brake&&this.speed*rate>11450)this.shift(1,false)
+        else if(this.gear>1&&this.speed*this.rates[this.gear-2]<9700)this.shift(-1,false)
+      }
+      const targetRPM=Math.min(limit,Math.max(3500+2280*this.throttle,this.speed*this.rates[this.gear-1]*(1+d.spin*.45)))
+      this.rpm+=(targetRPM-this.rpm)*(1-Math.exp(-h*22))
+      if(Math.abs(targetRPM-this.rpm)<.5)this.rpm=targetRPM
+    }
+  }
+}
+
+// Angle is positive toward the driver's left (+Z), front is -X.
+export function roadAngle(command:number,side:number,base:number,track:number){
+  const angle=-command*.30
+  if(!angle)return 0
+  const radius=base/Math.tan(Math.abs(angle))
+  return Math.sign(angle)*Math.atan(base/(radius-side*Math.sign(angle)*track/2))
+}
+
+// Use the frame that actually switches the lights off as the time origin.
+// A late animation frame must never count as a driver's reaction delay.
+export class StartLights{
+  private out?:number
+  count=0
+  private start:number
+  private delay:number
+  constructor(start:number,delay=700+Math.random()*1900){
+    this.start=start;this.delay=delay
+  }
+  frame(now:number){
+    const elapsed=now-this.start
+    if(this.out===undefined&&elapsed>=2600+this.delay)this.out=now
+    this.count=this.out===undefined?Math.min(5,1+Math.floor(elapsed/520)):0
+    return this.count
+  }
+  reaction(now:number){
+    if(this.out===undefined||now<this.out)return -1
+    return Math.round(now-this.out)
+  }
+}

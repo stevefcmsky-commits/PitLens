@@ -1,0 +1,121 @@
+import * as T from 'three'
+import {fitting,smooth} from './fitting'
+import type {Studio} from './studio'
+import type {Part} from './car'
+
+// A physical datum plane under the assembly, with a centreline at Z=0.
+// All guides are depth tested and share the car's world coordinates.
+export class AssemblyStage{
+  private stands=new T.Group()
+  private floor=new T.Mesh(new T.PlaneGeometry(18,14),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    uniforms:{pulse:{value:0},accent:{value:new T.Color()}},
+    vertexShader:`varying vec2 pos;
+    void main(){pos=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 pos;
+    uniform float pulse;uniform vec3 accent;
+    void main(){
+      vec2 cell=abs(fract(pos*2.+.5)-.5)/max(fwidth(pos*2.),vec2(.0001));
+      float grid=1.-smoothstep(0.,1.,min(cell.x,cell.y));
+      vec2 p=abs(pos);
+      float dotMark=(1.-smoothstep(.7,1.6,max(cell.x,cell.y)));
+      float rail=1.-smoothstep(.005,.014,abs(p.y-1.26));
+      float fade=1.-smoothstep(.64,1.4,length(p*vec2(.22,.37)));
+      float shadow=exp(-pos.x*pos.x*.25-pos.y*pos.y*2.5);
+      vec3 c=vec3(.037,.045,.056)*(1.-shadow*.96)+vec3(.025)*grid+vec3(.1)*dotMark;
+      c+=rail*(vec3(.048)+accent*(.06+pulse*.24));
+      gl_FragColor=vec4(c,fade*.74);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+  }))
+  private guides=new T.LineSegments(new T.BufferGeometry(),new T.LineDashedMaterial({
+    color:0xd9ecff,dashSize:.027,gapSize:.022,opacity:.48,transparent:true,depthWrite:false
+  }))
+  private points=new T.BufferAttribute(new Float32Array(48*3),3)
+  private lengths=new T.BufferAttribute(new Float32Array(48),1)
+  private tmp=new T.Vector3()
+  private lit=new Set<T.Material>()
+  constructor(private s:Studio){
+    this.floor.rotation.x=-Math.PI/2;this.floor.position.y=-.022;this.floor.renderOrder=-6
+    this.floor.material.uniforms.accent.value.set(s.car.team.accent)
+    this.guides.geometry.setAttribute('position',this.points)
+    this.guides.geometry.setAttribute('lineDistance',this.lengths)
+    this.guides.frustumCulled=false
+    const box=new T.BoxGeometry(),leg=new T.CylinderGeometry(1,1,1,20)
+    const graphite=new T.MeshStandardMaterial({color:0x2b343e,metalness:.6,roughness:.38})
+    const steel=new T.MeshStandardMaterial({color:0x9398a0,metalness:.78,roughness:.26})
+    const grip=new T.MeshStandardMaterial({color:0xde5425,roughness:.52})
+    for(const x of [-.82,.18]){
+      const add=(shape:T.BufferGeometry,mat:T.Material,y:number,z:number,a:number,b:number,c:number)=>{
+        const piece=new T.Mesh(shape,mat)
+        piece.scale.set(a,b,c);piece.position.set(x,y,z);this.stands.add(piece)
+      }
+      for(const z of [-.21,.21]){
+        add(box,graphite,.019,z,.31,.038,.105)
+        add(leg,steel,.149,z,.027,.245,.027)
+        add(leg,graphite,.097,z,.043,.143,.043)
+        add(leg,grip,.173,z,.045,.018,.045)
+      }
+      add(box,graphite,.286,0,.114,.049,.55)
+      add(box,grip,.318,0,.101,.015,.51)
+    }
+    s.scene.add(this.floor,this.guides,this.stands)
+  }
+  draw(installed:Set<Part>,active:Part[],u:number,enter:number){
+    const wheel=active.includes('front-wheels')
+    const lift=installed.has('front-wheels')?0:.29*(wheel?1-smooth((u-.84)/.16):1)
+    const tray=active.includes('floor')?fitting('floor',1,u).y*(1+.26*(1-enter)):0
+    this.stands.visible=lift>.001
+    this.stands.scale.y=Math.max(.01,(lift+tray+.036)/.326)
+    let n=0
+    for(const {key,side,group:g,center} of this.s.car.pieces){
+      const loose=active.includes(key)
+      g.visible=loose||installed.has(key)
+      g.rotation.set(0,0,0)
+      g.position.set(0,lift,0)
+      if(!loose)continue
+      const v=fitting(key,side||1,u)
+      // Rotate about the piece itself, then seat it. Rotating the parent
+      // around the car origin would make the wheels and endplates wobble.
+      g.rotation.set(0,v.yaw,v.pitch)
+      this.tmp.copy(center).applyQuaternion(g.quaternion)
+      g.position.add(center).sub(this.tmp)
+      const reach=1+.26*(1-enter)
+      g.position.x+=v.x*reach;g.position.y+=v.y*reach;g.position.z+=v.z*reach
+      const d=Math.hypot(v.x,v.y,v.z)*reach
+      if(d<.07||n>=this.points.count-1)continue
+      this.points.setXYZ(n,center.x,center.y+lift,center.z)
+      this.lengths.setX(n++,0)
+      this.points.setXYZ(n,center.x+v.x*reach,center.y+lift+v.y*reach,center.z+v.z*reach)
+      this.lengths.setX(n++,d)
+    }
+    this.guides.geometry.setDrawRange(0,n)
+    this.guides.visible=n>0
+    this.points.needsUpdate=this.lengths.needsUpdate=true
+    this.guides.material.opacity=.5*enter*(1-smooth(u/.76))
+    this.floor.visible=this.s.rig.elevation>.01
+    const flash=Math.exp(-(((u-.84)/.09)**2))
+    this.floor.material.uniforms.pulse.value=flash
+    this.s.shadow.material.opacity=.14+.79*installed.size/this.s.car.pieces.length
+    this.lit.clear()
+    for(const m of this.s.car.meshes){
+      if(!active.includes(m.userData.part))continue
+      const mat=m.material
+      if(this.lit.has(mat))continue
+      this.lit.add(mat)
+      if(enter<.999){mat.transparent=true;mat.opacity*=enter;mat.depthWrite=false}
+      mat.emissive.addScalar(flash*.085)
+    }
+  }
+  dispose(){
+    this.stands.removeFromParent()
+    const meshes=this.stands.children as T.Mesh<T.BufferGeometry,T.Material>[]
+    for(const g of new Set(meshes.map(m=>m.geometry)))g.dispose()
+    for(const m of new Set(meshes.map(m=>m.material)))m.dispose()
+    for(const o of [this.floor,this.guides]){
+      o.removeFromParent();o.material.dispose();o.geometry.dispose()
+    }
+    for(const {group} of this.s.car.pieces)group.rotation.set(0,0,0)
+  }
+}

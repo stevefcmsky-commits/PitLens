@@ -1,0 +1,42 @@
+import {setup} from './lab-browser.mjs'
+import sharp from 'sharp'
+import assert from 'node:assert/strict'
+const {p,dir,mobile,shot,act,adjust,share,click,done}=await setup('mcl/lab/photo')
+try{
+ await p.waitForSelector('#viewfinder')
+ await shot('base')
+ await act('light','dusk')
+ await act('grid')
+ await adjust('mm',56)
+ await adjust('ap',1.4)
+ const r=await p.locator('#viewfinder').boundingBox()
+ await p.mouse.click(r.x+r.width*.52,r.y+r.height*.515)
+ await shot('dusk')
+ const exportFrame=async(w,h)=>{
+   const result=p.waitForEvent('download',{timeout:50000})
+   await act('export')
+   const file=await (await result).path(),meta=await sharp(file).metadata()
+   assert.deepEqual([meta.width,meta.height],[w,h])
+   await sharp(file).resize(600).png().toFile(dir+'/png'+w+'.png')
+   const {channels}=await sharp(file).stats()
+   assert.ok(channels[0].stdev>8)
+ }
+ await exportFrame(2560,1440)
+ await act('light','ice')
+ await act('format','9:16')
+ await adjust('mm',45)
+ await act('rain')
+ await shot('rain')
+ if(!mobile)await exportFrame(1440,2560)
+ const url=await share()
+ assert.match(url,/format=9%3A16/)
+ assert.match(url,/rain=1/)
+ await act('rain')
+ await act('light','paper')
+ await act('format','1:1')
+ await shot('paper')
+ await click('nav [data-mode=studio]')
+ await p.waitForSelector('.hero')
+ await shot('exit')
+ console.log('Lights, lens, rain, PNG, share and exit passed',mobile)
+}finally{await done()}

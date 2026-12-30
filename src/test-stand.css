@@ -1,0 +1,135 @@
+/* Reserve the controls' height in the WebGL viewport. */
+#stage.testing{--bottom:112px}
+.testing :is(.hero-action,.hint,#pins,.tools [data-do=markers]){display:none}
+.testing .views{bottom:12px}
+#stand{box-sizing:border-box;position:absolute;inset:auto 0 0;height:var(--bottom);border-top:1px solid var(--line);background:linear-gradient(180deg,#101217,#090a0e);display:grid;grid-template-columns:1fr auto 1fr;align-content:center;align-items:center;gap:10px clamp(18px,4vw,86px);padding:12px var(--edge);user-select:none;touch-action:none}
+#stand button{border:1px solid #ffffff28;border-radius:7px;background:#ffffff06;font-size:13px;font-weight:600;min-height:39px;padding:0 12px;touch-action:none}
+#stand button:hover{border-color:#ffffff6e}
+#stand button:disabled{opacity:.46;cursor:default}
+#stand button[aria-pressed=true]{background:#e1e6ed;color:#101318}
+#stand .bench-mode{position:absolute;bottom:calc(100% + 12px);left:var(--edge);display:flex;gap:6px}
+#stand .bench-mode button{background:#101216dc}
+#stand .bench-mode button[aria-pressed=true]{background:#f1f4f8;color:#13151a}
+.bench-controls{display:contents}
+.bench-controls>div{display:flex;gap:6px}
+#stand .bench-controls button{min-height:50px;min-width:58px}
+#stand kbd{font:var(--mono);border-radius:4px;padding:3px 6px;border:1px solid currentColor;opacity:.66}
+#stand .steer-pad{grid-column:1;grid-row:1;justify-content:flex-end}
+#stand .steer-pad button{width:clamp(70px,8vw,124px)}
+#stand .gear-pad{grid-column:3;grid-row:1;justify-content:flex-start}
+#stand .gear-pad [data-step]{font-size:22px}
+#stand .pedals{position:absolute;right:var(--edge);bottom:20px}
+#stand .pedals button{min-height:72px;font-size:15px;width:clamp(90px,8vw,125px)}
+#stand button[data-hold=gas]{background:#193c32;color:#a3ffce;border-color:#3e8e71}
+#stand button[data-hold=brake]{background:#431922;color:#ffb3bc;border-color:#98414f}
+#stand button[data-hold=gas][aria-pressed=true]{background:#74efa8;color:#092616}
+#stand button[data-hold=brake][aria-pressed=true]{background:#fd4354;color:#fff}
+.bench-meter{position:relative;grid-column:2;grid-row:1;display:grid;grid-template-columns:96px 56px 96px;align-items:center;gap:5px 12px;justify-items:center}
+.bench-meter div{display:flex;align-items:baseline;gap:7px}
+.bench-meter strong,.bench-meter b{font:700 29px/1 Cond,Arial;font-variant-numeric:tabular-nums}
+.bench-meter strong{border-left:1px solid #ffffff30;border-right:1px solid #ffffff30;font-size:39px;line-height:1;width:100%;text-align:center}
+.bench-meter .rev-strip{grid-column:1/-1;width:100%;height:4px;background:#ffffff16;mask-image:repeating-linear-gradient(90deg,#000 0 9px,transparent 9px 12px)}
+.rev-strip i{height:100%;width:100%;background:linear-gradient(90deg,#68e4ab 52%,#ff4b55 68%,#ff4b55 82%,#7595ff 91%);clip-path:inset(0 calc((1 - var(--rev))*100%) 0 0)}
+.bench-meter .start-lights{display:none}
+#stand.starting .bench-meter>:not(.start-lights){visibility:hidden}
+#stand.starting .start-lights{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.start-lights span{display:flex;gap:9px}
+.start-lights i{width:19px;height:19px;border-radius:50%;background:#292d36;box-shadow:inset 0 0 0 1px #ffffff1c}
+.start-lights i.lit{background:#ff2d40;box-shadow:0 0 12px #f22a4066,inset 0 0 0 2px #ff7a864d}
+.start-lights small{font-size:12px;color:#eef1f7;letter-spacing:0}
+#stand [data-rig=launch]{color:#f3d497}
+#stand [data-rig=launch].early{color:#ff7885}
+.bench-note{grid-column:1/-1;text-align:center;color:#959ead;font-size:11px}
+.bench-note b{display:inline-block;min-width:52px;text-align:right;font-variant-numeric:tabular-nums;color:#e0e6ed;padding-right:10px;margin-right:10px;border-right:1px solid #ffffff30}
+@media(min-width:1111px){
+  #stand{grid-template-columns:1fr auto auto 1fr;justify-items:center;column-gap:clamp(18px,3vw,62px)}
+  #stand .steer-pad{justify-self:start}
+  #stand .pedals{grid-column:4;grid-row:1;position:static;justify-self:end}
+  #stand .pedals button{min-height:53px}
+  #stand .bench-note{grid-column:1/-1}
+}
+@media(max-width:1430px){body[data-mode=studio] .hint{display:none}}
+@media(max-width:1110px){
+  #stand{grid-template-columns:auto 1fr auto auto;gap:9px 12px;justify-content:space-between}
+  #stand .pedals{grid-column:4;grid-row:1;position:static}
+  #stand .pedals button{min-height:50px;width:auto}
+  #stand .bench-controls button{min-width:46px;padding:0 10px}
+  #stand .steer-pad button{width:auto}
+  .bench-meter{grid-template-columns:85px 43px 85px;justify-self:center}
+  #stand kbd{display:none}
+  .hero-action{gap:6px}
+  .hero-action button{padding:0 12px;font-size:13px;gap:6px}
+}
+@media(max-width:840px){
+  #stage.testing{--bottom:146px}
+  #stand{grid-template-columns:1fr auto 1fr;gap:9px 6px;padding:8px 14px}
+  .bench-meter{grid-column:1/-1;grid-row:1;gap:4px 6px;grid-template-columns:86px 40px 86px}
+  .bench-meter strong{font-size:28px}.bench-meter b{font-size:22px}
+  #stand .steer-pad,#stand .gear-pad,#stand .pedals{grid-row:2;gap:4px}
+  #stand .steer-pad{grid-column:1;justify-content:start}
+  #stand .gear-pad{grid-column:2}
+  #stand .pedals{grid-column:3;justify-content:end}
+  #stand .bench-controls button{min-height:46px;min-width:0;flex:1;padding:0 6px;max-width:104px}
+  #stand .gear-pad button{min-width:36px;flex:auto}
+  #stand .bench-note{font-size:10px}
+  #stand .bench-mode{left:12px;gap:5px;bottom:calc(100% + 8px)}
+  #stand .bench-mode button{font-size:12px;padding:0 9px;min-height:35px}
+}
+@media(max-width:840px),(max-height:560px){
+  #stage.testing .views{display:none}
+  #stage.testing .tools{left:auto;right:10px;top:auto;bottom:9px;transform:none;gap:1px;display:flex;flex-direction:row;padding:2px}
+  #stage.testing .tools :is(hr,[data-do=in],[data-do=out]){display:none}
+  #stage.testing .tools button{width:28px;height:28px}
+}
+@media(max-width:500px){
+  .hero-action{gap:5px;padding:0 9px}
+  .hero-action button{padding:0 11px;gap:5px;font-size:12px}
+  .hero-action .primary svg:last-child{display:none}
+  .hero-action svg{width:16px}
+  #stand{padding:7px 9px}
+  #stand .pedals button{font-size:12px}
+  #stand .bench-mode button{gap:4px;padding:0 7px}
+  #stand .bench-mode [data-rig=wing] svg{display:none}
+}
+@media(max-width:400px){
+  .hero-action button{padding:0 8px}
+  #stand .gear-pad button{min-width:30px;font-size:11px}
+  #stand .bench-mode{left:7px;gap:3px}
+  #stand .bench-mode button{padding:0 6px;font-size:11px}
+  #stage.testing .tools{right:6px}
+  #stage.testing .tools button{width:25px}
+  #stand .bench-mode button svg{display:none}
+  #stand .bench-mode [data-do] svg{display:block}
+}
+@media(max-height:560px){
+  #stage.testing{--bottom:76px}
+  #stand{padding:6px 10px;grid-template-columns:auto 1fr auto auto;gap:5px}
+  #stand .bench-note{display:none}
+  #stand .bench-mode{left:10px;bottom:calc(100% + 9px)}
+  #stand .bench-mode button{min-height:31px;font-size:12px;padding:0 8px}
+  #stand .bench-mode kbd{display:none}
+  #stand .steer-pad,#stand .gear-pad,#stand .pedals,.bench-meter{grid-row:1}
+  #stand .steer-pad{grid-column:1}.bench-meter{grid-column:2}
+  #stand .gear-pad{grid-column:3}#stand .pedals{grid-column:4}
+  .bench-meter{grid-template-columns:64px 30px 64px}
+  .bench-meter small{font-size:9px}
+}
+
+.bench-note [data-heading]{margin-left:.65em;white-space:nowrap;font-variant-numeric:tabular-nums;color:#cdd7e3}
+
+.course-map{position:absolute;border-radius:50%;width:clamp(82px,10vw,140px);aspect-ratio:1;border:1px solid #b9c7de55;pointer-events:none;background:#0a0f18cc;box-shadow:0 5px 18px #0005}
+#stand .course-map{left:var(--edge);bottom:calc(100% + 71px)}
+.driving #stand .course-map{left:auto;right:var(--edge);bottom:calc(100% + 20px)}
+#overlay .course-map{bottom:14px;right:16px}
+@media(max-width:760px){
+  #stand .course-map,.driving #stand .course-map{width:72px;bottom:calc(100% + 54px);left:12px;right:auto}
+  #overlay .course-map{width:68px;bottom:9px;right:10px}
+}
+@media(max-height:560px){
+  #stand .course-map,.driving #stand .course-map,#overlay .course-map{width:54px}
+  #stand .course-map,.driving #stand .course-map{bottom:calc(100% + 46px);left:10px;right:auto}
+}
+
+#stand .gamepad-guide{position:absolute;bottom:calc(100% + 13px);left:var(--edge);font:12px Mono,sans-serif;background:#090b10e8;color:#cdfbeb;padding:8px 10px;border:1px solid #ffffff25;border-radius:7px;pointer-events:none}
+@media(max-width:1050px){#stand .gamepad-guide{max-width:42vw;line-height:1.5;font-size:10px}}
+@media(max-width:650px),(max-height:500px){#stand .gamepad-guide{display:none}}

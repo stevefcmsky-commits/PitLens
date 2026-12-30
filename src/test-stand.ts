@@ -1,0 +1,447 @@
+import {Instruments} from './instruments'
+import {DrivingPad} from './gamepad'
+import * as T from 'three'
+import type {Studio} from './studio'
+import {Bench,StartLights,limit,lock,type Input} from './bench'
+import {icon,t} from './ui'
+import {sound} from './sound'
+import {DriverView,Chassis} from './chassis'
+import {Pit} from './pit'
+import {Practice} from './practice'
+import {params} from './lab-view'
+
+const pedals:Record<string,Input>={
+  KeyW:'gas',ArrowUp:'gas',KeyS:'brake',ArrowDown:'brake',
+  KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'
+}
+
+export class TestStand{
+  private state:Bench
+  private root=document.createElement('section')
+  private controller=new AbortController()
+  private held=new Map<number|string,Input>()
+  private screen?:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>
+  private pulses=new Map<Input,number>()
+  private dial?:number
+  private lights?:StartLights
+  private result?:number
+  private best?:number
+  private angle?:number
+  private clock=0
+  private last=''
+  private pad=new DrivingPad()
+  private instruments=new Instruments()
+  private oldWing:number
+  private car
+  wheel=false
+  driver?:DriverView
+  pit?:Pit
+  private chassis:Chassis
+  private practice:Practice
+  private get stage(){return document.getElementById('stage')!}
+  get mode():'car'|'wheel'|'driver'|'pit'{return this.pit?'pit':this.driver?'driver':this.wheel?'wheel':'car'}
+  constructor(private studio:Studio,private refresh:()=>void){
+    const {signal}=this.controller
+    this.car=studio.car
+    this.chassis=new Chassis(this.car)
+    this.practice=new Practice(this.car)
+    this.practice.show(true)
+    studio.practice=true
+    this.oldWing=studio.targetAero
+    this.state=new Bench(this.car.team.id,this.practice.path)
+    studio.setWing(0,true)
+    const stage=document.getElementById('stage')!
+    this.root.id='stand'
+    stage.classList.add('testing')
+    stage.append(this.root)
+    this.attachLCD()
+    this.render()
+    studio.resize()
+    this.root.onpointerdown=e=>{
+      const button=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-hold]')
+      if(!button||e.button!==0)return
+      e.preventDefault()
+      button.setPointerCapture(e.pointerId)
+      this.press(e.pointerId,button.dataset.hold as Input)
+    }
+    const release=(e:PointerEvent)=>this.release(e.pointerId)
+    this.root.onpointerup=release
+    this.root.onpointercancel=release
+    this.root.onlostpointercapture=release
+    this.root.oncontextmenu=e=>e.preventDefault()
+    this.root.onclick=e=>{
+      const button=(e.target as HTMLElement).closest<HTMLButtonElement>('button')
+      if(!button)return
+      if(button.dataset.step)this.shift(+button.dataset.step)
+      if(button.dataset.rig==='launch')this.launch()
+      if(button.dataset.rig==='auto'){this.state.auto=!this.state.auto;this.sync()}
+      if(button.dataset.rig==='wing')this.wing()
+      if(button.dataset.rig==='seat')this.seat()
+      if(button.dataset.rig==='pit')this.enterPit()
+      if(button.dataset.rig==='wheel')this.view(!this.wheel)
+    }
+    window.addEventListener('blur',()=>this.releaseAll(),{signal})
+    document.addEventListener('visibilitychange',()=>this.releaseAll(),{signal})
+    document.addEventListener('keyup',e=>this.release(e.code),{signal})
+  }
+  private attachLCD(){
+    const dash=this.car.assemblies.dash
+    if(!dash)return
+    const canvas=document.createElement('canvas')
+    canvas.width=384;canvas.height=216
+    const map=new T.CanvasTexture(canvas)
+    map.colorSpace=T.SRGBColorSpace
+    map.generateMipmaps=false;map.minFilter=T.LinearFilter
+    const {frame,bounds}=dash,size=bounds.getSize(new T.Vector3())
+    const geometry=new T.PlaneGeometry(size.z*.98,size.y*.96)
+    const screen=this.screen=new T.Mesh(geometry,new T.MeshBasicMaterial({map,toneMapped:false}))
+    bounds.getCenter(screen.position)
+    screen.position.x=bounds.max.x+.0012
+    screen.rotation.y=Math.PI/2
+    frame.add(screen)
+  }
+  private paint(speed:number,rpm:number){
+    const map=this.screen?.material.map
+    if(!map)return
+    const g=(map.image as HTMLCanvasElement).getContext('2d')!
+    const b=this.state
+    g.fillStyle='#060a10';g.fillRect(0,0,384,216)
+    for(let i=0;i<16;i++){
+      g.fillStyle=i<rpm/limit*16?(i<8?'#42ed98':i<13?'#ff4554':'#599fff'):'#25303e'
+      g.fillRect(4+i*23.6,4,20,14)
+    }
+    g.textAlign='center';g.fillStyle='#fff'
+    g.font='bold 162px Arial';g.fillText(String(b.gear),192,167)
+    g.font='bold 43px Arial';g.fillText(String(speed),65,115)
+    g.font='bold 36px Arial';g.fillText(String(rpm),317,115)
+    g.fillStyle=this.car.team.accent;g.font='bold 22px Arial'
+    g.fillText('KM/H',65,62);g.fillText('RPM',317,62)
+    g.fillStyle='#a6b4c6';g.font='bold 20px Arial'
+    g.fillText(b.auto?'AUTO':'MAN',65,164);g.fillText(b.straight?'STR':'COR',317,164)
+    g.fillStyle='#27313c';g.fillRect(6,192,179,13);g.fillRect(199,192,179,13)
+    g.fillStyle='#fa4151';g.fillRect(185,192,-179*b.brake,13)
+    g.fillStyle='#29e394';g.fillRect(199,192,179*b.throttle,13)
+    map.needsUpdate=true
+  }
+  freeze(){
+    this.releaseAll()
+    const {speed,gear,rpm,steer,travel}=this.state
+    const {heave,pitch,roll}=this.chassis
+    return {name:'freeze',values:params({capture:1,kmh:speed,gear,rpm,steer,opening:this.studio.aero,
+      travel,heave,pitch,roll,ms:0,paused:1})}
+  }
+  render(){
+    this.releaseAll()
+    const hold=(id:Input,key:string,text:string)=>`<button data-hold="${id}" aria-pressed="false"><kbd>${key}</kbd>${text}</button>`
+    this.angle=undefined
+    this.root.innerHTML=`<div class="bench-mode">
+      <button data-rig="wheel">${icon('Focus',17)}<span></span><kbd>C</kbd></button>
+      <button data-rig="seat">${icon('Eye',17)}<span></span><kbd>V</kbd></button>
+      <button data-rig="pit">${t('换胎','Pit')}<kbd>P</kbd></button>
+      <button data-rig="wing">${icon('Wind',16)}${t('直道翼','Straight')}<kbd>X</kbd></button>
+      <button data-rig="launch" title="${t('起步挑战 · 熄灯后踩油门','Launch test · Press throttle on lights out')}">${icon('Flag',16)}<span></span><kbd>R</kbd></button>
+      <button data-do="freeze" title="${t('时间冻结 · 空格','Freeze time · Space')}" aria-label="${t('时间冻结','Freeze time')}">${icon('Timer',17)}</button>
+      <button data-do="end-test" title="${t('退出试车','Exit test')}" aria-label="${t('退出试车','Exit test')}">${icon('X',17)}</button></div>
+      <div class="bench-controls">
+        <div class="steer-pad">${hold('left','A',icon('ArrowLeft',19))}${hold('right','D',icon('ArrowRight',19))}</div>
+        <div class="gear-pad"><button data-step="-1" aria-label="${t('降挡','Downshift')}">−<kbd>Q</kbd></button>
+        <button data-rig="auto" aria-label="${t('自动换挡','Automatic shifting')}"></button>
+        <button data-step="1" aria-label="${t('升挡','Upshift')}">+<kbd>E</kbd></button></div>
+        <div class="pedals">${hold('brake','S',t('刹车','Brake'))}${hold('gas','W',t('油门','Throttle'))}</div>
+      </div>
+      <div class="bench-meter">
+        <div><b data-speed></b><small>KM/H</small></div>
+        <strong data-gear></strong>
+        <div><b data-rpm></b><small>RPM</small></div>
+        <div class="rev-strip"><i></i></div>
+        <div class="start-lights" role="status"><span><i></i><i></i><i></i><i></i><i></i></span><small></small></div>
+      </div>
+      <div class="bench-note"><b data-angle></b><span></span><em data-load hidden></em><output data-heading></output></div>`
+    this.practice.attach(this.root)
+    this.instruments.mount(this.root,true)
+    this.root.insertAdjacentHTML('beforeend','<output class="gamepad-guide" hidden></output>')
+    this.pit?.render()
+    this.root.querySelector('[data-hold=left]')!.setAttribute('aria-label',t('向左转','Steer left'))
+    this.root.querySelector('[data-hold=right]')!.setAttribute('aria-label',t('向右转','Steer right'))
+    this.sync()
+  }
+  private leaveSeat(){
+    this.driver?.dispose()
+    this.driver=undefined
+    this.studio.fixedCamera=undefined
+    this.stage.classList.remove('driving')
+  }
+  seat(){
+    if(this.pit)return
+    if(this.driver){this.view(false);return}
+    this.view(false)
+    this.driver=new DriverView(this.car)
+    this.studio.fixedCamera=this.driver.camera
+    this.studio.onDial=this.turnDial
+    this.stage.classList.add('driving')
+    this.sync()
+  }
+  enterPit(){
+    if(this.pit)return
+    this.releaseAll()
+    this.view(false)
+    this.result=undefined
+    this.stage.classList.add('servicing')
+    void sound.radio()
+    this.practice.show(false)
+    this.studio.practice=false
+    this.pit=new Pit(this.studio,()=>this.leavePit(true),this.car.compound)
+    this.studio.changed=true
+  }
+  private leavePit(resume:boolean){
+    if(!this.pit)return
+    if(resume&&this.pit.service.phase==='done'){
+      this.car.fit(this.pit.service.compound)
+    }
+    this.pit.dispose()
+    this.pit=undefined
+    this.chassis.lift=0
+    this.stage.classList.remove('servicing')
+    this.state.grid()
+    this.practice.reset()
+    this.studio.practice=true
+    if(resume){this.view(false);this.studio.resize()}
+  }
+  private turnDial=(delta?:number)=>{
+    if(delta===undefined){this.dial=undefined;return}
+    const start=this.dial??this.state.steer
+    this.dial=Math.max(-1,Math.min(1,start+delta/lock))
+  }
+  view(wheel:boolean){
+    this.leaveSeat()
+    this.wheel=wheel
+    this.practice.show(!wheel)
+    this.dial=undefined
+    this.studio.onDial=wheel?this.turnDial:undefined
+    this.studio.testView(wheel)
+    this.refresh()
+    this.sync()
+  }
+  wing(){
+    this.state.straight=!this.state.straight
+    this.studio.setWing(this.state.straight?1:0)
+    this.sync()
+  }
+  private launch(){
+    if(this.lights){this.lights=undefined;this.sync();return}
+    this.releaseAll()
+    this.state.grid()
+    this.practice.reset()
+    this.result=undefined
+    this.lights=new StartLights(performance.now())
+    this.sync()
+    this.signal()
+  }
+  private signal(){
+    const lights=this.lights!
+    const prev=lights.count,count=lights.frame(performance.now())
+    if(prev===count)return
+    const tree=this.root.querySelector<HTMLElement>('.start-lights')!
+    tree.querySelectorAll('i').forEach((el,i)=>el.classList.toggle('lit',i<count))
+    tree.querySelector('small')!.textContent=count?t('熄灯后踩油门','Throttle on lights out'):t('起步！','GO!')
+    if(count)sound.click('switch')
+    else this.root.querySelector('.bench-note span')!.textContent=t('踩油门！','Throttle!')
+  }
+  private shift(step:number){
+    if(this.lights)return
+    if(this.state.shift(step)){sound.click('gear');this.sync()}
+  }
+  key(e:KeyboardEvent){
+    if(this.pit)return this.pit.key(e)
+    const code=e.code
+    const pedal=pedals[code]??(['Space','Enter'].includes(code)?(e.target as HTMLElement).dataset.hold:undefined)
+    if(!pedal&&!['KeyQ','KeyE','KeyX','KeyC','KeyR','KeyV','KeyP'].includes(code))return false
+    e.preventDefault()
+    if(e.repeat)return true
+    if(pedal)this.press(code,pedal)
+    else if(code==='KeyR')this.launch()
+    else if(code==='KeyV')this.seat()
+    else if(code==='KeyP')this.enterPit()
+    else if(code==='KeyX')this.wing()
+    else if(code==='KeyC')this.view(!this.wheel)
+    else this.shift(code==='KeyE'?1:-1)
+    return true
+  }
+  private heldInput(key:Input){
+    for(const input of this.held.values())if(input===key)return true
+    return this.pulses.has(key)
+  }
+  private press(id:string|number,input:Input){
+    if(input==='gas'&&this.lights){
+      this.result=this.lights.reaction(performance.now())
+      this.lights=undefined
+      if(this.result>=0)this.best=Math.min(this.best??Infinity,this.result)
+      this.sync()
+      if(this.result<0){sound.click('lock');return}
+    }
+    this.held.set(id,input)
+    // Preserve a short tap even if both events arrive between frames.
+    this.pulses.set(input,.13)
+    const opposite=({gas:'brake',brake:'gas',left:'right',right:'left'} as const)[input]
+    if(this.pulses.delete(opposite)&&!this.heldInput(opposite))
+      this.root.querySelector('[data-hold='+opposite+']')!.setAttribute('aria-pressed','false')
+    this.root.querySelector('[data-hold='+input+']')!.setAttribute('aria-pressed','true')
+    this.last=''
+  }
+  private release(id:string|number){
+    const input=this.held.get(id)
+    if(!input)return
+    this.held.delete(id)
+    if(!this.heldInput(input))this.root.querySelector('[data-hold='+input+']')!.setAttribute('aria-pressed','false')
+    this.last=''
+  }
+  releaseAll(){
+    this.pad.guard()
+    this.instruments.clear()
+    if(this.lights){this.lights=undefined;this.sync()}
+    this.dial=undefined
+    this.pulses.clear()
+    for(const id of this.held.keys())this.release(id)
+    this.root.querySelectorAll('[data-hold]').forEach(el=>el.setAttribute('aria-pressed','false'))
+    this.last=''
+  }
+  private sync(){
+    const b=this.state
+    const query=(s:string)=>this.root.querySelector<HTMLElement>(s)!
+    query('[data-rig=auto]').textContent=b.auto?t('自动','AUTO'):t('手动','MAN')
+    query('[data-rig=auto]').setAttribute('aria-pressed',String(b.auto))
+    query('[data-rig=wing]').setAttribute('aria-pressed',String(b.straight))
+    this.root.classList.toggle('starting',!!this.lights)
+    const action=query('[data-rig=launch]')
+    action.classList.toggle('early',this.result===-1)
+    action.querySelector('span')!.textContent=this.lights?t('取消','Cancel'):this.result===undefined?t('起步挑战','Launch'):
+      this.result<0?t('抢跑','Early'):this.result+' ms'
+    query('.bench-note span').textContent=this.lights?t('等五盏红灯全部熄灭','Wait until all five lights go out'):this.result!==undefined?
+      (this.result<0?t('抢跑了 · 点「抢跑」重试','False start · Tap Early to retry'):t('本次最佳 ','Best ')+this.best+t(' ms · 点成绩重试',' ms · Tap time to retry')):
+      this.wheel?
+      t('拖动方向盘转向 · 松手回正 · 模拟仪表','Drag the wheel to steer · Release to centre · Simulated dash'):
+      t('长按油门加速 · A / D 转向','Hold throttle · A / D to steer')
+    query('[data-rig=seat] span').textContent=this.driver?t('整车','Car'):t('驾驶','Driver')
+    query('[data-rig=seat]').setAttribute('aria-pressed',String(!!this.driver))
+    query('[data-rig=wheel] span').textContent=this.wheel?t('整车','Full car'):t('方向盘','Wheel')
+    this.last=''
+    this.update()
+    this.studio.changed=true
+  }
+  private update(){
+    const b=this.state,speed=Math.round(b.speed),rpm=Math.round(b.rpm)
+    const angle=Math.round(b.steer*lock*180/Math.PI)
+    if(this.angle!==angle){
+      this.angle=angle
+      this.root.querySelector('[data-angle]')!.textContent=(angle<0?'← ':angle>0?'→ ':'')+Math.abs(angle)+'°'
+    }
+    const {heave,pitch,roll}=this.chassis
+    const active=!this.pit&&!this.wheel&&!this.lights&&this.result===undefined&&this.chassis.moving
+    const course=this.practice.heading
+    const id=[speed,rpm,b.gear,course,Math.round(100*b.throttle),Math.round(100*b.brake),active?Math.round(10000*(pitch+roll+heave)):''].join('/')
+    if(this.last===id)return false
+    this.last=id
+    this.root.querySelector<HTMLOutputElement>('[data-heading]')!.hidden=this.wheel
+    this.root.querySelector('[data-heading]')!.textContent=t('航向 ','HDG ')+String(course).padStart(3,'0')+'°'
+    const readout=this.root.querySelector<HTMLElement>('[data-load]')!
+    readout.hidden=!active
+    this.root.querySelector<HTMLElement>('.bench-note span')!.hidden=active
+    if(active){
+      const values=[heave+pitch+roll,heave+pitch-roll,heave-pitch+roll,heave-pitch-roll]
+      const labels=t('左前 右前 左后 右后','FL FR RL RR').split(' ')
+      readout.textContent=t('模拟压缩 mm  ','Travel mm  ')+values.map((v,i)=>labels[i]+' '+Math.round(v*1000)).join('  ')
+    }
+    this.root.querySelector('[data-speed]')!.textContent=String(speed)
+    this.root.querySelector('[data-gear]')!.textContent=String(b.gear)
+    this.root.querySelector('[data-rpm]')!.textContent=String(rpm)
+    this.root.style.setProperty('--rev',String(rpm/limit))
+    this.root.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled=!!this.lights||b.gear===1||b.rates[b.gear-2]*b.speed>limit
+    this.root.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled=!!this.lights||b.gear===8
+    this.paint(speed,rpm)
+    return true
+  }
+  private gamepad(dt:number){
+    const pad=this.pad,connected=pad.connected
+    pad.poll(!!this.pit)
+    if(connected!==pad.connected)this.last=''
+    if(!pad.connected)return
+    if(!this.driver)pad.orbit(this.studio,dt,this.pit?.15:.035)
+    if(this.pit){this.pit.gamepad(pad);return}
+    if(pad.pressed(1)){this.enterPit();return}
+    if(pad.pressed(3))this.seat()
+    if(pad.pressed(0))this.wing()
+    if(pad.pressed(4))this.shift(-1)
+    if(pad.pressed(5))this.shift(1)
+    if(pad.pressed(9)){this.state.auto=!this.state.auto;this.sync()}
+    if(pad.pressed(2)){this.launch();pad.guard()}
+    if(this.lights&&pad.gas){
+      this.press('trigger','gas');this.release('trigger')
+      if(this.result===-1)pad.guard()
+    }
+  }
+  tick(dt:number){
+    this.gamepad(dt)
+    if(this.lights)this.signal()
+    const b=this.state,last=b.gear,prev=b.steer,speed=b.speed
+    const pedal=this.heldInput('gas')?1:Math.max(this.pad.gas,this.lights||this.pit?0:this.instruments.gas)
+    const stop=this.pit||this.heldInput('brake')?1:Math.max(this.pad.brake,this.instruments.brake)
+    const gas=!!pedal
+    b.dynamics.compound=this.car.compound??'soft'
+    b.step(dt,pedal,stop,this.pit?0:this.dial??b.assisted(+this.heldInput('right')- +this.heldInput('left')||this.pad.steer))
+    this.instruments.update(b,!this.pit&&!this.lights)
+    if(!this.pit)this.practice.step(b)
+    this.practice.show(!this.pit&&!this.wheel)
+    const settling=this.chassis.moving
+    this.chassis.step(dt,speed,b.speed,b.steer,b.straight,b.dynamics.ay)
+    const pitActive=this.pit&& !['ready','done'].includes(this.pit.service.phase)
+    if(this.pit&&pitActive)this.chassis.lift=this.pit.tick(dt,b.speed)
+    this.driver?.set(b.steer,dt,b.speed,b.dynamics.ax,b.dynamics.ay,b.dynamics.yaw)
+    if(this.clock>.035||last!==b.gear||!this.last)
+      sound.engine(gas||b.speed?b.rpm:0,b.throttle,last!==b.gear,!!this.driver,b.dynamics)
+    for(const [input,left] of this.pulses){
+      if(left>dt){this.pulses.set(input,left-dt);continue}
+      this.pulses.delete(input)
+      if(!this.heldInput(input)){
+        this.root.querySelector('[data-hold='+input+']')!.setAttribute('aria-pressed','false')
+        this.last=''
+      }
+    }
+    if(last!==b.gear)sound.click('gear')
+    if(prev!==b.steer)this.car.steer(b.steer)
+    if(!this.last||this.clock>.04){
+      const guide=this.root.querySelector<HTMLOutputElement>('.gamepad-guide')!
+      guide.hidden=!this.pad.connected||!!this.pit
+      if(!guide.hidden){
+        const text='RT '+Math.round(this.pad.gas*100)+'%  LT '+Math.round(this.pad.brake*100)+'%  ·  '+t('LB/RB 换挡　Y 视角　B 进站　A 直道','LB/RB Shift　Y View　B Pit　A Aero')
+        if(guide.value!==text)guide.value=text
+      }
+    }
+    this.clock+=dt
+    let dirty=false
+    if(this.clock>.04||last!==b.gear||!this.last){this.clock=0;dirty=this.update()}
+    return !!(dirty||pitActive||settling||this.chassis.moving||prev!==b.steer||speed||b.speed)
+  }
+  dispose(){
+    this.leavePit(false)
+    this.leaveSeat()
+    this.chassis.dispose()
+    this.practice.dispose()
+    this.studio.practice=false
+    sound.stopEngine()
+    this.studio.onDial=undefined
+    this.controller.abort()
+    this.root.remove()
+    document.getElementById('stage')!.classList.remove('testing')
+    if(this.screen){
+      this.screen.removeFromParent()
+      this.screen.material.map?.dispose()
+      this.screen.material.dispose()
+      this.screen.geometry.dispose()
+    }
+    this.car.roll(0);this.car.steer(0)
+    this.studio.setWing(this.oldWing,true)
+    if(this.wheel)this.studio.testView(false)
+    this.studio.resize()
+    this.studio.changed=true
+  }
+}

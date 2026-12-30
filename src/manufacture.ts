@@ -1,0 +1,218 @@
+import type {Part} from './car'
+import {heading,note,action,type Experiment,type LabShell} from './lab-view'
+import {t,toast} from './ui'
+import {AssemblyStage} from './assembly-stage'
+import {durations,smooth} from './fitting'
+import {sound} from './sound'
+
+const steps:[string,string,Part[],number[]][]=[
+ ['生存舱','Survival cell',['chassis'],[]],
+ ['储能系统','Energy store',['battery','electric'],[0]],
+ ['发动机','V6 engine',['v6'],[0]],
+ ['增压与传动','Turbo & drive',['turbo','gearbox','exhaust','rain-light'],[2]],
+ ['底板','Floor',['floor','boards'],[1,2]],
+ ['悬架与制动','Suspension',['front-suspension','rear-suspension','brakes'],[3]],
+ ['座舱防护','Cockpit',['cockpit','halo','cameras','mirrors'],[0]],
+ ['车身覆盖件','Bodywork',['engine-cover','sidepods'],[3,4,6]],
+ ['鼻锥与前翼','Nose & wing',['nose','front-wing','front-plates'],[5]],
+ ['尾翼组件','Rear wing',['rear-wing','rear-plates','ftm'],[3,7]],
+ ['四轮','Wheels',['front-wheels','rear-wheels'],[4,5]]
+]
+const group=(part:Part)=>steps.findIndex(step=>step[2].includes(part))
+const name=(i:number)=>t(steps[i][0],steps[i][1])
+export class Manufacture implements Experiment{
+  private order=[0]
+  private selected=1
+  private progress=0
+  private running=false
+  private auto=false
+  private entering=0
+  private stage:AssemblyStage
+  private installed=new Set<Part>()
+  private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  private follow=!this.reduced
+  private previousMove?:()=>void
+  private undo=false
+  private stepKey=''
+  private shotAge=0
+  private camera?:{from:LabShell['s']['desired'],to:LabShell['s']['desired']}
+  // Centre and elevate each shot around the work being done. Once the
+  // viewer orbits by hand they keep control until Follow is re-enabled.
+  private shot(){
+    const i=this.selected
+    const [x,y,z,yaw,elevation,zoom]=([
+      [0,.76,0,-.55,.42,.90],
+      [-.1,.64,0,-.38,.49,1.32],[.45,1.11,0,-.62,.34,1.32],
+      [1.18,.8,0,.67,.43,1.23],[0,.53,0,-.32,.18,.90],
+      [0,.67,0,-.39,.65,.95],[-.37,1.27,0,-.6,.39,1.12],
+      [.25,1.09,0,.46,.46,1.02],[-1.75,.62,0,-.78,.36,1.17],
+      [1.65,1.08,0,.76,.33,1.23],[0,.65,0,-.47,.52,.84]
+    ][i]??[0,.51,0,-.62,.23,1.02])
+    this.shotAge=0
+    this.camera={from:{...this.ui.s.desired},to:{x,y,z,yaw,elevation,zoom}}
+  }
+  constructor(private ui:LabShell,p:URLSearchParams){
+    for(const id of (p.get('built')??'').split('.')){
+      const i=+id
+      if(steps[i]&&this.ready(i)&&!this.order.includes(i))this.order.push(i)
+    }
+    this.selected=this.next()
+    this.stage=new AssemblyStage(ui.s)
+    this.previousMove=ui.s.onMove
+    ui.s.onMove=()=>{
+      this.previousMove?.()
+      if(!this.follow)return
+      this.follow=false;this.camera=undefined
+      ui.hud.querySelector('[data-act=follow]')?.setAttribute('aria-pressed','false')
+    }
+    ui.s.beforeRender=()=>this.pose()
+    this.reset()
+  }
+  settings(){return {built:this.order.join('.')}}
+  private ready(i:number){return steps[i][3].every(k=>this.order.includes(k))}
+  private next(){return steps.findIndex((_,i)=>!this.order.includes(i)&&this.ready(i))}
+  reset(){
+    const s=this.ui.s
+    s.setView('hero');Object.assign(s.desired,{y:.77,elevation:.41,zoom:.84})
+    if(this.follow||this.selected<0)this.shot()
+    if(this.camera){Object.assign(s.desired,this.camera.to);this.camera=undefined}
+    Object.assign(s.rig,s.desired)
+  }
+  private pose(){
+    this.stage.draw(this.installed,steps[this.selected]?.[2]??[],this.progress,smooth(this.entering))
+  }
+  select(part:Part){if(group(part)===this.selected)this.act('fit','')}
+  render(){
+    const {panel,deck,hud,s}=this.ui
+    const n=this.order.length,done=this.selected<0
+    this.installed=new Set(this.order.flatMap(i=>steps[i][2]))
+    this.stepKey=''
+    hud.innerHTML=`<div class="lab-stamp"><div class="lab-state">${s.car.team.car}　${n} / ${steps.length}</div><b>${done?t('装配完成','Car complete'):name(this.selected)}</b></div>
+    <div class="assembly-status"><small></small>
+      <div>${steps.map((_,i)=>`<i class="${this.order.includes(i)?'built':this.selected===i?'working':''}"></i>`).join('')}</div>
+    </div><div class="assembly-camera">${action('follow',t('跟随镜头','Follow'),'Focus',this.follow)}</div>`
+    const scroll=panel.scrollTop
+    panel.innerHTML=heading('06   /   ASSEMBLY',t('整车装配','Assembly'),t('从生存舱开始，自选可安装的组件。带锁的项目会提示前置步骤。','Start from the survival cell. Select any ready part or tap a lock for its requirements.'))+
+      `<div class="build-list">${steps.map((_,i)=>`<button data-act="select" data-value="${i}" aria-pressed="${i===this.selected}" ${this.order.includes(i)?'disabled':''}><span>${String(i+1).padStart(2,'0')}</span>${name(i)}<b>${this.order.includes(i)?'✓':this.ready(i)?'＋':t('待解锁','Locked')}</b></button>`).join('')}</div>`+
+      note('流程按模型分组设计，实际生产顺序与装配公差各队不同。','Assembly order follows model groups. Team procedures and tolerances vary.')
+    panel.scrollTop=scroll
+    deck.innerHTML=action('undo',t('撤回','Undo'),'RotateCcw')+action('reset',t('重置','Reset'))+
+      action('auto',done?t('重播','Replay'):this.auto&&this.running?t('暂停','Pause'):t('自动','Auto'))+
+      `<button data-act="fit" class="lab-primary">${done?t('查看整车','View car'):this.running?t('暂停','Pause'):this.progress?t('继续','Resume'):t('安装组件','Fit part')}</button>`
+    deck.querySelector<HTMLButtonElement>('[data-act=undo]')!.disabled=n===1
+    this.status()
+    s.changed=true
+  }
+  private status(){
+    const el=this.ui.hud.querySelector<HTMLElement>('.assembly-status')
+    if(!el)return
+    el.style.setProperty('--fit',String(this.progress))
+    const state=this.selected<0?t('装配完成','Complete'):this.undo?t('拆出','Removing'):
+      !this.running?(this.progress?t('已暂停','Paused'):t('待安装','Ready')):
+      this.progress<.48?t('移入','Approach'):this.progress<.68?t('对位','Align'):this.progress<.84?t('就位','Seat'):t('锁定','Lock')
+    if(state!==this.stepKey){this.stepKey=state;el.querySelector('small')!.textContent=state}
+  }
+  private begin(){
+    sound.start()
+    if(this.follow)this.shot()
+    this.running=true
+    if(!this.progress&&[2,4,6,7].includes(this.selected))sound.fitting('hoist',1.15)
+  }
+  act(id:string,value:string){
+    if(id==='follow'){
+      this.follow=!this.follow
+      if(this.follow)this.shot()
+      else this.camera=undefined
+      this.render();return
+    }
+    if(id==='fit'&&this.selected<0){this.ui.s.rotating=!this.ui.s.rotating;return}
+    this.ui.s.rotating=false
+    if(id==='select'){
+      const i=+value
+      if(!steps[i]||this.order.includes(i))return
+      if(!this.ready(i)){
+        toast(t('请先安装 ','Fit first · ')+steps[i][3].filter(k=>!this.order.includes(k)).map(name).join(' · '))
+        return
+      }
+      if(this.selected===i)return
+      this.selected=i
+    }
+    sound.stopFitting()
+    if(id==='auto'||id==='fit'){
+      if(this.undo&&id==='auto')this.undo=false
+      if(this.selected<0){this.order=[0];this.selected=1;this.entering=this.progress=0}
+      if(this.running&&(id==='fit'||this.auto)){
+        this.running=false
+      }else{
+        if(id==='auto')this.auto=true
+        this.begin()
+      }
+    }else{
+      this.running=this.auto=this.undo=false
+      this.progress=this.entering=0
+      if(id==='reset'){this.order=[0];this.selected=1}
+      if(id==='undo'&&this.order.length>1){
+        this.selected=this.order.pop()!
+        this.undo=true;this.progress=this.entering=1
+        this.begin()
+      }
+      if(this.follow)this.shot()
+    }
+    this.render()
+  }
+  key(e:KeyboardEvent){
+    if(e.code!=='Space'||(e.target as HTMLElement).matches('select,input,button'))return false
+    if(!e.repeat)this.act('fit','')
+    return true
+  }
+  tick(dt:number){
+    if(this.camera){
+      const {from,to}=this.camera
+      this.shotAge+=dt
+      const u=smooth(this.reduced?1:this.shotAge/.74)
+      for(const k of Object.keys(to) as (keyof typeof to)[])this.ui.s.desired[k]=from[k]+u*(to[k]-from[k])
+      if(u===1)this.camera=undefined
+    }
+    if(this.selected<0)return !!this.camera
+    if(this.entering<1){
+      this.entering=Math.min(1,this.entering+dt/(this.reduced?.08:.35))
+      return true
+    }
+    if(!this.running)return !!this.camera
+    const i=this.selected,prev=this.progress
+    const rate=this.reduced?1.32:1
+    this.progress=Math.max(0,Math.min(1,prev+dt*rate*(this.undo?-1.75:1)/durations[i]))
+    const passed=(at:number)=>prev<at&&this.progress>=at
+    const pan=[0,-.18,.1,.37,0,-.26,-.21,.18,-.48,.48,0][i]
+    if(passed(.20))sound.fitting(i%2?'clip':'rail',1+(i%4)*.065,pan)
+    if(passed(.63))sound.fitting([2,3,4,10].includes(i)?'engage':i===6?'latch':'pin',.9+(i%5)*.08,pan)
+    if(passed(.81)&&(i===5||i===10))sound.wrench()
+    if(this.undo&&prev>.94&&this.progress<=.94)sound.fitting('pin',.85)
+    this.status()
+    if(this.undo&&this.progress===0){
+      this.running=this.undo=false
+      this.render()
+    }else if(!this.undo&&this.progress===1){
+      this.order.push(this.selected)
+      this.selected=this.next()
+      this.progress=this.entering=0
+      this.running=this.auto&&this.selected>=0
+      if(this.selected<0){
+        this.auto=false
+        sound.fitting('engage',.79)
+        if(this.follow)this.shot()
+        else this.ui.s.desired.zoom=1
+      }else{
+        if(this.follow)this.shot()
+        if(this.running)this.begin()
+      }
+      this.render()
+    }
+    return true
+  }
+  dispose(){
+    sound.stopFitting()
+    this.ui.s.rotating=false;this.ui.s.onMove=this.previousMove
+    this.stage.dispose()
+  }
+}

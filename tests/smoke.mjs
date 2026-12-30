@@ -1,0 +1,136 @@
+// Exercise the same entry point as the visitor. No test-only globals.
+import {chromium,webkit,devices} from 'playwright-core'
+import {pathToFileURL} from 'node:url'
+import {resolve} from 'node:path'
+import assert from 'node:assert/strict'
+const [target='dist/index.html',channel='msedge']=process.argv.slice(2)
+const url=/^https?:/.test(target)?new URL(target):pathToFileURL(resolve(target))
+const mobile=channel==='webkit'
+const browser=mobile?await webkit.launch():await chromium.launch({channel})
+try{
+  const p=await browser.newPage(mobile?devices['iPhone 14 Pro']:{viewport:{width:1366,height:768}})
+  if(url.protocol==='file:')await p.route(/^https?:/,route=>route.abort())
+  p.setDefaultTimeout(30000)
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message.slice(0,240)))
+  p.on('console',m=>{if(m.type()==='error'&&/SHADER|WebGL|THREE/i.test(m.text()))errors.push(m.text().slice(0,240))})
+  const click=selector=>mobile?p.tap(selector):p.click(selector)
+  const mode=name=>click('nav [data-mode='+name+']')
+  const pressed=async(selector,on)=>{await p.waitForSelector(selector+'[aria-pressed='+on+']')}
+  const share=async()=>{
+    await click('[data-do=share]')
+    const u=new URL(await p.inputValue('#share-url'))
+    await click('[data-do=dismiss]')
+    return u.hash
+  }
+  const response=await p.goto(url.href,{timeout:60000})
+  if(response)assert.equal(response.status(),200)
+  await p.waitForSelector('#loading',{state:'detached'})
+  await p.waitForSelector('.pin')
+  if(!mobile){
+    const view=await p.locator('#viewer').boundingBox()
+    await p.mouse.move(view.x+view.width*.48,view.y+view.height*.49)
+    for(let tick=0;tick<4;tick++)await p.mouse.wheel(0,-110)
+    await p.waitForSelector('#overlay.closeup')
+    await click('[data-do=home]')
+    await p.waitForSelector('#overlay.closeup',{state:'detached'})
+    await p.waitForSelector('.pin:visible')
+  }
+  assert.equal(await p.locator('[data-car]').count(),11)
+  if(!await p.locator('[data-car=fer][aria-pressed=true]').count()){
+    await click('[data-car=fer]')
+    await pressed('[data-car=fer]',true)
+  }
+  await click('.pin[data-part=ftm]')
+  await click('[data-tail="1"]')
+  await pressed('[data-tail="1"]',true)
+  await click('[data-tail="2"]')
+  assert.match(await share(),/^#fer\/parts\/ftm\?.*date=2026-09-04/)
+  await click('.tail-link')
+  await click('[data-do=wing-slow]')
+  await p.waitForFunction(()=>document.querySelector('#wing-progress')?.valueAsNumber>20)
+  await mode('wind')
+  await pressed('[data-smoke="1"]',true)
+  await pressed('#fog-toggle',true)
+  await pressed('#fan-toggle',true)
+  const rpm=async()=>parseInt(await p.textContent('#wheel-speed'),10)
+  const full=await rpm()
+  assert.ok(full>1700&&full<1850)
+  const speed=kmh=>p.locator('#speed').evaluate((el,kmh)=>{
+    el.value=String(kmh)
+    el.dispatchEvent(new Event('input',{bubbles:true}))
+  },kmh)
+  await speed(120)
+  assert.ok(Math.abs(full-2*await rpm())<=1)
+  await speed(240)
+  assert.equal(await p.textContent('#pressure'),'2.72')
+  await click('#fan-toggle')
+  await pressed('#fan-toggle',false)
+  await pressed('#fog-toggle',true)
+  await p.waitForFunction(()=>{const q=Number(document.querySelector('#pressure')?.textContent);return q>0&&q<2.72})
+  await p.waitForFunction(()=>parseFloat(document.querySelector('#moving-air')?.textContent||'0')<165)
+  const residual=await rpm()
+  assert.ok(residual>0&&residual<full)
+  const energy=parseFloat(await p.textContent('#energy'))
+  assert.ok(energy>0&&energy<100)
+  await click('#pause-flow')
+  const speedAtPause=await p.textContent('#moving-air')
+  await p.waitForTimeout(250)
+  assert.equal(await p.textContent('#moving-air'),speedAtPause)
+  await click('#pause-flow')
+  await p.locator('#density').evaluate(el=>{
+    el.value='155'
+    el.dispatchEvent(new Event('input',{bubbles:true}))
+  })
+  const hash=await share()
+  assert.match(hash,/density=155&fan=0/)
+  await click('#fog-toggle')
+  await pressed('#fog-toggle',false)
+  await pressed('#fan-toggle',false)
+  await click('#fan-toggle')
+  await pressed('#fog-toggle',false)
+  await p.waitForFunction(()=>document.querySelector('#pressure')?.textContent==='2.72')
+  assert.equal(await p.textContent('#pressure'),'2.72')
+  await click('#fog-toggle')
+  await pressed('#fog-toggle',true)
+  await click('#pause-flow')
+  await pressed('#pause-flow',true)
+  await click('#pause-flow')
+  await pressed('#pause-flow',false)
+  await click('#wake-compare')
+  await pressed('#wake-compare',true)
+  assert.ok(await p.locator('#wake-key').isVisible())
+  assert.match(await share(),/wake=1/)
+  for(const wing of [1,0,1,0]){
+    const selector='[data-aero="'+wing+'"]'
+    await click(selector)
+    await pressed(selector,true)
+  }
+  await click('#wake-compare')
+  await pressed('#wake-compare',false)
+  assert.ok(!await p.locator('#wake-key').isVisible())
+  for(const mode of [2,0,1]){
+    const selector='[data-smoke="'+mode+'"]'
+    await click(selector)
+    await pressed(selector,true)
+  }
+  await mode('studio')
+  await p.goto(url.href+hash)
+  await pressed('#fan-toggle',false)
+  await pressed('#fog-toggle',true)
+  assert.equal(await p.inputValue('#density'),'155')
+  assert.equal(await p.textContent('#pressure'),'0.00')
+  assert.equal(await rpm(),0)
+  await mode('telemetry')
+  await click('[data-driver="16"]')
+  await pressed('[data-driver="16"]',true)
+  await click('#pair')
+  await click('[data-split="2"]')
+  assert.equal(await p.textContent('#delta'),'−0.007')
+  await click('[data-do=lang]')
+  assert.equal(await p.getAttribute('html','lang'),'en')
+  await mode('wind')
+  assert.equal(await p.textContent('#wind-status'),'Flow ready')
+  assert.deepEqual(errors,[])
+  console.log(channel,'passed · FTM / wing / wind / rpm / share / teammate / EN')
+}finally{await browser.close()}

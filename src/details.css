@@ -1,0 +1,20 @@
+.spec{margin-top:16px;border-top:1px solid var(--line);font-size:12px}
+.spec header{display:flex;align-items:center;justify-content:space-between;color:#d8dee7;padding:13px 0 10px;font-weight:600}
+.spec a{font:var(--mono);color:#b7ccdf}
+.spec a:hover{color:white}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#090c10;border:1px solid #ffffff12;border-radius:7px;padding:11px 0;text-align:center}
+.metrics div{display:grid;align-content:start;gap:5px;padding:0 5px}
+.metrics div+div{border-left:1px solid var(--line)}
+.metrics b{font:700 clamp(16px,1.42vw,22px)/1.1 Cond,Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.metrics small{font:11px/1.4 Barlow,"Microsoft YaHei UI",sans-serif}
+.description .spec p{font-size:12px;line-height:1.68;color:#aeb6c1;margin:9px 0 0}
+.spec-jump{display:flex;justify-content:space-between;width:100%;text-align:left;white-space:normal;margin-top:12px;border:1px solid #ffffff15;padding:11px 12px;border-radius:6px;background:#ffffff05}
+.spec-jump:hover{background:#ffffff0a;border-color:#ffffff30}
+.spec-jump span{display:grid;gap:5px}
+.spec-jump b{font:13px/1.6 Barlow,"Microsoft YaHei UI",sans-serif}
+.spec-jump svg{flex:none;color:#b5c0cd}
+.spec-filing{margin-top:14px;border-top:1px solid #ffffff17}
+.spec-filing .spec-jump{margin-top:0}
+.spec-filing b{font-size:12px;color:#d8dfe9}
+.spec-jump[data-sample] b{font-family:Barlow,"Microsoft YaHei UI",sans-serif;font-size:14px}
+.spec-jump[data-sample] svg{color:#e4f5ff}

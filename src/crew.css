@@ -1,0 +1,122 @@
+.crew-code{display:grid;justify-items:center;gap:8px}
+.crew-code canvas{display:block;width:100%!important;height:auto!important;image-rendering:pixelated}
+[data-mode=lab] #panel .crew-code button[data-act=enlarge]{padding:0;height:auto;width:min(100%,204px);border:none;cursor:zoom-in;background:#fff;overflow:hidden}
+[data-mode=lab] #panel .crew-code.expanded button[data-act=enlarge]{width:100%;cursor:zoom-out}
+.crew-number,#room-code{font:600 21px Mono,monospace;letter-spacing:.08em;text-transform:uppercase;user-select:text}
+.pair-request{background:#15262b;border:1px solid #41777b;border-radius:10px;padding:15px;margin-bottom:16px}
+.pair-request b{font:600 20px Mono,sans-serif;color:#9af0da}
+.pair-request p{font-size:13px;color:#b9d1d9;margin:10px 0}
+.join-page,.manual-entry{display:block;margin:14px 0 0;text-decoration:underline;text-underline-offset:4px;color:#94d8ff}
+#room-code{padding:15px 6px;background:#ffffff0c;color:white;width:100%;text-align:center;border:1px solid #ffffff50;border-radius:8px;margin:20px auto 12px}
+#remote form .remote-row button{flex:1}
+#remote #pair-state{font-variant-numeric:tabular-nums}
+#remote .manual-entry{font-size:14px}
+.crew-code a{font-size:13px}
+.crew-code small{color:var(--accent)}
+.drivepads,.crew-actions{display:flex;gap:6px;flex:1;min-width:0;flex-wrap:nowrap}
+button[data-pad]{flex:1;min-width:0;height:46px;background:#21262e;border-radius:7px;font-weight:700;touch-action:none;user-select:none;-webkit-touch-callout:none;transition:none}
+button[data-pad=brake]{background:#422229;color:#ff99a3}
+button[data-pad=gas]{background:#114038;color:#91efd2}
+button[data-pad][aria-pressed=true]{background:white;color:#121419}
+button[data-pad=gas][aria-pressed=true]{background:#55ebbf}
+button[data-pad=brake][aria-pressed=true]{background:#ff606b}
+@media(max-width:1000px){
+ #stage:is([data-experiment=phone],[data-experiment=engineer]) #lab-deck{display:grid;grid-template-columns:1fr;grid-template-rows:1fr 1fr;gap:5px;padding-block:4px}
+ #stage #lab-deck .crew-actions button,#stage #lab-deck .drivepads button{height:100%;min-height:0;min-width:0;padding:0 3px;font-size:12px}
+ .drivepads,.crew-actions{height:100%}
+}
+body.remote{background:radial-gradient(ellipse at top,#19232e,transparent 66%),#070a0e;height:100dvh;overflow:auto;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#remote{width:min(740px,100%);margin:auto;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));font-size:14px}
+#remote header,#signal,#trace>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#remote header{padding-bottom:14px;border-bottom:1px solid #ffffff22}
+#remote .brand{margin-right:auto}
+#remote small{letter-spacing:.08em;font-size:11px}
+#remote button{border-radius:9px;min-height:50px;background:#ffffff0e;border:1px solid #ffffff24;font-weight:600}
+#remote button:active,#remote button[aria-pressed=true]{background:white;color:#10151d}
+#remote #disconnect{font-size:12px;min-height:32px;padding:0 10px}
+#remote button:disabled{opacity:.42;cursor:default}
+#remote p{font-size:13px;color:#b4bfcc;line-height:1.65;margin:14px 0 0}
+#invite{max-width:400px;margin:clamp(30px,14vh,160px) auto}
+#invite h1{font-size:32px;margin:8px 0}
+#invite #join{background:#f33848;color:white;width:100%;margin:30px 0 0;font-size:16px}
+#controls{margin:18px auto 0}
+.dash{display:grid;grid-template-columns:1.5fr .8fr 1fr;gap:10px;align-items:center;font:var(--mono)}
+.dash small,.dash b{display:block}
+.dash strong{font:700 clamp(54px,10vh,92px)/1 Cond,sans-serif}
+.dash b{font-size:23px;margin:5px 0}
+#gear{color:#acf9de}
+.rev{overflow:hidden;background:#ffffff14;height:7px;border-radius:3px;margin:12px 0 4px}
+.rev i{display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,#77f1d0 60%,#f4d570 83%,#ff4141);transition:transform .062s linear}
+#signal{min-height:44px;font:600 14px Mono,sans-serif}
+.remote-row,.remote-drive{display:flex;align-items:stretch;gap:8px;margin-top:10px}
+.remote-row button{flex:1;font-size:13px}
+.remote-drive{margin-bottom:16px}
+#remote .remote-drive button[data-pad]{height:auto;flex:1;min-width:0;padding:0;font-size:15px}
+#remote .remote-drive button[data-pad=brake]{background:#52202c;color:#ff9ea5}
+#remote .remote-drive button[data-pad=gas]{background:#134034;color:#9ef5dc}
+#remote .remote-drive button[data-pad=brake][aria-pressed=true]{background:#fc5964;color:#140608}
+#remote .remote-drive button[data-pad=gas][aria-pressed=true]{background:#59ecc2;color:#092018}
+.steering{width:49%;display:flex;flex-direction:column;align-items:center}
+.steering .remote-row{width:100%;margin:0}
+#remote .steering button{min-height:42px;font-size:12px}
+#steering{width:92%;height:46px;cursor:ew-resize;touch-action:none;accent-color:#f7fafb}
+#wheel{position:relative;width:clamp(76px,17vh,154px);aspect-ratio:1;border:8px solid #637180;border-radius:50%;display:grid;place-items:center;margin:8px}
+#wheel:before{content:"";position:absolute;top:-9px;width:7%;height:11px;background:#ff3543}
+#wheel:after{content:"";width:29%;height:29%;background:#202934;border:3px solid #8b9dac;border-radius:100%}
+#wheel i{position:absolute;z-index:-1;inset:44% 0;background:#637180}
+#trace{margin:10px 0 20px;padding:12px;background:#ffffff04;border:1px solid var(--line);border-radius:10px}
+#trace svg{width:100%;height:clamp(80px,17vh,175px);background:repeating-linear-gradient(0deg,#ffffff0b 0 1px,transparent 1px 25%);margin-bottom:10px}
+#trace polyline{fill:none;stroke:#90efd3;stroke-width:1.5;vector-effect:non-scaling-stroke}
+#trace #steer-line{stroke:#f9ca71}
+#trace small:first-child,#trace .lit{color:#90efd3}
+#trace small span{color:#f9ca71}
+#trace #braking.lit{color:#ff7079}
+#remote [data-compound]:before{content:"";width:11px;height:11px;border-radius:100%;border:3px solid #aaaeb4;background:#101116}
+#remote [data-compound=soft]:before{border-color:#ff4559}
+#remote [data-compound=medium]:before{border-color:#edc64e}
+#remote .calls{display:grid;grid-template-columns:1fr 1fr}
+#remote [data-call=box]{background:#dc243c;color:white}
+#remote [data-call=box][aria-pressed=true]{box-shadow:0 0 0 2px white inset}
+@media(orientation:landscape) and (max-height:540px){
+ #remote header{padding-bottom:5px}
+ #remote #controls{margin-top:4px;display:grid;grid-template-columns:32% 1fr;gap:5px 18px}
+ .dash,.rev,#signal{grid-column:1}
+ .dash strong{font-size:38px}
+ .dash b{font-size:17px}
+ #signal{flex-wrap:wrap;gap:4px;font-size:11px}
+ .remote-drive,#trace{grid-column:2;grid-row:1/4;margin:0}
+ .remote-drive+.remote-row,#compounds{grid-column:2;grid-row:4;margin:0}
+ #controls p,#controls>small{grid-column:1;grid-row:4;margin:0;font-size:11px}
+ #controls .calls{grid-column:1/3;display:flex}
+ #wheel{width:66px}
+ #remote button{min-height:36px}
+ #remote .steering button{min-height:33px}
+ #steering{height:34px}
+ #controls #strategy{display:none}
+}
+#stage:is([data-experiment=phone],[data-experiment=engineer]) #overlay{background:linear-gradient(#03080fd9,transparent 33%);text-shadow:0 1px 4px #000b}
+#stage:is([data-experiment=phone],[data-experiment=engineer]) .lab-stamp{max-width:59%}
+@media(max-width:450px){
+ #stage:is([data-experiment=phone],[data-experiment=engineer]) #overlay{background:linear-gradient(#060a10ea,transparent 84px)}
+ #stage #crew-radio{font-size:clamp(13px,4.1vw,18px)}
+ #stage #crew-rpm{font-size:9px}
+}
+@media(max-width:350px){#stage #crew-rpm{display:block}}
+
+.stations:not(:empty){display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
+.stations strong{grid-column:1/-1;font:600 14px monospace;padding:8px 0}
+.stations button{border:1px solid #353941;background:#1c2026;color:#fafbfc;border-radius:6px;min-height:48px;position:relative}
+.stations button:after{content:'';position:absolute;bottom:0;left:0;width:var(--pct,0%);height:3px;background:#40c89a}
+.stations button:disabled{color:#929aa6}
+.stations button[data-value=release]:enabled{background:#bc2335}
+#pit-plan label{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px}
+#pit-plan #manual{width:20px;height:20px;accent-color:#eb3446}
+#pit-plan[hidden]{display:none}
+
+#remote [data-pad],#trace #throttle,#trace #braking{position:relative;--pedal:#62f3bf}
+#remote [data-pad=brake],#trace #braking{--pedal:#ff5367}
+#remote [data-pad][data-level]::after,#trace [data-level]::after{content:'';position:absolute;bottom:6px;left:7%;width:86%;height:4px;background:var(--pedal);transform:scaleX(var(--input,0));transform-origin:left}
+#remote [data-pad][aria-pressed=true]::after{background:#111824}
+#trace [data-level]::after{left:0;width:100%;bottom:-4px;height:2px}
+#remote [data-level]::before{content:attr(data-level);display:block;text-align:center;font:600 11px Mono,monospace;margin:0 0 3px;font-variant-numeric:tabular-nums}
+#remote [data-pad][data-level]{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PitLens · F1 赛车技术实验室</title>
+<meta name="theme-color" content="#090a0c">
+<meta name="description" content="拆解 2026 赛季的 11 支车队赛车，观察主动尾翼和白烟风洞，对比 20 站排位赛的遥测与分段成绩。">
+<meta property="og:title" content="PitLens · F1 赛车技术实验室">
+<meta property="og:description" content="观察 3D 赛车、主动尾翼和白烟气流，追踪 FIA 公开申报，对比两位队友的排位赛快圈。">
+<meta property="og:type" content="website">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23ff303e' d='M13 10H52C68 10 60 42 43 42H27L33 30H44C49 30 51 22 46 22H7ZM13 29H27L14 55H0Z'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header id="bar"></header>
+<main>
+<section id="stage">
+  <div id="horizon"></div>
+  <canvas id="viewer" aria-label="3D"></canvas>
+  <div id="overlay"></div>
+  <aside id="panel"></aside>
+</section>
+<footer id="dock"></footer>
+</main>
+<dialog id="dialog"></dialog>
+<div id="on-air" role="status" hidden></div>
+<div id="toast" role="status" hidden></div>
+<div id="loading" role="status" aria-live="polite">
+  <div class="intro">
+    <div class="brand" id="load-brand"></div>
+    <div class="load-car" aria-hidden="true">
+      <svg id="load-model" viewBox="0 0 560 136" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.75">
+        <defs>
+          <g id="hub"><circle r="33"/><circle r="23"/><circle r="20" stroke-opacity=".46"/><circle r="5"/>
+            <path stroke-width="1" stroke-opacity=".66" d="M0-20V-5M0 5V20M-20 0H-5M5 0H20M-14-14L-4-4M4 4L14 14M14-14L4-4M-4 4L-14 14"/>
+          </g>
+        </defs>
+        <g stroke-opacity=".18" stroke-width="1">
+          <path d="M4 120H556M4 87H556" stroke-dasharray="5 6"/>
+          <path d="M122 8V130M445 8V130M18 115V125M542 115V125"/>
+        </g>
+        <path d="M14 112V98Q25 93 49 91L78 88L83 109ZM26 95C47 78 75 69 91 66M83 100L88 99M153 66Q253 47 281 47L295 28L296 21L309 21L333 30L400 48L409 60L421 64M482 86H491L499 67L518 61L541 34H489L493 62L469 67M483 94L488 98H479M411 103L392 108H169L164 99L160 93"/>
+        <path d="M201 55L213 35Q218 31 250 32L275 47M208 52L217 38H251M297 21L296 15H308V21M276 46L308 45Q367 51 405 70M155 76L217 67L231 97L352 99L399 90M225 69Q236 56 280 56C352 56 349 80 405 84M167 105L180 83L207 81V105ZM501 41L538 40M505 49H528" stroke-opacity=".72"/>
+        <use href="#hub" x="122" y="87"/><use href="#hub" x="445" y="87"/>
+      </svg>
+    </div>
+    <progress value="1" max="4" aria-label="装配进度"></progress>
+    <div class="load-caption"><b id="load-name">2026 / F1</b><span id="load-step">正在准备展厅</span><small id="load-count">01 / 04</small></div>
+  </div>
+</div>
+<script>/*APP*/</script>
+</body></html>
