@@ -1,3 +1,4 @@
+import {pins,surfacePoint} from './anchors'
 import {currentRoute,selectRoute} from './route-menu'
 import {Opening} from './opening'
 import {remote} from './remote'
@@ -44,15 +45,15 @@ const mark=(button:HTMLElement,state:boolean)=>button.setAttribute('aria-pressed
 
 function audioButton(){
   const on=sound.enabled&&!sound.waiting
-  return keyButton('sound',on?t('关闭音效','Mute audio'):t('开启音效','Enable audio'),on?'Volume2':'VolumeX',on)
+  return keyButton('sound',on?t('关闭音效','Mute audio'):t('开启音效','Enable audio'),on?'AudioOn':'AudioOff',on)
 }
 function navigation(){
   const short=en()?['Cars','Parts','Flow','Updates','Compare','Laps','Lab']:['展厅','拆解','风洞','升级','对比','遥测','工坊']
   const list=Object.entries(modes).map(([mode,names],i)=>`<button data-mode="${mode}" aria-label="${t(...names)}" aria-current="${mode===s.view?'page':'false'}"><span>${t(...names)}</span><span>${short[i]}</span></button>`)
   $('#bar').innerHTML=`${brand()}<nav aria-label="${t('实验室','Lab')}">${list.join('')}</nav><div class="utility">
-    <button data-do="lang" class="lang" aria-label="${t('Switch to English','切换中文')}">${icon('Globe',17)} ${t('EN','中文')}</button>
+    <button data-do="lang" class="lang" aria-label="${t('Switch to English','切换中文')}">${t('EN','中文')}</button>
     ${audioButton()}
-    ${keyButton('share',t('分享当前视图','Share view'),'Share2')}
+    ${keyButton('share',t('分享当前视图','Share view'),'ShareView')}
     ${keyButton('info',t('关于和资料来源','About & sources'),'Info')}</div>`
   $('nav [aria-current="page"]').scrollIntoView({block:'nearest',inline:'nearest'})
 }
@@ -78,8 +79,8 @@ function tools(){
   const full=document.fullscreenElement
   const options=Object.entries(views).map(([key,names])=>`<button data-view="${key}" aria-pressed="${!freeView&&!tunnel?.wake&&s.currentPose===key}">${t(...names)}</button>`)
   overlay.insertAdjacentHTML('beforeend',`<div class="tools">
-    ${s.view==='studio'?keyButton('markers',t('部件标记','Part markers'),markers?'Scan':'EyeOff',markers):''}
-    ${keyButton('rotate',t('自动旋转','Auto orbit'),s.rotating?'Pause':'Rotate3D',s.rotating)}
+    ${s.view==='studio'?keyButton('markers',t('部件标记','Part markers'),markers?'Markers':'EyeOff',markers):''}
+    ${keyButton('rotate',t('自动旋转','Auto orbit'),s.rotating?'Pause':'Turntable',s.rotating)}
     <hr>${keyButton('in',t('放大','Zoom in'),'Plus')}${keyButton('out',t('缩小','Zoom out'),'Minus')}
     ${keyButton('home',t('重置视角','Reset view'),'RotateCcw')}
     ${document.fullscreenEnabled?keyButton('full',full?t('退出全屏','Exit fullscreen'):t('全屏','Fullscreen'),full?'Minimize':'Maximize'):''}
@@ -90,41 +91,44 @@ function updateTools(){
   overlay.querySelector('.tools')?.remove();overlay.querySelector('.views')?.remove()
   tools();s.changed=true
 }
-const pins:[Part,number,number,number,string][]=[
-  ['front-wing',-2.62,.343,-.675,'lead'],
-  ['halo',-.54,.972,.17,'middle'],
-  ['rear-wing',2.24,.995,.34,'tail'],
-  ['sidepods',.41,.389,.684,'low'],
-  ['ftm',2.21,.548,.045,'tail-fin']
-]
+const anchors=new WeakMap<HTMLElement,Vector3>()
 const visiblePins=(team:Team)=>team.id==='fer'?pins:pins.slice(0,-1)
 function markersPosition(){
-  if(s.view!=='studio')return
+  if(s.view!=='studio'||opening)return
   const visible=!stand&&markers&&!s.rotating&&!freeView&&['side','hero'].includes(s.currentPose)&&s.rig.zoom<1.25&&!s.moving
   const container=$('#pins')
   if(!container)return
   container.hidden=!visible
   if(!visible)return
-  visiblePins(car()).forEach(([,x,y,z],i)=>{
-    const p=s.project(new Vector3(x,y,z))
+  visiblePins(car()).forEach(([key,x,y,z],i)=>{
     const el=container.children[i] as HTMLElement
+    // A new overlay is created on team or part changes. Only fit each
+    // anchor once, after the car has returned to its assembled pose.
+    let point=anchors.get(el)
+    if(!point){
+      const piece=s.car.specimen(key)
+      point=piece&&surfacePoint(piece,x,y,z)
+      if(!point){el.hidden=true;return}
+      anchors.set(el,point)
+    }
+    const p=s.project(point)
     el.style.left=p.x+'px';el.style.top=p.y+'px'
     el.hidden=!p.visible
   })
 }
 function hero(team:Team){
-  const lap=sampleLap(team)
+  const lap=sampleLap(team),other=teammate(team)
   const info=visiblePins(team).map(([key,,,,cls])=>`<button data-part="${key}" class="pin ${cls}" aria-label="${nameOf(key)}"><i></i><span>${key==='rear-wing'&&wing(team.id)?(team.id==='fer'?'Macarena':t('中央抬升','Central lift'))+' · ':''}${nameOf(key)}</span></button>`)
   overlay.innerHTML=`<div class="heading hero">${label(team)}
     <h1 class="${team.car.length>6?'wide':''}">${team.car}</h1>
     <div class="facts"><span>${t('2026 赛季','Season 2026')}</span><i></i>${team.pu} &nbsp;V6 &nbsp;HYBRID</div><button class="reel" data-do="opening">${icon('Play',13)} ${t('重播发车','Play intro')}</button></div>
     <div class="driver"><strong>${lap.number}</strong><div>${lap.driver.split(' ')[0]}<b>${lap.driver.split(' ').slice(1).join(' ')}</b></div>
-    <button class="driver-swap" data-switch="${team.id}" aria-label="${t('切换队友','Switch teammate')}" title="${t('切换车手与车号','Switch driver and race number.')}">${icon('ArrowLeftRight',14)}${teammate(team).abbr}</button></div>
+    <button class="driver-swap" data-switch="${team.id}" aria-label="${t('切换队友','Switch teammate')} ${other.driver} ${other.number}" title="${other.driver} · ${other.number}">${icon('ArrowLeftRight',14)}${other.abbr} <span>${other.number}</span></button></div>
     <div id="pins" hidden>${info.join('')}</div>
     <div class="hero-action"><button class="primary" data-mode="parts">${t('开始拆解','Explore parts')} ${icon('ArrowUpRight',17)}</button>
-      <button class="secondary" data-do="test">${icon('Gauge',19)} ${t('试车台','Test rig')}</button>
-      <button class="secondary" data-do="pit">${icon('Disc3',17)} ${t('进站换胎','Pit stop')}</button>
-      <button class="secondary" data-mode="wind">${icon('Wind',19)} ${t('进入风洞','Wind tunnel')}</button></div>
+      <button class="secondary" data-do="test">${icon('Wheel',20)} ${t('试车台','Test rig')}</button>
+      <button class="secondary" data-do="pit">${icon('PitTyre',20)} ${t('进站换胎','Pit stop')}</button>
+      <button class="secondary" data-mode="wind">${icon('Airflow',20)} ${t('进入风洞','Wind tunnel')}</button></div>
     <div class="hint">${icon('Mouse',16)}${t('左键旋转 · 右键平移 · 滚轮指向缩放','Drag to orbit · Right-drag to pan · Zoom at cursor')}</div>`
 }
 function heading(team:Team){

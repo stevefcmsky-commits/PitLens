@@ -145,3 +145,9 @@ node tests/course.mjs dist/index.html webkit cache/road/webkit
 驾驶声音检查只从页面内录制 Web Audio 混音，不读取麦克风或系统声音。输出 `drive.wav` 及加速、急刹画面。缺少 Web Audio 的测试浏览器只验证控件和降级行为。胎印检查在练习场直道测试前轮抱死、后轮滚动、松刹恢复和静止。其他车辆和小屏端请结合截图回看。
 
 按 `CREDITS.md` 中的 Freesound 编号将来源文件解码为 24 kHz 单声道 16 位 PCM，命名为 `400130.wav`、`755999.wav`、`481668.wav`。用安装了 NumPy 和 SciPy 的 Python 运行 `python tools/drive-samples.py <录音目录>` 可重新生成五段循环素材。常规构建直接使用已处理的 `assets/drive.wav`。
+
+### 发车与展厅
+
+`src/launch-run.ts` 用试车台的车辆模型计算速度和挡位。长按时使用直道动力图，松开后自动完成剩余行程。为了在短片内展示升挡和制动，模拟时间有压缩。车轮和灯带使用画面时间积分的表速。相机由 `src/flyby.ts` 插值，末段的构图与展厅相机对齐。
+
+`pnpm test` 覆盖不同刷新率、松手滑行和横竖屏相机交接。构建后用 `node tests/cinematic.mjs` 检查发车、重播和跳过，用 `node tests/showroom.mjs` 逐队检查部件标记及拆解入口。两个脚本都支持在文件名后指定 `dist/index.html webkit` 测试手机布局。标记根据当前零件包围盒查找最近的表面顶点，背向镜头的结构仍可能被其他零件遮挡。

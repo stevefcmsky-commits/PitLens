@@ -13,33 +13,6 @@
 @import './lab.css';
 @import './crew.css';
 @import './fonts.css';
+@import './opening.css';
 
-/* Showroom typography and controls */
-body:not(.launching) #bar,#dock{background:#050608}
-#bar nav button{font-weight:500;letter-spacing:.055em}
-#bar nav button[aria-current=page]::after{height:2px;background:var(--team)}
-#bar nav [data-mode=lab]::before{display:none}
-#bar .brand b,#opening .brand b{font-family:Barlow,sans-serif;font-weight:900;letter-spacing:.025em}
-.tools,.views{background:none;border:0;backdrop-filter:none}
-.tools button,.views button{border-radius:50px;background:transparent;color:#b3b6be}
-.tools button:is(:hover,[aria-pressed=true]),.views button:is(:hover,[aria-pressed=true]){color:#101114;background:#fafafa}
-.garage button:not(:last-child):before{display:none}
-.garage button[aria-pressed=true]{background:none;color:white}
-.garage button[aria-pressed=true]:after{height:2px;left:19%;right:19%}
-.garage button span{font-weight:500;letter-spacing:.06em}
-.hero h1,.small-head h2,.driver strong{font-family:Cond,sans-serif;transform:none;font-weight:700;letter-spacing:-.025em;color:#f7f7f5;background:none;-webkit-text-stroke:0}
-.hero .reel{background:none;color:#c4c6ca;border:none;padding-left:0}
-.hero .reel svg{color:var(--team)}
-.hero-action button{font-weight:500;border-radius:3px}
-.hero-action .primary{background:#f5f6f6;color:#101112}
-.hero-action .primary:hover{background:var(--team);color:white}
-.hero-action .secondary{background:transparent;border-color:transparent;color:#dddfe3;backdrop-filter:none}
-.hero-action .secondary:hover{background:#ffffff16;color:white}
-body[data-mode=studio] #horizon{background:radial-gradient(ellipse 62% 35% at 49% 52%,#26282d,#101216 55%,#050608 95%)}
-@media(min-width:1000px) and (min-height:650px){
- .hero h1{font-size:clamp(72px,min(7.3vw,11vh),130px);line-height:.96}
- .driver strong{font-size:clamp(44px,4vw,84px)}
- .hero-action{gap:6px}
- .hero-action .secondary{padding:0 13px}
- .garage button img{width:81%}
-}
+@import './showroom.css';

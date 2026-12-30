@@ -1,74 +1,87 @@
-import * as T from 'three'
+import {MathUtils} from 'three'
 import type {Studio} from './studio'
 import {t,icon,logo} from './ui'
 import {sampleLap} from './telemetry'
 import {sound} from './sound'
-import {Bench} from './bench'
+import {LaunchRun} from './launch-run'
 import {LaunchLights} from './launch-lights'
-import {duration,Flyby} from './flyby'
+import {Flyby} from './flyby'
+
+const {smootherstep}=MathUtils
 
 export class Opening {
   private root=document.createElement('section')
   private wall=document.createElement('div')
   private events=new AbortController()
   private motion=new Flyby()
-  private finalAim=new T.Vector3()
   private lights:LaunchLights
-  private bench:Bench
+  private run:LaunchRun
   private readout:HTMLElement
   private gear:HTMLElement
-  private age=0
   private running=false
-  private holding=false
-  private pace=1
+  private keyboard=false
+  private pointer=false
   private late=0
   private controls=document.querySelectorAll<HTMLElement>('#bar,#dock,#overlay')
   constructor(private s:Studio,private end:()=>void){
     const team=s.car.team,lap=sampleLap(team)
-    this.bench=new Bench(team.id)
+    this.run=new LaunchRun(team.id)
     this.lights=new LaunchLights(s.scene,team.accent)
     this.wall.className='team-wall'
     this.wall.textContent=team.name.toUpperCase()
-    this.wall.style.setProperty('--size',Math.min(23,156/team.name.length)+'vw')
+    this.wall.style.setProperty('--size',Math.min(29,185/team.name.length)+'vw')
     document.querySelector('#horizon')!.append(this.wall)
     this.root.id='opening'
     this.root.dataset.state='waiting'
     this.root.innerHTML=`<div class="brand">${logo}</div>
-      <button type="button" data-skip>${t('直接进入展厅','Skip to showroom')} ${icon('ChevronRight',16)}</button>
-      <div class="launch-title"><small>${team.car}　/　${lap.number}</small><strong>${lap.driver}</strong></div>
-      <div class="launch-meter"><b>000</b><span>KM/H<em>N</em></span></div>
-      <button type="button" data-launch><span>${icon('ChevronRight',17)}${icon('ChevronRight',17)}</span>
-        ${t('长按加速','Hold to launch')} <kbd>${t('空格','SPACE')}</kbd></button>
-      <div class="launch-line" aria-hidden="true"><i></i></div>`
+      <div class="launch-top">
+        <button type="button" data-audio aria-label="${t('声音','Audio')}"><i></i><i></i><i></i><i></i><i></i></button>
+        <button type="button" data-skip>${t('进入展厅','Showroom')} ${icon('ArrowUpRight',16)}</button>
+      </div>
+      <div class="launch-title"><b>${lap.number}</b><div><small>${team.car}</small>
+        <strong>${lap.driver}</strong></div></div>
+      <div class="launch-meter"><b>000</b><span><em>N</em>KM/H</span><i></i></div>
+      <button type="button" data-launch aria-keyshortcuts="Space">
+        <span class="pedal"><svg viewBox="0 0 40 32" aria-hidden="true"><path fill="currentColor" d="M2 3h10l9 13-9 13H2l9-13zm15 0h10l9 13-9 13H17l9-13z"/></svg></span>
+        <span>${t('长按加速','Hold to accelerate')} <kbd>${t('空格','SPACE')}</kbd></span></button>`
     this.readout=this.root.querySelector('.launch-meter b')!
     this.gear=this.root.querySelector('em')!
     document.body.classList.add('launching')
     document.querySelector('#stage')!.append(this.root)
     this.controls.forEach(el=>el.inert=true)
     const {signal}=this.events
-    window.addEventListener('keydown',e=>{
-      if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
-      if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();this.stop()}
-      else if(e.code==='Space'||e.key===' '||e.key==='Enter'&&e.target!==skip){
-        e.preventDefault();e.stopImmediatePropagation()
-        if(!e.repeat){this.holding=e.key!=='Enter';this.launch()}
-      }
-    },{capture:true,signal})
-    window.addEventListener('keyup',e=>{if(e.code==='Space'||e.key===' ')this.holding=false},{signal})
-    window.addEventListener('blur',()=>this.holding=false,{signal})
-    window.addEventListener('hashchange',this.stop,{signal})
     const skip=this.root.querySelector<HTMLButtonElement>('[data-skip]')!
-    skip.onclick=this.stop
+    const audio=this.root.querySelector<HTMLButtonElement>('[data-audio]')!
     const button=this.root.querySelector<HTMLButtonElement>('[data-launch]')!
+    const syncAudio=()=>audio.setAttribute('aria-pressed',String(sound.enabled))
+    syncAudio()
+    audio.onclick=()=>{sound.toggle(false);syncAudio();sound.onState?.()}
+    skip.onclick=this.stop
     button.onclick=this.launch
     button.oncontextmenu=e=>e.preventDefault()
     button.onpointerdown=e=>{
       if(!e.isPrimary||e.button!==0)return
       button.setPointerCapture(e.pointerId)
-      this.holding=true
+      this.pointer=true
       this.launch()
     }
-    button.onlostpointercapture=()=>this.holding=false
+    button.onpointerup=button.onpointercancel=button.onlostpointercapture=()=>{this.pointer=false}
+    this.root.addEventListener('click',e=>e.stopPropagation(),{signal})
+    audio.onpointerdown=e=>e.stopPropagation()
+    window.addEventListener('keydown',e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+      if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();this.stop();return}
+      if(e.target===skip||e.target===audio)return
+      if(e.code==='Space'||e.key===' '||e.key==='Enter'){
+        e.preventDefault();e.stopImmediatePropagation()
+        if(!e.repeat){this.keyboard=e.key!=='Enter';this.launch()}
+      }
+    },{capture:true,signal})
+    window.addEventListener('keyup',e=>{if(e.code==='Space'||e.key===' ')this.keyboard=false},{signal})
+    const release=()=>{this.keyboard=this.pointer=false}
+    window.addEventListener('blur',release,{signal})
+    document.addEventListener('visibilitychange',release,{signal})
+    window.addEventListener('hashchange',this.stop,{signal})
     s.rotating=false
     s.beforeRender=this.draw
     s.changed=true
@@ -82,25 +95,24 @@ export class Opening {
   }
   tick(dt:number){
     if(!this.running||document.hidden)return false
-    // Reduce the drawing buffer once on slower devices, leaving the static
-    // car, instruments and subsequent showroom at full resolution.
-    if(this.age<2.3&&dt>.032&&++this.late===8){
+    // Lower the moving image resolution once on slower devices. The UI,
+    // stationary car and subsequent showroom stay at full resolution.
+    if(this.run.progress<.31&&dt>.032&&++this.late===8){
       const {canvas}=this.s
       this.s.openingPixelLimit=Math.max(410000,canvas.width*canvas.height*.55)
       this.s.resize()
     }
-    this.pace+=((1.18+(this.holding?.48:0)*(1-T.MathUtils.smoothstep(this.age/duration,.46,.8)))-this.pace)*(1-Math.exp(-dt*7))
-    const step=dt*this.pace
-    this.age+=step*(1-.31*T.MathUtils.smoothstep(this.age/duration,.51,.87))
-    if(this.age>=duration){this.stop();return true}
-    const t=this.age/duration,b=this.bench
-    // Use the driving model for speed, gear changes, wheel rotation and
-    // lamp travel. A short brake phase brings the car onto the display floor.
-    b.step(step*2.04,1-T.MathUtils.smoothstep(t,.46,.53),.52*T.MathUtils.smoothstep(t,.53,.62),0)
-    this.root.classList.toggle('pressed',this.holding)
-    this.s.car.roll(b.travel)
-    this.lights.update(b.travel*1.43,b.speed*1.43,1-T.MathUtils.smootherstep(t,.67,.92))
-    if(t<.65||b.speed>2)sound.engine(b.rpm,b.throttle,b.gear,false,b.dynamics)
+    const holding=this.pointer||this.keyboard
+    this.run.tick(dt,holding)
+    if(this.run.done){this.stop();return true}
+    const {progress:t,car:b,pedal,travel}=this.run
+    this.root.classList.toggle('pressed',holding)
+    this.root.classList.toggle('coasting',t>.535)
+    this.root.style.setProperty('--boost',String(pedal))
+    this.root.style.setProperty('--rpm',String(Math.max(0,(b.rpm-3500)/8500)))
+    this.s.car.roll(travel)
+    this.lights.update(travel,b.speed,1-smootherstep(t,.68,.92),dt)
+    if(t<.65||b.speed>1)sound.engine(b.rpm,b.throttle,b.gear,false,b.dynamics)
     else sound.stopEngine()
     const speed=String(Math.round(b.speed)).padStart(3,'0'),gear=b.speed<1?'N':String(b.gear)
     if(speed!==this.readout.textContent)this.readout.textContent=speed
@@ -111,7 +123,7 @@ export class Opening {
     if(this.events.signal.aborted)return
     this.events.abort()
     this.lights.dispose()
-    if(this.age<duration)this.s.car.roll(0)
+    if(!this.run.done)this.s.car.roll(0)
     if(this.running)sound.stopEngine()
     this.wall.remove()
     this.root.remove()
@@ -127,32 +139,11 @@ export class Opening {
     this.end()
   }
   private draw=()=>{
-    const cam=this.s.camera,t=this.age/duration
-    const {eye,target,fov,bank,blend}=this.motion.sample(t,cam.aspect)
+    const t=this.run.progress
     this.root.style.setProperty('--progress',String(t))
-    this.root.style.setProperty('--cut',String(1-T.MathUtils.smoothstep(t,.69,.79)))
-    this.wall.style.opacity=String(1-T.MathUtils.smootherstep(t,0,.22))
-    if(t>.79)document.body.style.setProperty('--return',String(T.MathUtils.smootherstep(t,.79,1)))
-    // Studio has already framed its final shot. Interpolate into that actual
-    // projection so a resize or a different aspect ratio never causes a cut.
-    // Interpolate direction and radius separately. A straight camera chord
-    // would dive into the body when turning around the rear axle.
-    const radius=eye.distanceTo(target)
-    cam.getWorldDirection(this.finalAim)
-    const finalRadius=-this.finalAim.dot(cam.position)
-    this.finalAim.multiplyScalar(finalRadius).add(cam.position)
-    eye.sub(target).normalize()
-    cam.position.sub(this.finalAim).normalize().lerp(eye,1-blend).normalize()
-    target.lerp(this.finalAim,blend)
-    cam.position.multiplyScalar(T.MathUtils.lerp(radius,finalRadius,blend)).add(target)
-    cam.lookAt(target)
-    cam.rotateZ(bank)
-    const offset=cam.projectionMatrix.elements[9]
-    cam.near=.018
-    cam.fov=fov+(cam.fov-fov)*blend
-    cam.updateProjectionMatrix()
-    cam.projectionMatrix.elements[9]=offset*blend
-    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
-    cam.updateMatrixWorld()
+    this.root.style.setProperty('--cut',String(1-smootherstep(t,.758,.858)))
+    this.wall.style.opacity=String(1-smootherstep(t,.015,.218))
+    if(t>.835)document.body.style.setProperty('--return',String(smootherstep(t,.835,1)))
+    this.motion.apply(this.s.camera,t)
   }
 }

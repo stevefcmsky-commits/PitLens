@@ -1,0 +1,101 @@
+/* Shared shell. Team colour is reserved for the current selection. */
+body:not(.launching) #bar,#dock{background:#050608}
+#bar{border-color:#ffffff0e}
+#bar .brand b,#opening .brand b,#load-brand b{font-family:Barlow,sans-serif;font-weight:900;letter-spacing:.025em}
+#bar nav button{font-weight:500;letter-spacing:.055em;transition:color .2s}
+#bar nav button:after{content:"";height:2px;background:var(--team);position:absolute;left:0;bottom:0;right:0;transform:scaleX(0);transition:transform .3s cubic-bezier(.16,1,.3,1)}
+#bar nav button[aria-current=page]:after{transform:scaleX(1)}
+#bar nav button:not([aria-current=page]):hover:after{transform:scaleX(.34)}
+#bar nav [data-mode=lab]:before{display:none}
+#bar .utility button{background:none;color:#c7cace}
+#bar .utility button:hover{color:white}
+#bar .utility button svg{width:18px;height:18px}
+#bar .utility [data-do=sound].on{color:white}
+#bar .utility .lang{letter-spacing:.05em}
+#bar .utility .lang:after{margin-left:8px}
+#bar button:focus-visible,.tools button:focus-visible,.garage button:focus-visible{outline-color:white;outline-offset:-3px}
+
+.tools,.views{background:none;border:0;backdrop-filter:none}
+.tools button,.views button{border-radius:50px;background:transparent;color:#aeb2ba}
+.tools button:is(:hover,.on),.views button:is(:hover,[aria-pressed=true]){color:white;background:#ffffff12}
+.tools button:active,.views button:active{background:#ffffff23}
+.tools button{position:relative}
+.tools button:is(.on):after{content:"";position:absolute;right:0;top:4px;width:5px;height:5px;background:var(--team);border-radius:50%}
+.views button[aria-pressed=true]{background:#f6f6f4;color:#08090a}
+@media(hover:hover) and (min-width:1000px){
+  .tools button:before{content:attr(aria-label);position:absolute;right:calc(100% + 10px);padding:7px 11px;font:500 12px Barlow,sans-serif;line-height:1.3;color:white;background:#111318eb;border-radius:3px;opacity:0;transform:translateX(5px);transition:opacity .15s,transform .2s;pointer-events:none}
+  .tools button:is(:hover,:focus-visible):before{opacity:1;transform:none}
+}
+
+#dock{border-color:#ffffff14}
+.garage button{gap:clamp(6px,.94vh,13px);isolation:isolate;color:#a3a6ac}
+.garage button:not(:last-child):before{display:none}
+.garage button[aria-pressed=true]{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 8%,transparent),transparent 80%);color:#fff}
+.garage button[aria-pressed=true]:after{height:2px;left:14%;right:14%;box-shadow:0 2px 20px color-mix(in srgb,var(--accent) 55%,transparent)}
+.garage button span{font-weight:500;letter-spacing:.045em}
+.garage button img{opacity:.8;transition:transform .4s cubic-bezier(.2,1,.32,1),opacity .25s}
+.garage button[aria-pressed=true] img,.garage button:hover img{transform:translateY(-3px) scale(1.09)}
+.garage button:hover{background-color:#ffffff03}
+
+.hero h1,.small-head h2,.driver strong{font-family:Cond,sans-serif;transform:none;font-weight:700;letter-spacing:-.025em;color:#f7f7f5;background:none;-webkit-text-stroke:0}
+.hero .reel{background:none;color:#b4bac4;border:none;padding-left:0;gap:7px}
+.hero .reel:hover{background:none;color:#fff}
+.hero .reel svg{color:var(--team);transition:transform .24s}
+.hero .reel:hover svg{transform:scale(1.22)}
+.hero-action button{font-weight:500;border-radius:30px}
+.hero-action .primary{background:#f5f6f6;color:#101112}
+.hero-action .primary svg{transition:transform .26s}
+.hero-action .primary:hover svg{transform:translate(2px,-2px)}
+.hero-action .primary:hover{background:white;color:black}
+.hero-action .secondary{background:transparent;border-color:transparent;color:#e0e2e6;backdrop-filter:none}
+.hero-action .secondary:hover{background:#ffffff12;color:white}
+.driver-swap{border-color:#ffffff20;gap:8px;border-radius:30px;background:transparent}
+.driver-swap span{color:#aeb4be}
+.driver-swap:hover span{color:white}
+
+body[data-mode=studio] #horizon{background:radial-gradient(ellipse 57% 33% at 49% 48%,#2b2d31 0%,#101215 59%,#050608 98%)}
+body[data-mode=studio] #horizon:before{background:linear-gradient(168deg,transparent 39%,#d0e2ff05 49%,transparent 54%),radial-gradient(ellipse 51% 9% at 47% 54%,color-mix(in srgb,var(--team) 7%,transparent),transparent)}
+#stage:not(.testing) .driver strong{font-style:normal;letter-spacing:-.04em}
+@media(min-width:1000px) and (min-height:650px){
+  .hero h1{font-size:clamp(72px,min(7.7vw,11.6vh),132px);line-height:.9}
+  .hero .team-line{font-size:clamp(15px,1.21vw,22px)}
+  .hero .facts{color:#b6b9c1;letter-spacing:.08em}
+  .hero .reel{margin-top:4px}
+  .driver strong{font-size:clamp(52px,4.6vw,92px)}
+  .driver div{padding-left:0;border:none}
+  .driver-swap{padding:4px 13px;min-height:36px}
+  .hero-action{gap:5px}
+  .hero-action .primary{margin-right:7px;padding:0 clamp(20px,1.7vw,32px)}
+  .hero-action .secondary{padding:0 14px;gap:8px}
+  .garage button img{width:84%}
+  .garage button span{font-size:clamp(12px,.94vw,16px)}
+  body[data-mode=studio] #stage:not(.testing) .views{padding:0;right:var(--edge);bottom:calc(var(--pad) + 4px)}
+  body[data-mode=studio] .tools{right:calc(var(--edge) - 5px);gap:6px}
+}
+@media(min-width:1000px) and (max-width:1220px){
+  .hero-action .secondary{padding:0 9px}
+  .hero-action .secondary svg{width:17px}
+}
+@media(max-width:760px){
+  .driver-swap{gap:5px;padding-inline:9px}
+  .driver strong{font-size:30px}
+  .hero-action button{border-radius:24px}
+  .hero-action .secondary{padding-inline:10px}
+  .hero-action{gap:3px}
+}
+@media(max-height:510px){.driver-swap span{display:none}}
+
+/* Keep the bodywork unobstructed. The leader opens on hover or focus. */
+#pins .pin i{width:16px;height:16px;background:#070a0d75;box-shadow:0 0 0 4px #ffffff12;outline:1px solid #ffffffaf}
+#pins .pin i:after{width:4px;height:4px}
+#pins .pin:is(:hover,:focus-visible){z-index:2}
+#pins .pin:is(:hover,:focus-visible) i{background:#fff;transform:scale(1.16)}
+#pins .pin:is(:hover,:focus-visible) i:after{background:#101114}
+@media(hover:hover){
+  #pins .pin span,#pins .pin:before{opacity:0;transition:opacity .21s;pointer-events:none}
+  #pins .pin:is(:hover,:focus-visible) span,#pins .pin:is(:hover,:focus-visible):before{opacity:1}
+  #pins .pin span{padding:6px 9px;background:#08090ce6;font-weight:600;border-color:#ffffff8f}
+}
+@media(prefers-reduced-motion:reduce){
+  #bar nav button:after,#pins .pin span,#pins .pin:before,.garage button img,.hero .reel svg,.tools button:before{transition:none}
+}

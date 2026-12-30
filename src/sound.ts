@@ -53,8 +53,8 @@ class Sound {
     this.greeted=true
     if(this.enabled&&!this.ctx)this.start()
   }
-  toggle(){
-    if(this.waiting){this.start();return}
+  toggle(resumePending=true){
+    if(resumePending&&this.waiting){this.start();return}
     this.enabled=!this.enabled
     if(!this.enabled)this.stopRadio()
     this.start()
