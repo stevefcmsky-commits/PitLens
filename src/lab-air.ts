@@ -110,12 +110,17 @@ export class Tracers{
 }
 
 export class MovingGround{
+  private markers={value:new T.Vector4()}
+  lane(station:number,surface:number,toZone:number,margin:number){
+    this.markers.value.set(station,surface,toZone,margin)
+  }
   private travel={value:0}
   private surface=new T.Mesh(new T.PlaneGeometry(90,22),new T.ShaderMaterial({
-    uniforms:{travel:this.travel},transparent:true,depthWrite:false,
+    uniforms:{travel:this.travel,markers:this.markers},transparent:true,depthWrite:false,
     vertexShader:`varying vec2 uvRoad;void main(){uvRoad=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec2 uvRoad;
     uniform float travel;
+    uniform vec4 markers;
     float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.00583))));}
     void main(){
       float x=uvRoad.x-travel,z=abs(uvRoad.y);
@@ -129,6 +134,14 @@ export class MovingGround{
       road+=vec3(.031,.047,.062)*exp(-pow(abs(z-.86)*5.,2.))*(.35+.15*cos(2.*x));
       if(z>2.23&&z<2.29)road=vec3(.38,.42,.5);
       if(z>2.37&&z<2.85)road=(r<1.?vec3(.55,.035,.042):vec3(.22,.28,.33))*(.48+.11*grain);
+      float at=markers.x-uvRoad.x;
+      float water=markers.y>1.5?smoothstep(46.,52.,at)*(1.-smoothstep(89.,96.,at))*smoothstep(-.12,.30,uvRoad.y):markers.y;
+      road+=water*vec3(.04,.092,.134)*(.45+.22*grain+.43*light+.18*sin(x*5.));
+      if(markers.w>0.&&z<2.15){
+        float edge=abs(markers.z+uvRoad.x)-markers.w;
+        if(edge<0.)road+=vec3(.003,.09,.054);
+        if(abs(edge)<.13||(edge<0.&&z>2.))road=vec3(.17,.89,.57);
+      }
       if(z>3.15)road*=.35;
       gl_FragColor=vec4(road,f*(1.-smoothstep(5.,14.,abs(uvRoad.x))));
       #include <tonemapping_fragment>

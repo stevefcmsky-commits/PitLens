@@ -187,7 +187,7 @@ export class IncidentEffects{
     this.initial=atTime(frames,faultTime)
     this.hub=s.car.pieces.find(p=>p.key==='front-wheels'&&p.side<0)!.center
     if(fault==='wing')this.tip=new WingTip(s)
-    else this.restore=flex(s.car,fault==='tyre',this.value)
+    else if(fault!=='brake')this.restore=flex(s.car,fault==='tyre',this.value)
     this.mark=skid(s.car,fault)
     s.scene.add(this.mark.mark)
     const sparks=fault==='floor'
@@ -208,7 +208,7 @@ export class IncidentEffects{
     this.value.value=f.loss*(sparks?1+.24*Math.sin(f.a*61)*Math.min(1,f.v/20):1)
     this.tip?.update(f,this.initial,ms>faultTime)
     let count=0
-    if(f.a>0){
+    if(f.a>0&&fault!=='brake'){
       const life=sparks?.29:.56,interval=sparks?.003:flat?.022:.006
       const end=Math.floor(Math.min(f.a,sparks?6:flat?.85:.21)/interval)
       const start=Math.max(0,Math.ceil((f.a-life)/interval))

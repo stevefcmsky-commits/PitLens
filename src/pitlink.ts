@@ -66,7 +66,7 @@ export class PhoneLink {
       this.errors=0
       if(r.ack&&this.actions[0]?.n<=r.ack)this.actions.shift()
       this.receive(r)
-      if(!this.closed)this.timer=window.setTimeout(()=>this.loop(),Math.max(12,(r.status==='online'?100:320)-(performance.now()-start)))
+      if(!this.closed)this.timer=window.setTimeout(()=>this.loop(),Math.max(12,(r.status==='online'?(isLAN()?33:100):(isLAN()?100:320))-(performance.now()-start)))
     }catch(error){
       if(this.closed)return
       const status=error instanceof Error?error.message:'unavailable'
@@ -138,25 +138,33 @@ export class HostLink {
     }
   }
   private async loop(open=false){
-    let delay=1200,reopen=false
+    let delay=isLAN()?300:1200,reopen=false
     const start=performance.now()
     try{
       const direct=Number(this.host.direct('driver'))+2*Number(this.host.direct('engineer'))
       const r=await post(open?{...this.credentials,op:'open',...this.keys}:
         {...this.credentials,op:'sync',direct,replies:this.replies,state:this.seats.size||this.replies.length?this.state:undefined})
       if(this.closed)return
-      if(r.status!=='ok')throw Error('unavailable')
+      if(r.status!=='ok'){
+        // A sleeping host can outlive the relay TTL. Reopen its own room
+        // with the same credentials so the QR on screen remains usable.
+        if(r.status==='offline')reopen=true
+        throw Error('unavailable')
+      }
       this.ready=true;this.failed=false;this.errors=0
       this.update(r.seats??[])
-      if(r.seats?.length)delay=this.seats.size?100:220
+      if(r.seats?.length)delay=this.seats.size?(isLAN()?33:100):(isLAN()?80:220)
     }catch{
       if(this.closed)return
-      if(++this.errors<3){delay=500*this.errors;reopen=open}
-      else{this.ready=false;this.failed=true;this.update([])}
+      if(++this.errors<3){delay=500*this.errors;reopen=reopen||open}
+      else{
+        this.ready=false;this.failed=true;this.update([])
+        reopen=true;delay=Math.min(30000,2500*2**Math.min(this.errors-3,4))
+      }
     }
     const signature=[this.ready,this.failed,this.host.pending?.client,...this.seats.keys()].join('/')
     if(signature!==this.signature){this.signature=signature;this.changed()}
-    if(!this.closed&&!this.failed)this.timer=window.setTimeout(()=>this.loop(reopen),Math.max(12,delay-(performance.now()-start)))
+    if(!this.closed)this.timer=window.setTimeout(()=>this.loop(reopen),Math.max(12,delay-(performance.now()-start)))
   }
   dispose(){
     if(this.closed)return

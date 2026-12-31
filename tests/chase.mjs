@@ -16,6 +16,17 @@ try{
  await p.waitForSelector('body:not(.busy) #chase-map i')
  await shot('wide')
  assert.match(await share(),/lead=wil/)
+ for(const [mission,length] of [['duel',1200],['defend',950],['braking',900]]){
+   await act('mission',mission)
+   await act('challenge')
+   assert.equal(+await p.textContent('[data-stat=remaining]'),length)
+   await p.keyboard.down('w')
+   await p.waitForFunction(()=>+document.querySelector('[data-stat=time]').textContent>.25)
+   await p.keyboard.up('w')
+   await shot(mission)
+   await p.keyboard.press('Escape')
+   await p.waitForSelector('#chase-map i')
+ }
  await click('nav [data-mode=studio]')
  await p.waitForSelector('.hero')
  await shot('exit')

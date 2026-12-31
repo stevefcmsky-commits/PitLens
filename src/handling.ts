@@ -4,7 +4,10 @@ import {clamp} from './contact.ts'
 
 export type Setup={front:number,wing:number,ride:number,stiff:number}
 export const neutral:Setup={front:0,wing:0,ride:0,stiff:100}
-export type Fault='wing'|'tyre'|'floor'
+export const faults=['wing','tyre','floor','brake'] as const
+export type Fault=typeof faults[number]
+export const environments=['dry','wet','patch','gust'] as const
+export type Environment=typeof environments[number]
 // Illustrative coefficient-area curves, independent of the wind tunnel bake.
 // All dimensions in SI except ride (mm) and speed (km/h).
 export function load(speed:number,c:Setup,loss=0,fault?:Fault){
@@ -35,7 +38,7 @@ export {mass}
 const dt=sampleMs/1000
 const ramp=(n:number)=>{n=clamp(n);return n*n*(3-2*n)}
 export type PathSample=ReturnType<typeof load>&{
-  v:number,x:number,z:number,yaw:number,loss:number,a:number,braking:number,
+  rearPressure:number,crosswind:number,v:number,x:number,z:number,yaw:number,loss:number,a:number,braking:number,
   decel:number,slip:number,steer:number,travel:number,flatTravel:number,vertical:number,
   fl:number,rl:number,rr:number,side:number,rate:number,lock:number,temp:number,markFL:number,markRL:number,markRR:number
 }
@@ -46,20 +49,21 @@ export class Recovery {
   readonly frames:PathSample[]=[]
   readonly car:Dynamics
   readonly fault:Fault
+  readonly environment:Environment
   private bounce=0
   private vertical=0
   private steer=0
   private pedal=0
   private travel=0
   private speed:number
-  constructor(speed:number,fault:Fault,base=3.4,track=1.55,rearTrack=track,rearX=base*.5){
-    this.fault=fault
+  constructor(speed:number,fault:Fault,base=3.4,track=1.55,rearTrack=track,rearX=base*.5,environment:Environment='dry'){
+    this.fault=fault;this.environment=environment
     this.car=new Dynamics(new DrivePath(base,rearX,track,rearTrack))
     this.speed=speed/3.6
     const p=load(speed,neutral)
     for(let i=0;i<=faultTime/sampleMs;i++){
       const x=this.travel=i*dt*this.speed
-      this.frames.push({...p,v:this.speed,x,z:0,yaw:0,loss:0,a:0,braking:0,decel:0,slip:0,steer:0,
+      this.frames.push({...p,rearPressure:1,crosswind:0,v:this.speed,x,z:0,yaw:0,loss:0,a:0,braking:0,decel:0,slip:0,steer:0,
         travel:x,flatTravel:x,vertical:0,fl:x,rl:x,rr:x,side:0,rate:0,lock:0,temp:75,markFL:0,markRL:0,markRR:0})
     }
     this.car.path.x=-this.travel
@@ -72,12 +76,20 @@ export class Recovery {
     const a=(this.frames.length*sampleMs-faultTime)/1000
     const loss=ramp(a/(fault==='tyre'?.215:fault==='wing'?.065:.14))
     const flat=fault==='tyre'?loss:0
-    const p=load(this.speed*3.6,neutral,loss,fault)
+    // A sideways slide no longer produces the full straight-line aero load.
+    const longitudinal=d.ready?Math.max(0,d.longitudinal):this.speed
+    const p=load(longitudinal*3.6,neutral,loss,fault)
     // Added drag at the damaged side is already in p.drag. Only its moment
     // about the CG is added separately. Right-front drag turns the nose right.
-    const offsetDrag=flat?flat*1600*clamp(this.speed/8):
+    const offsetDrag=fault==='brake'?0:flat?flat*1600*clamp(this.speed/8):
       .6*this.speed**2*loss*(fault==='wing'?.08:.055)
-    d.testRig={...p,flat,offsetDrag}
+    // Hydraulic bleed-down, a wind gust with a rise and a decay, and the
+    // off-centre aero load from losing one wing tip. SI units throughout.
+    const rearPressure=fault==='brake'?.12+.88*Math.exp(-a/.21):1
+    const crosswind=this.environment==='gust'?16*ramp((a-.2)/.35)*ramp((1.85-a)/.94):0
+    const rollMoment=fault==='wing'?-.6*longitudinal**2*1.21*.34*loss*.64:0
+    d.testRig={...p,flat,offsetDrag,rearPressure,crosswind,rollMoment,
+      wet:this.environment==='wet',patch:this.environment==='patch'}
     this.steer+=clamp(rack-this.steer,-2.2*dt,2.2*dt)
     this.pedal+=clamp(brake-this.pedal,-dt*10,dt*6)
     const v=d.step(dt,this.speed,this.steer,0,0,this.pedal,false)
@@ -88,7 +100,7 @@ export class Recovery {
     this.bounce+=dt*(3100*(bump-this.vertical)-41*this.bounce)
     this.vertical+=dt*this.bounce
     const [fl,fr,rl,rr]=d.tyres
-    const frame={...p,v,x:-d.path.x,z:d.path.z,yaw:d.path.heading,loss,a,braking:this.pedal,
+    const frame={...p,rearPressure,crosswind,v,x:-d.path.x,z:d.path.z,yaw:d.path.heading,loss,a,braking:this.pedal,
       decel,slip:-fr.slip,steer:-this.steer*.30,travel:this.travel,flatTravel:fr.travel,
       fl:fl.travel,rl:rl.travel,rr:rr.travel,vertical:this.vertical,side:d.sideSpeed,rate:d.yaw,
       lock:Math.max(d.frontLock,d.rearLock),temp:fr.temperature,
@@ -97,13 +109,13 @@ export class Recovery {
     return frame
   }
 }
-export function incident(speed:number,fault:Fault,delay=.52,base=3.4,track=1.55,rearTrack=track,rearX=base*.5){
-  const run=new Recovery(speed,fault,base,track,rearTrack,rearX)
-  while(run.last.v&&run.frames.length<4000){
+export function incident(speed:number,fault:Fault,delay=.52,base=3.4,track=1.55,rearTrack=track,rearX=base*.5,environment:Environment='dry'){
+  const run=new Recovery(speed,fault,base,track,rearTrack,rearX,environment)
+  while(run.last.v&&run.frames.length<5500){
     const f=run.last,a=(run.frames.length*sampleMs-faultTime)/1000
     const react=ramp((a-delay)/.215)
     const correction=1.26*f.yaw+.52*f.rate+.62*f.side/Math.max(6,f.v)+.026*f.z
-    run.step(react*(.66+.21*clamp(f.v/86)),react*clamp(correction,-.34,.34)*ramp(f.v/7))
+    run.step(react*(.66+.21*clamp(f.v/86))*(environment==='wet'?.73:1),react*clamp(correction,-.34,.34)*ramp(f.v/7))
   }
   return run.frames
 }

@@ -51,7 +51,7 @@ export class Contact {
     this.lateral=this.vibration=0
     if(fresh){this.temperature=this.core=75;this.wear=this.flatSpot=this.phase=this.scar=0}
   }
-  step(h:number,speed:number,sideways:number,normal:number,offset:number,drive:number,brake:number,compound:Compound,flat=0){
+  step(h:number,speed:number,sideways:number,normal:number,offset:number,drive:number,brake:number,compound:Compound,flat=0,surfaceGrip=1){
     this.load=normal
     this.runoff=clamp((offset-5.65)/.65)
     this.kerb=clamp((.4-Math.abs(offset-5.17))/.12)
@@ -62,7 +62,7 @@ export class Contact {
     const condition=1-.09*this.wear-.20*clamp((this.wear-.7)/.3)**2
     // Vertical load sensitivity and a lower sliding coefficient beyond peak.
     const grip=this.grip=normal*(this.front?1.78:2.14)*Math.pow(Math.max(450,normal)/2000,-.115)*
-      road*rubberType.mu*window*condition*(1-.24*this.sliding)*(1-.76*flat)
+      road*surfaceGrip*rubberType.mu*window*condition*(1-.24*this.sliding)*(1-.76*flat)
     const denom=Math.max(3,Math.abs(speed))
     this.angle=Math.atan2(sideways,denom)
     // Relax lateral deformation over a travelled length, with a finite

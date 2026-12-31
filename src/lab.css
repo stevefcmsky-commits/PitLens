@@ -274,3 +274,10 @@ body[data-mode=lab] #stage[data-experiment=photo] #horizon{background:#040508}
 #stage #lab-deck [data-act=burst][aria-pressed=true]{color:#081c23;background:#a7eee4}
 @media(min-width:841px) and (min-height:551px){#lab-deck [data-act=burst]{display:none}}
 @media(max-width:440px){#stage[data-experiment=chase] .trial-pad button{padding:0 4px;font-size:12px}}
+
+#panel .lab-options:has([data-act="fault"]),#panel .lab-options:has([data-act="mission"]){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
+}
+#panel .lab-options:has([data-act="weather"]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#panel .lab-options button:is([data-act=weather],[data-act=task]){padding-inline:2px;min-width:0}
+@media(min-width:761px) and (max-width:1100px){#panel .lab-options:has([data-act="weather"]){grid-template-columns:repeat(2,minmax(0,1fr))}}

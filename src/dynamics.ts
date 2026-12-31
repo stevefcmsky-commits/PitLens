@@ -21,7 +21,8 @@ export class Dynamics {
   kerb=0
   wing=0
   // Optional straight-line test rig. Loads and resistance are in N.
-  testRig?:{down:number,balance:number,drag:number,flat:number,offsetDrag:number}
+  testRig?:{down:number,balance:number,drag:number,flat:number,offsetDrag:number,
+    wet?:boolean,patch?:boolean,crosswind?:number,rearPressure?:number,rollMoment?:number}
   driveForce=0
   rearBrake=0
   compound:Compound='soft'
@@ -57,10 +58,10 @@ export class Dynamics {
     const total=weight+down
     const normalF=clamp(weight*frontShare+down*(rig?rig.balance*.01:.425-.025*this.wing)-transfer,.13*total,.87*total)
     const normalR=total-normalF
-    const roll=mass*this.ay*cgHeight
+    const roll=mass*this.ay*cgHeight+(rig?.rollMoment??0)
     const brakeDemand=brake*(15900+.73*down+46*speed)
     const bias=clamp(this.brakeBias,.52,.65)-.05*clamp(u/85)
-    const requestF=brakeDemand*bias,requestR=brakeDemand*(1-bias)+(u>0?overrun:0)*(1-.72*brake)
+    const requestF=brakeDemand*bias,requestR=brakeDemand*(1-bias)*(rig?.rearPressure??1)+(u>0?overrun:0)*(1-.72*brake)
     const [fl,fr,rl,rr]=this.tyres
     if(!this.ready){
       for(const tyre of this.tyres)tyre.rim=u
@@ -84,8 +85,14 @@ export class Dynamics {
       const angle=front?roadAngle(rack,side,base,2*half):0
       const sa=Math.sin(angle),ca=Math.cos(angle)
       const localX=u-w*y,localY=v+w*x
+      // Short standing-water patch, only on the right of the test lane.
+      // Evaluate each contact in world coordinates, including the axle delay.
+      const station=-path.x+fromOrigin*cos-y*sin
+      const wet=rig?.wet?1:rig?.patch?
+        clamp((station-46)/6)*clamp((96-station)/7)*clamp((.12-path.z-fromOrigin*sin-y*cos)/.42):0
+      const surfaceGrip=1-wet*(.25+.27*clamp(Math.abs(localX)/88))
       tyre.step(h,localX*ca+localY*sa,localY*ca-localX*sa,load,surface,
-        front?0:drive*.5+side*coupling,(front?requestF:requestR)*.5,this.compound,tyre===fr&&rig?rig.flat:0)
+        front?0:drive*.5+side*coupling,(front?requestF:requestR)*.5,this.compound,tyre===fr&&rig?rig.flat:0,surfaceGrip)
       this.runoff+=tyre.runoff*.25
       this.kerb=Math.max(this.kerb,tyre.kerb)
       const fx=tyre.fx*ca-tyre.fy*sa,fy=tyre.fx*sa+tyre.fy*ca
@@ -101,7 +108,8 @@ export class Dynamics {
     this.rearLock=clamp(-Math.min(rl.slip,rr.slip))
     const rollingForce=weight*(.014+this.runoff*.065+.008*this.kerb)
     const ax=(forceX-Math.sign(u)*drag-rollingForce*u/Math.max(.1,speed))/mass
-    const windSide=-.5*airDensity*1.8*speed*v
+    const relative=(rig?.crosswind??0)*cos-v
+    const windSide=.5*airDensity*1.8*(rig?.crosswind?Math.hypot(u,relative):speed)*relative
     const ay=(forceY+windSide-rollingForce*v/Math.max(.1,speed))/mass
     const inertia=mass*(base*.39)**2
     // Rotate the velocity vector into the new body frame. Use ground

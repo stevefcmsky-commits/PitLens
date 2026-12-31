@@ -1,13 +1,25 @@
-import {Pursuit} from './pursuit'
+import {missions,Pursuit,raceLength,type Mission} from './pursuit'
 import {Controls,TrialEngine,challengeDeck,startButton,record} from './challenge'
 import {sound} from './sound'
 import {Tracers,MovingGround} from './lab-air'
-import {textAt,action,buttons,dial,field,heading,note,numeric,params,stat,type Experiment,type LabShell} from './lab-view'
+import {choice,textAt,action,buttons,dial,field,heading,note,numeric,params,stat,type Experiment,type LabShell} from './lab-view'
 import {t,teamName} from './ui'
 import {teams} from './teams'
 import {tandem} from './tandem'
 import type {Point} from './field-sample'
 export class Chase implements Experiment{
+  private mission:Mission
+  private missionLabel(m:Mission){
+    return m==='sprint'?t('冲刺','Sprint'):m==='duel'?t('反超战','Duel'):m==='defend'?t('守位','Defend'):t('晚刹车','Outbrake')
+  }
+  private objective(){
+    switch(this.mission){
+      case 'defend':return t('你在前车位。对手会借尾流冲刺，观察来车，分配电量，领先冲线。','Start in front. Watch the attack, save boost and lead across the line.')
+      case 'duel':return t('完成超车后，对手会变线反击。留一段冲刺守住终点。','Pass, then defend against a counterattack. Save boost for the finish.')
+      case 'braking':return t('抢在对手前入弯。过线车速不得超过 145 km/h，看提示松油刹车。','Lead at corner entry at 145 km/h or less. Watch the braking cue.')
+      default:return t('利用尾流贴近，变线后加速，拉开一个车身。','Draft, pull out and clear the rival by a full car length.')
+    }
+  }
   private gap:number
   private offset:number
   private speed:number
@@ -25,6 +37,7 @@ export class Chase implements Experiment{
   constructor(private ui:LabShell,p:URLSearchParams){
     const {s}=ui
     this.leader=s.rivals[0]
+    this.mission=choice(p,'mission',missions,'sprint')
     this.gap=numeric(p,'gap',1.8,.5,14)
     this.offset=numeric(p,'offset',0,-2.4,2.4)
     this.speed=numeric(p,'kmh',265,60,360)
@@ -41,7 +54,7 @@ export class Chase implements Experiment{
     this.reset()
     s.beforeRender=()=>{this.shadow.visible=s.shadow.visible}
   }
-  settings(){return {lead:this.leader.team.id,gap:this.gap,offset:this.offset,kmh:this.speed,open:this.wing,stop:+!this.play,top:+this.top}}
+  settings(){return {mission:this.mission,lead:this.leader.team.id,gap:this.gap,offset:this.offset,kmh:this.speed,open:this.wing,stop:+!this.play,top:+this.top}}
   reset(){
     if(this.race){this.raceCamera();return}
     const s=this.ui.s
@@ -77,7 +90,7 @@ export class Chase implements Experiment{
   private start(){
     const {s,deck}=this.ui
     this.controls?.dispose()
-    this.race=new Pursuit(this.span,Math.min(10,Math.max(5,this.gap+4)),Math.min(275,Math.max(185,this.speed)))
+    this.race=new Pursuit(this.span,Math.min(10,Math.max(5,this.gap+4)),Math.min(275,Math.max(185,this.speed)),this.mission)
     this.controls=new Controls(deck)
     this.clock=1;this.pressure=1
     this.air.update(0,0,false)
@@ -90,15 +103,15 @@ export class Chase implements Experiment{
   }
   private renderRace(){
     const {panel,hud,deck,s}=this.ui,r=this.race!
-    hud.innerHTML=`<div class="lab-stamp"><span class="lab-state">SPRINT　/　800 M</span><b id="gap-text"></b></div>
+    hud.innerHTML=`<div class="lab-stamp"><span class="lab-state">${this.missionLabel(r.mission)}　/　${r.length} M</span><b id="gap-text"></b></div>
       <div class="lab-scope"><strong id="race-kmh"></strong>KM/H</div><div class="trial-call"></div>`
-    panel.innerHTML=heading('03   /   ATTACK',t('尾流超车','Slipstream pass'),t('先跟车节省阻力，再变线并用冲刺拉开一个车身。800 米内完成干净超车。','Draft your rival, change lanes and deploy boost. Clear the entire car within 800 metres.'))+
+    panel.innerHTML=heading('03   /   ATTACK',this.missionLabel(r.mission),this.objective())+
       `<div class="lab-readout">${stat('gap',t('车头距离','Gap'),'m')}${stat('time',t('已用','Time'),'s')}
        ${stat('draft',t('减阻估算','Est. drag cut'),'%')}${stat('remaining',t('剩余','Remaining'),'m')}
        ${stat('speed',this.leader.team.car,'km/h')}${stat('kmh',s.car.team.car,'km/h')}</div>
        <div class="trial-bar"><i></i></div>
        <button class="lab-primary" data-act="boost"></button><div class="trial-detail"></div>`+
-      note('W 油门，A / D 转向，S 制动，X 切换冲刺。手柄用方向、扳机和 A。冲刺可分次使用，共 2.45 秒。减阻根据前车尾流估算。','W throttle, A/D steer, S brake, X deploy. Gamepad stick, triggers and A. Split the 2.45 s boost between runs of full throttle. Drag relief is an estimate.')
+      note('W 油门，A / D 转向，空格 / S 制动，X 切换冲刺。手柄用方向、扳机和 A。冲刺可分次使用，共 2.45 秒。减阻根据前车尾流估算。','W throttle, A/D steer, Space/S brake, X deploy. Gamepad stick, triggers and A. Split the 2.45 s boost between runs of full throttle. Drag relief is an estimate.')
     panel.scrollTop=0
     deck.innerHTML=challengeDeck()
     deck.insertAdjacentHTML('beforeend',action('burst',t('冲刺','Boost')))
@@ -107,12 +120,14 @@ export class Chase implements Experiment{
   private endRace(){
     const {panel,hud,deck}=this.ui,r=this.race!
     const win=r.result==='pass'
-    const label=win?t('超车完成','Clean pass'):r.result==='edge'?t('超出赛道','Track limits'):
+    const label=win?(r.mission==='sprint'?t('超车完成','Clean pass'):t('领先冲线','Victory')):r.result==='wide'?t('入弯超速','Too fast'):r.result==='caught'?t('被反超','Overtaken'):r.result==='edge'?t('超出赛道','Track limits'):
       r.result==='contact'?t('发生接触','Contact'):r.result==='lost'?t('被甩开','Lost the tow'):t('未完成超车','Finish line')
     const call=hud.querySelector<HTMLElement>('.trial-call')!
     call.dataset.tone=win?'win':'warn';textAt(call,label)
-    const best=win?record('pass-'+this.leader.team.id+'-'+this.speed+'-'+this.gap,r.time,true):0
+    const best=win?record('pass-'+r.mission+'-'+this.ui.s.car.team.id+'-'+this.leader.team.id+'-'+this.speed+'-'+this.gap,r.time,true):0
     textAt(panel.querySelector('.trial-detail'),win?t('最佳用时 ','Best ')+best.toFixed(2)+' s':
+      r.result==='wide'?t('过线 ','Entry ')+Math.round(r.speed*3.6)+' km/h · '+t('提前制动','Brake earlier'):
+      r.result==='caught'?t('最后一段留电，守住外侧。','Save energy for the final sprint.'):
       r.result==='edge'?t('横向移动有惯性，提前松开方向。','Release steering earlier to catch the drift.'):
       r.result==='contact'?t('不要贴到车尾才变线，至少横移 2.1 米。','Pull out sooner. Leave at least 2.1 m laterally.'):
       t('先利用尾流缩短距离，再打开冲刺。','Close in using the tow first, then deploy.'))
@@ -140,6 +155,7 @@ export class Chase implements Experiment{
     s.car.roll(r.position)
     s.shadow.position.set(d/2,-.005,r.z)
     this.leader.root.position.set(-d/2,0,r.rivalZ)
+    this.leader.root.rotation.y=r.rivalHeading
     this.shadow.position.set(-d/2,-.005,r.rivalZ)
     this.leader.pose(0,0)
     this.leader.roll(r.opponent)
@@ -147,13 +163,14 @@ export class Chase implements Experiment{
     if(!r.active&&s.targetAero)s.setWing(0)
     const state=(id:string,num:number,decimals=0)=>textAt(panel.querySelector('[data-stat='+id+']'),num.toFixed(decimals))
     state('gap',d,1);state('time',r.time,2);state('draft',r.tow*100,1)
-    state('remaining',Math.max(0,800-r.position));state('speed',r.rival*3.6);state('kmh',r.speed*3.6)
+    state('remaining',r.toLine);state('speed',r.rival*3.6);state('kmh',r.speed*3.6)
     textAt(hud.querySelector('#race-kmh'),Math.round(r.speed*3.6)+'')
     textAt(hud.querySelector('#gap-text'),(d<0?t('领先 ','LEAD '):t('落后 ','GAP '))+Math.abs(d).toFixed(1)+' m')
-    const danger=r.clearGap<Math.max(3.7,(r.speed-r.rival)*1.1+1.35)&&Math.abs(r.offset)<2.1
+    const danger=r.clearGap<Math.max(3.7,(r.speed-r.rival)*Math.sign(d)*1.1+1.35)&&Math.abs(r.offset)<2.1
     const call=hud.querySelector<HTMLElement>('.trial-call')!
-    call.dataset.tone=danger?'warn':''
-    textAt(call,!r.time?t('按住油门开始','Hold gas to start'):danger?t('立即变线','Pull out now'):
+    call.dataset.tone=danger||r.braking?'warn':''
+    textAt(call,!r.time?t('按住油门开始','Hold gas to start'):r.braking?t('制动 · 145 以下','BRAKE · ≤ 145'):danger?(d<0?t('守住路线','Hold line'):t('立即变线','Pull out now')):
+      r.counter&&d<0?t('对手冲刺 · 守位','Counterattack · Defend'):d<0?t('保持领先','Protect the lead'):
       d<this.span?t('保持车距 · 全力加速','Hold your lane · Push'):t('跟车吸尾流','Stay in the tow'))
     const boost=panel.querySelector<HTMLButtonElement>('[data-act=boost]')!
     textAt(boost,(r.active?t('停止冲刺','Cancel boost'):t('冲刺','Deploy'))+'　'+(r.energy*2.45).toFixed(2)+' s')
@@ -179,7 +196,9 @@ export class Chase implements Experiment{
     <div class="lab-scope"><strong>${s.car.team.car}</strong>02 · ${t('后车','CHASE')}</div>
     <div class="lab-hint">${t('来流方向 →　·　烟迹慢放 1/20','Flow →　·　Tracers at 1/20 speed')}</div>`
     panel.innerHTML=heading('03   /   SLIPSTREAM',t('双车追逐','Slipstream'),t('切到俯视，把后车移出前车尾流。观察前翼前方的来流变化。','Switch to plan view and pull out of the wake. Watch the air reaching the following car.'))+
-      startButton(t('挑战超车 · 800 m','Overtake · 800 m'))+
+      buttons('mission',missions.map(m=>[m,this.missionLabel(m)]),this.mission)+
+      '<p class="lab-caption">'+this.objective()+'</p>'+
+      startButton(this.missionLabel(this.mission)+' · '+raceLength[this.mission]+' m')+
       `<label class="lab-select">${t('前车','Leading car')}<select data-dial="lead">${teams.filter(c=>c!==s.car.team).map(c=>`<option value="${c.id}" ${c===this.leader.team?'selected':''}>${teamName(c)} · ${c.car}</option>`).join('')}</select></label>`+
       dial('gap',t('首尾净距','Clear gap'),.5,14,this.gap,' m',.1)+dial('offset',t('横向错位','Lateral offset'),-2.4,2.4,this.offset,' m',.1)+
       dial('speed',t('自由来流','Free stream'),60,360,this.speed,' km/h')+
@@ -208,6 +227,7 @@ export class Chase implements Experiment{
     this.clock=0;this.dirty=false
   }
   act(id:string,value:string){
+    if(id==='mission'&&!this.race&&missions.includes(value as Mission)){this.mission=value as Mission;this.render();return}
     if(id==='challenge'){this.start();return}
     if(this.race){
       if((id==='boost'||id==='burst')&&!this.race.result){
@@ -217,7 +237,7 @@ export class Chase implements Experiment{
       if(id==='quit'){
         this.controls?.dispose()
         sound.stopEngine()
-        this.race=undefined
+        this.race=undefined;this.leader.root.rotation.y=0
         this.ui.s.setWing(this.wing,true)
         this.ui.s.car.steer(0);this.ui.s.car.root.rotation.y=0
         this.base.width(1)
@@ -262,7 +282,7 @@ export class Chase implements Experiment{
     s.car.root.rotation.y=0
     this.air.dispose();this.base.dispose()
     this.shadow.removeFromParent();this.leader.root.removeFromParent()
-    this.leader.roll(0);this.leader.root.position.set(0,0,0)
+    this.leader.root.rotation.y=0;this.leader.roll(0);this.leader.root.position.set(0,0,0)
     s.shadow.position.set(0,-.005,0);s.car.root.position.set(0,0,0)
   }
 }

@@ -30,6 +30,23 @@ try{
   if(p.url().startsWith('http://127.0.0.1:'))base.protocol='http:'
   console.log('Screen QR decoded',info.width,base.origin,base.pathname)
   const lan=base.protocol==='http:'&&base.hostname!=='127.0.0.1'
+  if(lan){
+    let expired=false,renewed=false
+    await p.route('**/api/pitlink',async route=>{
+      const op=route.request().postDataJSON().op
+      if(!expired&&op==='sync'){
+        expired=true
+        return route.fulfill({json:{status:'offline'}})
+      }
+      if(expired&&op==='open')renewed=true
+      return route.continue()
+    })
+    await p.waitForFunction(()=>!!document.querySelector('#pair-code'))
+    for(let n=0;!renewed&&n<24;n++)await p.waitForTimeout(160)
+    assert.ok(renewed,'host reopened an expired session')
+    assert.equal(await p.getAttribute('#pair-link','href'),qr.data)
+    await p.unroute('**/api/pitlink')
+  }
   const q=await phone(base.href)
   let attempts=0
   if(process.argv.includes('--slow')){

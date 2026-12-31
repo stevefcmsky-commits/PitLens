@@ -1,7 +1,23 @@
 import {clamp} from './contact.ts'
 import {mass} from './dynamics.ts'
 
+export const missions=['sprint','duel','defend','braking'] as const
+export type Mission=typeof missions[number]
+export const raceLength={sprint:800,duel:1200,defend:950,braking:900}
+
 export class Pursuit {
+  readonly mission:Mission
+  readonly length:number
+  private side=0
+  private rivalVy=0
+  counter=false
+  cleared=false
+  switches=0
+  private ahead=false
+  get toLine(){return Math.max(0,this.length-this.position)}
+  get brakeDistance(){return Math.max(0,(this.speed**2-36**2)/58)}
+  get braking(){return this.mission==='braking'&&this.toLine<this.brakeDistance+20}
+  get rivalHeading(){return Math.atan2(this.rivalVy,Math.max(1,this.rival))}
   span:number
   separation:number
   speed:number
@@ -16,10 +32,14 @@ export class Pursuit {
   time=0
   tow=0
   draftTime=0
-  result?:'pass'|'contact'|'lost'|'edge'|'finish'
-  constructor(span:number,gap:number,kmh:number){
+  result?:'pass'|'contact'|'lost'|'edge'|'finish'|'wide'|'caught'
+  constructor(span:number,gap:number,kmh:number,mission:Mission='sprint'){
+    this.mission=mission;this.length=raceLength[mission]
     this.span=span;this.separation=span+gap
     this.speed=this.rival=kmh/3.6
+    if(mission==='defend'){
+      this.separation*=-1;this.rival+=2.5;this.ahead=this.cleared=true
+    }
   }
   get clearGap(){return Math.abs(this.separation)-this.span}
   get offset(){return this.z-this.rivalZ}
@@ -43,15 +63,30 @@ export class Pursuit {
       const lateral=clamp((target-this.vy)*8,-14,14)
       const dv=accel(this.speed,gas*(452000+(boost?124000:0)),(boost?.87:1.08)*(1-deflection))
       const next=Math.max(0,this.speed+h*(dv-28*brake-.023*Math.abs(lateral)))
-      const lead=this.rival+h*accel(this.rival,467000,1.055)
+      // A chasing opponent drafts, commits to one passing lane before
+      // overlap, then spends its reserve. Never track the player's lane
+      // once the cars are alongside.
+      const looking=this.separation< -this.span-.7
+      const chasing=(this.mission==='duel'||this.mission==='defend')&&this.cleared
+      this.counter=chasing&&(this.mission==='duel'||this.position>210)
+      let aim=this.rivalZ
+      if(chasing&&looking){
+        if(!this.side&&(this.separation> -this.span-6||this.counter))this.side=this.z>=0?-1:1
+        aim=this.side?this.side*3.05:this.z
+      }else if(!this.cleared&&this.separation>this.span+1.2&&this.opponent<245){
+        const k=clamp((this.opponent-92)/135)
+        aim=(this.mission==='duel'?-1.3:.9)*k*k*(3-2*k)
+      }
+      const free=Math.abs(this.separation)>this.span+.55
+      this.rivalVy=free?clamp((aim-this.rivalZ)*5,-3.8,3.8):0
+      this.rivalZ+=h*this.rivalVy
+      const slip=looking?.15*clamp(1-Math.abs(this.offset)/2.6)*clamp(1+this.separation/25):0
+      const rush=this.counter&&this.toLine>75&&this.separation<1
+      const rivalBrake=this.mission==='braking'&&this.toLine-this.separation<(this.rival**2-34**2)/51+14
+      const lead=Math.max(0,this.rival+h*(accel(this.rival,rush?553000:467000,1.055-slip)-(rivalBrake?28:0)))
       const move=(this.speed+next)*h*.5,ahead=(this.rival+lead)*h*.5
       this.position+=move;this.opponent+=ahead
       this.speed=next;this.rival=lead
-      // One early, smooth defensive move. No lateral sweep when alongside.
-      if(this.separation>this.span+1.2&&this.opponent<245){
-        const progress=clamp((this.opponent-92)/135)
-        this.rivalZ=.9*progress*progress*(3-2*progress)
-      }
       const z=this.z+(this.vy+.5*h*lateral)*h
       this.vy+=h*lateral
       const d=this.separation+ahead-move
@@ -60,10 +95,17 @@ export class Pursuit {
         break
       }
       this.z=z;this.separation=d
+      if(this.separation< -this.span-1){
+        this.cleared=true
+        if(!this.ahead){this.switches++;this.ahead=true}
+      }else if(this.separation>this.span&&this.ahead){this.ahead=false;this.switches++}
       if(Math.abs(z)>4.15)this.result='edge'
-      else if(this.separation< -this.span-1)this.result='pass'
+      else if(this.mission==='sprint'&&this.cleared)this.result='pass'
       else if(d>this.span+26)this.result='lost'
-      else if(this.position>800)this.result='finish'
+      else if(this.position>=this.length){
+        if(this.mission==='braking'&&this.speed*3.6>145)this.result='wide'
+        else this.result=d<0?'pass':this.cleared?'caught':'finish'
+      }else if(this.time>32)this.result='finish'
     }
   }
 }

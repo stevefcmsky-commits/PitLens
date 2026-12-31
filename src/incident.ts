@@ -1,9 +1,9 @@
 import {Controls,challengeDeck,startButton,record} from './challenge'
-import {Rescue} from './rescue'
+import {Rescue,tasks,type Task} from './rescue'
 import {sound} from './sound'
 import {Chassis} from './chassis'
 import {MovingGround} from './lab-air'
-import {Recovery,incident,atTime,faultTime,sampleMs,type Fault,type PathSample} from './handling'
+import {Recovery,faults,environments,type Environment,incident,atTime,faultTime,sampleMs,type Fault,type PathSample} from './handling'
 import {IncidentEffects} from './incident-effects'
 import {action,buttons,choice,dial,field,heading,note,numeric,stat,textAt,setPressed,type Experiment,type LabShell} from './lab-view'
 import {t} from './ui'
@@ -11,6 +11,19 @@ import {t} from './ui'
 const speeds=['1','.5','.25','.1'] as const
 export class Incident implements Experiment{
   private trial?:Rescue
+  private task:Task
+  private environment:Environment
+  private target=0
+  private tolerance=0
+  private faultName(id:Fault){
+    return id==='brake'?t('后制动失压','Brake leak'):id==='wing'?t('前翼脱落','Wing loss'):id==='tyre'?t('右前爆胎','Puncture'):t('底板受损','Floor')
+  }
+  private envName(id:Environment){
+    return id==='dry'?t('干地','Dry'):id==='wet'?t('湿地','Wet'):id==='patch'?t('右侧积水','Puddle'):t('阵风','Gust')
+  }
+  private trialName(id:Task){
+    return id==='box'?t('定点停车','Stop zone'):id==='release'?t('防抱死','Threshold'):t('稳住赛车','Recovery')
+  }
   private controls?:Controls
   private review=false
   private speed:number
@@ -33,7 +46,9 @@ export class Incident implements Experiment{
   constructor(private ui:LabShell,p:URLSearchParams){
     const {s}=ui
     this.speed=numeric(p,'kmh',250,80,350)
-    this.fault=choice(p,'fault',['wing','floor','tyre'] as const,'wing')
+    this.fault=choice(p,'fault',faults,'wing')
+    this.environment=choice(p,'weather',environments,'dry')
+    this.task=choice(p,'task',tasks,'save')
     this.reaction=numeric(p,'delay',520,180,1100)
     this.pace=choice(p,'rate',speeds,'.25')
     this.repeat=p.get('loop')!=='0'
@@ -51,12 +66,13 @@ export class Incident implements Experiment{
     const car=this.ui.s.car
     const front=car.specimen('front-wheels')!.center
     const rear=car.specimen('rear-wheels')!.center
-    this.path=incident(this.speed,this.fault,this.reaction/1000,rear.x-front.x,2*Math.abs(front.z),2*Math.abs(rear.z),rear.x)
+    this.path=incident(this.speed,this.fault,this.reaction/1000,rear.x-front.x,2*Math.abs(front.z),2*Math.abs(rear.z),rear.x,this.environment)
     this.end=sampleMs*(this.path.length-1)
+    this.target=this.tolerance=0
     this.effects?.dispose()
     this.effects=new IncidentEffects(this.ui.s,this.fault,this.path)
   }
-  settings(){return {kmh:this.speed,fault:this.fault,delay:this.reaction,rate:this.pace,loop:+this.repeat,ms:Math.round(this.ms),stop:+!this.playing,free:+this.free,run:+this.travel.toFixed(4)}}
+  settings(){return {weather:this.environment,task:this.task,kmh:this.speed,fault:this.fault,delay:this.reaction,rate:this.pace,loop:+this.repeat,ms:Math.round(this.ms),stop:+!this.playing,free:+this.free,run:+this.travel.toFixed(4)}}
   reset(){
     const s=this.ui.s
     s.setView('hero')
@@ -68,8 +84,15 @@ export class Incident implements Experiment{
     this.controls?.dispose()
     const {s,deck}=this.ui
     const front=s.car.specimen('front-wheels')!.center,rear=s.car.specimen('rear-wheels')!.center
-    const run=new Recovery(this.speed,this.fault,rear.x-front.x,2*Math.abs(front.z),2*Math.abs(rear.z),rear.x)
-    this.trial=new Rescue(run)
+    const run=new Recovery(this.speed,this.fault,rear.x-front.x,2*Math.abs(front.z),2*Math.abs(rear.z),rear.x,this.environment)
+    // Set a reachable mark using the same car, damage and road. Reaction
+    // delay for the benchmark stays fixed regardless of the replay slider.
+    if(this.task==='box'){
+      const ref=incident(this.speed,this.fault,.54,rear.x-front.x,2*Math.abs(front.z),2*Math.abs(rear.z),rear.x,this.environment)
+      this.target=Math.round(ref.at(-1)!.x-ref[faultTime/sampleMs].x)
+    }
+    this.trial=new Rescue(run,undefined,this.task,this.target)
+    this.tolerance=this.task==='box'?this.trial.tolerance:0
     this.controls=new Controls(deck)
     this.path=run.frames
     this.effects.dispose()
@@ -87,11 +110,14 @@ export class Incident implements Experiment{
   private renderTrial(){
     const {panel,hud,deck}=this.ui
     const r=this.trial!
-    const fault=this.fault==='wing'?t('右前翼脱落','Wing separation'):this.fault==='tyre'?t('右前爆胎','Puncture'):t('底板触地','Floor strike')
+    const fault=this.faultName(this.fault)+' · '+this.envName(this.environment)
+    const goal=this.task==='box'?t('停在绿框内 ','Stop in the green zone ')+this.target+' ± '+this.tolerance+' m':
+      this.task==='release'?t('让完好的车轮累计抱死不超过 0.45 秒。点刹恢复抓地力。','Keep intact wheels locked for less than 0.45 s. Modulate braking.'):
+      t('警报亮起后刹车，用小幅转向让车停在白线内。','Brake on the alarm. Use small corrections to stay inside the lines.')
     hud.innerHTML=`<div class="lab-stamp"><span class="lab-state">RECOVERY　/　${this.speed}</span><b>${fault}</b></div>
       <div class="lab-scope"><strong id="garage-kmh"></strong>KM/H</div>
       <div class="trial-call" role="status"></div>`
-    panel.innerHTML=heading('05   /   RECOVERY',t('极限救车','Catch the car'),t('等红色故障警报再刹车，轻点方向修正。让四个轮子都留在白线内直到停稳。','Wait for the red alarm, then brake. Feather the steering to stop inside the white lines.'))+
+    panel.innerHTML=heading('05   /   RECOVERY',this.trialName(this.task),goal)+
       `<div class="lab-readout">${stat('reaction',t('反应','Reaction'),'ms')}${stat('run',t('行程','Travel'),'m')}
        ${stat('offset',t('横向偏移','Deviation'),'m')}${stat('yaw',t('偏航','Yaw'),'°')}
        ${stat('pedal',t('制动','Brake'),'%')}${stat('g',t('减速度','Deceleration'),'g')}
@@ -122,6 +148,8 @@ export class Incident implements Experiment{
     textAt(call,r.waiting?t('等待警报 · 暂勿制动','Stand by · Do not brake'):r.reaction<0?t('故障！立即制动','FAILURE · BRAKE'):
       offset>.28?t('向右轻修　→','Correct right →'):offset<-.28?t('←　向左轻修','← Correct left'):t('保持直线','Hold your line'))
     textAt(panel.querySelector('.trial-detail'),r.waiting?t('故障时机随机，提前制动会判抢刹。','Onset varies each run. Braking early ends the attempt.'):
+      this.task==='box'?t('距离目标 ','To target ')+(this.target-r.distance).toFixed(1)+' m　± '+this.tolerance+' m':
+      this.task==='release'&&f.lock>.8?t('松开刹车 · 恢复滚动','Ease off · Unlock the wheels'):
       r.peak>1.32?t('已越过白线，继续尝试停稳。','Outside the lane. Try to stop safely.'):
       f.lock>.8?t('车轮抱死，稍松刹车恢复转向。','Wheel locked. Ease the brake to regain steering.'):t('制动时留出横向抓地力。','Leave lateral grip for steering.'))
     s.changed=true
@@ -129,15 +157,17 @@ export class Incident implements Experiment{
   private finish(){
     const {panel,hud,deck}=this.ui,r=this.trial!
     const won=r.result==='stopped'
-    const label=won?t('成功停稳','Under control'):r.result==='early'?t('抢刹','Too early'):r.result==='outside'?t('越过白线','Outside lane'):r.result==='spin'?t('失控','Spin'):t('未及时停车','Too late')
+    const label=won?t('成功停稳','Under control'):r.result==='miss'?t('错过停车区','Missed the zone'):r.result==='locked'?t('抱死超时','Locked too long'):r.result==='early'?t('抢刹','Too early'):r.result==='outside'?t('越过白线','Outside lane'):r.result==='spin'?t('失控','Spin'):t('未及时停车','Too late')
     const call=hud.querySelector<HTMLElement>('.trial-call')!
     call.dataset.tone=won?'win':'warn'
     textAt(call,label)
-    const best=won?record('rescue-'+this.fault+'-'+this.speed,r.score):0
+    const best=won?record('rescue-'+this.task+'-'+this.environment+'-'+this.fault+'-'+this.speed,r.score):0
     textAt(panel.querySelector('.trial-detail'),won?
       t('历史最佳 ','Personal best ')+best+' / 100　·　'+t('最大偏移 ','Max shift ')+r.peak.toFixed(2)+' m':
+      r.result==='miss'?(r.distance>this.target?t('超过目标 ','Long by '):t('距离目标还差 ','Short by '))+Math.abs(r.distance-this.target).toFixed(1)+' m':
+      r.result==='locked'?t('抱死 ','Locked for ')+r.lock.toFixed(2)+t(' 秒，尝试短按并提前松刹车。',' s. Use shorter inputs and release sooner.'):
       r.result==='early'?t('等警报亮起再按制动。','Wait for the red alert.'):
-      r.result==='late'?t('需要在 12 秒内完成制动。','Stop within 12 seconds.'):
+      r.result==='late'?t('停车时限 ','Stop limit ')+((r.limit-faultTime)*.001).toFixed(1)+' s':
       t('峰值偏移 ','Peak deviation ')+r.peak.toFixed(2)+t(' m。缩短修正动作，避免持续打满方向。',' m. Use shorter steering corrections.'))
     deck.innerHTML=`<div class="trial-result"><strong>${r.score} / 100</strong>
       ${r.result==='early'?'':action('review',t('回看','Replay'))}
@@ -162,8 +192,10 @@ export class Incident implements Experiment{
     const {panel,hud,deck}=this.ui
     hud.innerHTML=`<div class="lab-stamp"><div class="lab-state"></div><b id="garage-status"></b></div><div class="lab-scope"><strong id="garage-kmh"></strong>KM/H</div><div class="lab-hint" id="brake-status"></div>`
     panel.innerHTML=heading('05   /   INCIDENT',t('事故模拟','Incident study'),t('选择故障和反应时间。自动演示会跑到停车，试跑时由你选择触发时机。','Watch the complete stop or start a free run and choose when the failure happens.'))+
+      field(t('故障类型','Failure'),buttons('fault',faults.map(f=>[f,this.faultName(f)]),this.fault))+
+      field(t('赛道条件','Track'),buttons('weather',environments.map(e=>[e,this.envName(e)]),this.environment))+
+      field(t('救车目标','Challenge'),buttons('task',tasks.map(a=>[a,this.trialName(a)]),this.task))+
       startButton(t('挑战救车','Try a recovery'))+
-      field(t('故障类型','Failure'),buttons('fault',[['wing',t('前翼脱落','Wing loss')],['tyre',t('右前爆胎','Puncture')],['floor',t('底板受损','Floor')]],this.fault))+
       dial('speed',t('初速度','Entry speed'),80,350,this.speed,' km/h',5)+
       dial('reaction',t('制动反应时间','Brake reaction'),180,1100,this.reaction,' ms',10)+
       buttons('rate',speeds.map((v,i)=>[v,['1×','1/2','1/4','1/10'][i]]),this.pace)+
@@ -191,7 +223,9 @@ export class Incident implements Experiment{
     set('distance',Math.max(0,f.travel-this.path[faultTime/sampleMs].travel),1)
     set('decel',f.decel/9.81,2)
     textAt(hud.querySelector('#garage-kmh'),(f.v*3.6).toFixed(1))
-    const name=this.fault==='tyre'?t('右前失压','Puncture'):this.fault==='wing'?t('右前翼段脱落','Wing tip lost'):t('底板触地','Floor strike')
+    const name=this.faultName(this.fault)+' · '+this.envName(this.environment)+
+      (this.fault==='brake'?t(' · 后压 ',' · Rear ')+Math.round(f.rearPressure*100)+'%':'')+
+      (this.environment==='gust'?' · '+f.crosswind.toFixed(1)+' m/s':'')
     textAt(hud.querySelector('#garage-status'),this.free?t('自由试跑','Free run'):!f.v?t('已停稳','Stopped'):f.braking?t('制动修正','Correcting'):f.a?name:t('接近故障点','Approach'))
     textAt(hud.querySelector('#brake-status'),this.free?t('按空格暂停，点「触发事故」开始','Press Space to pause, Trigger to start'):f.a?name+'  ·  '+Math.round(f.braking*100)+t('% 制动','% brake'):'')
     const clock=deck.querySelector('input')!
@@ -229,6 +263,9 @@ export class Incident implements Experiment{
     const {s}=this.ui,f=this.frame
     this.road.update(f.x+this.travel,s.rig.elevation>0)
     this.road.shift(-f.z)
+    const at=f.x-this.path[faultTime/sampleMs].x
+    this.road.lane(this.free?0:f.x,this.environment==='patch'?2:this.environment==='wet'?1:0,this.target-at,
+      this.trial?.waiting||this.free?0:this.tolerance)
     for(const w of s.car.wheels){
       const {x,z}=w.pivot.position
       const travel=x<0?(z<0?f.flatTravel:f.fl):(z<0?f.rr:f.rl)
@@ -253,6 +290,11 @@ export class Incident implements Experiment{
       return
     }
     if(this.trial)return
+    if(id==='task'){this.task=value as Task;setPressed(this.ui.panel,id,value);return}
+    if(id==='weather'){
+      this.environment=value as Environment
+      this.rebuild();this.restart();this.render();return
+    }
     if(id==='free'){
       this.travel+=this.frame.travel
       this.free=!this.free
