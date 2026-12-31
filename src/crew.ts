@@ -1,4 +1,4 @@
-import {relayURL} from './pitlink'
+import {isLAN,relayURL} from './pitlink'
 import {Instruments} from './instruments'
 import {DrivingPad} from './gamepad'
 import {publicUrl} from './scene-link'
@@ -90,21 +90,21 @@ export class Crew implements Experiment{
    const driver=this.role==='driver'
    const ready=room?.ready
    const eligible=typeof RTCPeerConnection!=='undefined'||!!relayURL()
-   const controller=new URL('remote.html',publicUrl).href
+   const controller=new URL('remote.html',isLAN()?location.href:publicUrl).href
    const request=room?.pending
    const online=(r:Role)=>room?.online(r)?' ●':''
    panel.innerHTML=(driver?heading('07   /   CONTROLLER',t('手机方向盘','Phone controller'),t('用手机扫码，连接后倾斜转向或拖动滑杆。电脑也可用 WASD 试车。','Scan to steer with tilt or touch. WASD also works on the host.')):
     heading('08   /   PIT WALL',t('工程师席','Pit wall'),t('让朋友看实时遥测、指定下一套胎并呼叫进站。车手按「收到」或「进站」回应。','Invite a friend to read live data and call a stop. Press Copy or Pit to respond.')))+
     buttons('role',[['driver',t('车手','Driver')+online('driver')],['engineer',t('工程师','Engineer')+online('engineer')]],this.role)+
     (ready?`<div class="crew-code"><button data-act="enlarge" aria-label="${t('放大二维码','Enlarge QR code')}"><canvas id="pair-code"></canvas></button><a id="pair-link" target="_blank" rel="noopener noreferrer">${driver?t('打开方向盘','Open controls'):t('打开工程师席','Open pit wall')} ↗</a>
-    <small>${room.relayed(this.role)?t('已连接 · 备用通道','Via relay'):room.direct(this.role)?t('已连接 · 直连','Direct'):t('等待扫码','Waiting for scan')}</small><span class="crew-number">${room.code.slice(0,5)} ${room.code.slice(5)}</span></div><div class="lab-options">${action('copy',t('复制邀请','Copy invite'),'Copy')}${action('stop',t('结束联机','End session'))}</div>`:
+    <small>${room.relayed(this.role)&&isLAN()?t('已连接 · 局域网','Connected · LAN'):room.relayed(this.role)?t('已连接 · 备用通道','Via relay'):room.direct(this.role)?t('已连接 · 直连','Direct'):t('等待扫码','Waiting for scan')}</small><span class="crew-number">${room.code.slice(0,5)} ${room.code.slice(5)}</span></div><div class="lab-options">${action('copy',t('复制邀请','Copy invite'),'Copy')}${action('stop',t('结束联机','End session'))}</div>`:
     eligible?`<button data-act="pair" class="lab-primary">${room&&!room.failed?t('正在连接 · 取消','Connecting · cancel'):t('生成配对码','Create pairing code')}</button>${room?.failed||this.unavailable?' <p>'+t('连接失败，请检查网络或换浏览器重试。','Connection failed. Check your network or try another browser.')+'</p>':''}`:
     `<a class="lab-caption" href="${publicUrl}#${this.ui.s.car.team.id}/lab/${driver?'phone':'engineer'}">${t('打开在线版配对','Pair on the live site')} ↗</a>`)+
-    (ready&&room.backupFailed?`<small class="link-note">${t('本站转发连接失败。可尝试直连，或结束联机后重新生成。','Relay offline. Try direct or restart the room.')}</small>`:'')+
-    (ready&&room.backup?`<small class="link-note">${t('直连失败时可用本站转发。请保持本页打开。','Site relay available. Keep this page open.')}</small>`:'')+
+    (ready&&room.backupFailed?`<small class="link-note">${t('转发不可用。可尝试直连，或在便携版运行「启动局域网联机」再扫码。','Relay offline. Try direct or restart the room.')}</small>`:'')+
+    (ready&&room.backup?`<small class="link-note">${isLAN()?t('局域网已就绪。手机连同一 Wi-Fi 后扫码，无需公网。','LAN ready. Scan on the same Wi-Fi.'):t('直连失败时可用本站转发。请保持本页打开。','Site relay available. Keep this page open.')}</small>`:'')+
     `<a class="lab-caption join-page" target="_blank" rel="noopener noreferrer" href="${controller}">${ready?t('扫不开？在手机打开控制页，输入上方配对码','Can’t scan? Type the code on your phone'):t('已有配对码？用这台设备加入','Have a code? Join here')} ↗</a>`+
     `<p class="lab-caption">${t('车手和工程师可同时接入。切换车队或退出联机会使邀请失效。','One driver and one engineer can join together. Switching cars or leaving expires both links.')}</p>`+
-    note('联机时通过 PeerJS 建立点对点连接，双方可能看到对方网络地址。仅邀请信任的人。只传模拟数据与按键，无麦克风。','PeerJS connects peers who may see each other’s network addresses. Invite trusted people only. Simulated data and controls only. No microphone.')
+    (isLAN()?note('仅在可信的家庭网络使用。局域网使用 HTTP，支持滑杆转向，关闭启动窗口即停止服务。','Trusted home networks only. LAN uses HTTP and touch steering. Close the server window to end.'):note('联机时通过 PeerJS 建立点对点连接，双方可能看到对方网络地址。仅邀请信任的人。只传模拟数据与按键，无麦克风。','PeerJS connects peers who may see each other’s network addresses. Invite trusted people only. Simulated data and controls only. No microphone.'))
    panel.insertAdjacentHTML('beforeend',`<div class="lab-options"><button data-act="manual" aria-pressed="${this.manual}">${t('协作换胎','Manual service')}</button></div>`)
    if(ready){
      if(request){

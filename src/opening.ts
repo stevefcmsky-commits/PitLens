@@ -43,8 +43,7 @@ export class Opening {
         <strong>${lap.driver}</strong></div></div>
       <div class="launch-meter"><b>000</b><span><em>N</em>KM/H</span><i></i></div>
       <button type="button" data-launch aria-keyshortcuts="Space">
-        <span class="pedal"><svg viewBox="0 0 40 32" aria-hidden="true"><path fill="currentColor" d="M2 3h10l9 13-9 13H2l9-13zm15 0h10l9 13-9 13H17l9-13z"/></svg></span>
-        <span>${t('长按加速','Hold to accelerate')} <kbd>${t('空格','SPACE')}</kbd></span></button>`
+        <span class="pedal" aria-hidden="true"></span><span class="pedal-label">${t('按住加速','Hold throttle')}</span><kbd>${t('空格','SPACE')}</kbd></button>`
     this.readout=this.root.querySelector('.launch-meter b')!
     this.gear=this.root.querySelector('em')!
     document.body.classList.add('launching')
@@ -58,7 +57,7 @@ export class Opening {
     syncAudio()
     audio.onclick=()=>{sound.toggle(false);syncAudio();sound.onState?.()}
     skip.onclick=this.stop
-    button.onclick=this.launch
+    button.onclick=e=>{if(e.detail===0&&!this.running)this.launch()}
     button.oncontextmenu=e=>e.preventDefault()
     button.onpointerdown=e=>{
       if(!e.isPrimary||e.button!==0)return
@@ -75,10 +74,10 @@ export class Opening {
       if(e.target===skip||e.target===audio)return
       if(e.code==='Space'||e.key===' '||e.key==='Enter'){
         e.preventDefault();e.stopImmediatePropagation()
-        if(!e.repeat){this.keyboard=e.key!=='Enter';this.launch()}
+        if(!e.repeat){this.keyboard=true;this.launch()}
       }
     },{capture:true,signal})
-    window.addEventListener('keyup',e=>{if(e.code==='Space'||e.key===' ')this.keyboard=false},{signal})
+    window.addEventListener('keyup',e=>{if(e.code==='Space'||e.key===' '||e.key==='Enter')this.keyboard=false},{signal})
     const release=()=>{this.keyboard=this.pointer=false}
     window.addEventListener('blur',release,{signal})
     document.addEventListener('visibilitychange',release,{signal})
@@ -104,16 +103,17 @@ export class Opening {
       this.s.resize()
     }
     const holding=this.pointer||this.keyboard
+    if(!holding&&!this.run.arriving&&!this.run.car.speed&&!this.run.pedal)return false
     this.run.tick(dt,holding)
     if(this.run.done){this.stop();return true}
     const {progress:t,car:b,pedal,travel}=this.run
     this.root.classList.toggle('pressed',holding)
-    this.root.classList.toggle('coasting',t>.535)
+    this.root.classList.toggle('coasting',this.run.arriving)
     this.root.style.setProperty('--boost',String(pedal))
     this.root.style.setProperty('--rpm',String(Math.max(0,(b.rpm-3500)/8500)))
     this.s.car.roll(travel)
     this.lights.update(travel,b.speed,1-smootherstep(t,.68,.92),dt)
-    if(t<.65||b.speed>1)sound.engine(b.rpm,b.throttle,b.gear,false,b.dynamics)
+    if((holding&&!this.run.arriving)||b.speed>1)sound.engine(b.rpm,b.throttle,b.gear,false,b.dynamics)
     else sound.stopEngine()
     const speed=String(Math.round(b.speed)).padStart(3,'0'),gear=b.speed<1?'N':String(b.gear)
     if(speed!==this.readout.textContent)this.readout.textContent=speed

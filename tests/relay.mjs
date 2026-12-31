@@ -18,6 +18,8 @@ try{
   await act('pair')
   await p.waitForSelector('#pair-code')
   await p.waitForSelector('.link-note')
+  const inline=await sharp(await p.locator('#pair-code').screenshot()).ensureAlpha().raw().toBuffer({resolveWithObject:true})
+  assert.equal(jsQR(new Uint8ClampedArray(inline.data),inline.info.width,inline.info.height)?.data,await p.getAttribute('#pair-link','href'))
   await act('enlarge')
   const image=await p.locator('#pair-code').screenshot()
   const {data,info}=await sharp(image).ensureAlpha().raw().toBuffer({resolveWithObject:true})
@@ -27,6 +29,7 @@ try{
   if(p.url().startsWith('http://127.0.0.1:'))base.host=new URL(p.url()).host
   if(p.url().startsWith('http://127.0.0.1:'))base.protocol='http:'
   console.log('Screen QR decoded',info.width,base.origin,base.pathname)
+  const lan=base.protocol==='http:'&&base.hostname!=='127.0.0.1'
   const q=await phone(base.href)
   let attempts=0
   if(process.argv.includes('--slow')){
@@ -46,10 +49,10 @@ try{
   await q.tap('#join')
   try{await q.waitForSelector('#controls')}catch(e){console.log('phone',await q.textContent('#pair-state'));throw e}
   if(process.argv.includes('--slow')){assert.equal(attempts,2);console.log('Recovered original seat after a delayed, lost POST response')}
-  await check(p,'.crew-code','备用通道')
-  await check(q,'#remote header small','HTTPS')
+  await check(p,'.crew-code',lan?'局域网':'备用通道')
+  await check(q,'#remote header small',lan?'LAN':'HTTPS')
   const duplicate=await phone(base.href)
-  await duplicate.tap('#backup')
+  await duplicate.tap(lan?'#join':'#backup')
   await check(duplicate,'#pair-state','席位')
   await duplicate.close()
   await q.tap('[data-send=wing]')
@@ -67,12 +70,12 @@ try{
   await q.close()
   const refused=await phone(base.href)
   await refused.route('**/api/pitlink',r=>r.fulfill({status:403,body:'Denied'}))
-  await refused.tap('#backup')
+  await refused.tap(lan?'#join':'#backup')
   await check(refused,'#pair-state','网站拒绝')
   await refused.close()
   await act('stop')
   const old=await phone(base.href)
-  await old.tap('#backup')
+  await old.tap(lan?'#join':'#backup')
   await check(old,'#pair-state','找不到主机')
-  console.log('Edge host + WebKit with WebRTC unavailable: automatic HTTPS, busy seat, wing, throttle, lost release and expired QR passed')
+  console.log('Edge host + WebKit with WebRTC unavailable: relay, busy seat, wing, throttle, lost release and expired QR passed')
 }finally{await ios.close();await done()}

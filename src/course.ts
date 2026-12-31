@@ -1,7 +1,7 @@
-// The course extends along -X. Each sector meets its neighbours at z = 0
+// Endless courses extend along -X. Each sector meets its neighbours at z = 0
 // with zero heading. Rebuilding one in reverse order gives the same route.
 export const sectorSize=480
-export const profiles=['mixed','fast','technical','sprint','pad'] as const
+export const profiles=['circuit','mixed','fast','technical','sprint','pad'] as const
 export type Profile=typeof profiles[number]
 export type CoursePoint={x:number,z:number,heading:number,at:number,curve:number}
 export type Route={profile:Profile,seed:number}
@@ -97,15 +97,78 @@ export function sector(route:Route,index:number){
   return points
 }
 
+// One closed ribbon, including the timing line at (0,0). Round each vertex
+// with a tangent circular fillet. The start and finish share a long straight.
+export function circuit(seed:number){
+  const rand=randomStream(seed,11),flip=rand()<.5?-1:1
+  const sx=.93+.32*rand(),sz=.93+.27*rand()
+  const layout=[
+    [0,0],[360+rand()*100,0],[510,156],[405,300],
+    [235+rand()*65,195+rand()*66],[132,365],[305,470],
+    [221,595],[-125,594],[-273,460],[-72,300],
+    [-221,160+rand()*61],[-405,230],[-496,86],[-350,0]
+  ].map(([x,z])=>({u:x*sx,v:z*sz*flip}))
+  const points:CoursePoint[]=[]
+  let u=0,v=0,heading=0,at=0
+  const add=(length:number,curve=0)=>{
+    const n=Math.ceil(Math.max(length/5,Math.abs(length*curve)*30)),h=length/n
+    for(let i=0;i<n;i++){
+      points.push({x:-u,z:v,heading,curve,at})
+      const turn=curve*h,dist=curve?2*Math.sin(turn/2)/curve:h
+      u+=dist*Math.cos(heading+turn/2);v+=dist*Math.sin(heading+turn/2)
+      at+=h;heading+=turn
+    }
+  }
+  for(let i=1;i<layout.length;i++){
+    const a=layout[i-1],b=layout[i],c=layout[(i+1)%layout.length]
+    const yaw=Math.atan2(c.v-b.v,c.u-b.u)-heading
+    const angle=Math.atan2(Math.sin(yaw),Math.cos(yaw))
+    const trim=Math.min(Math.hypot(b.u-a.u,b.v-a.v),Math.hypot(c.u-b.u,c.v-b.v))*(.26+.21*rand())
+    const radius=trim/Math.tan(Math.abs(angle)/2)
+    add(Math.hypot(b.u-u,b.v-v)-trim)
+    add(radius*Math.abs(angle),Math.sign(angle)/radius)
+  }
+  add(Math.hypot(u,v))
+  points.push({x:0,z:0,heading,at,curve:0})
+  return points
+}
+
+export function circuitFit(points:CoursePoint[],w:number,h:number){
+  let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
+  for(const p of points){
+    x0=Math.min(x0,p.x);x1=Math.max(x1,p.x)
+    z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)
+  }
+  return {x:(x1+x0)/2,z:(z1+z0)/2,k:Math.min(w/(x1-x0),h/(z1-z0))}
+}
+
 export class Course {
   readonly route:Route
   points:CoursePoint[]=[]
   private index=Infinity
+  private bins=new Map<number,number[]>()
+  lap=0
+  private cell(x:number,z:number){return Math.floor(x/32)*2048+Math.floor(z/32)}
   constructor(route:Route){
     this.route=route
-    this.update(0)
+    if(route.profile==='circuit'){
+      this.points=circuit(route.seed)
+      this.lap=this.points.at(-1)!.at
+      // The tyres ask for the closest chord four times per physics step.
+      // Index a 7 m margin, so even contacts on a bin edge are retained.
+      this.points.slice(0,-1).forEach((a,i)=>{
+        const b=this.points[i+1]
+        for(let x=Math.floor((Math.min(a.x,b.x)-7)/32);x<=Math.floor((Math.max(a.x,b.x)+7)/32);x++)
+          for(let z=Math.floor((Math.min(a.z,b.z)-7)/32);z<=Math.floor((Math.max(a.z,b.z)+7)/32);z++){
+            const key=x*2048+z
+            if(!this.bins.has(key))this.bins.set(key,[])
+            this.bins.get(key)!.push(i)
+          }
+      })
+    }else this.update(0)
   }
   update(x:number){
+    if(this.lap)return false
     const index=Math.floor(-x/sectorSize+.5)
     if(index===this.index)return false
     this.index=index
@@ -136,7 +199,10 @@ export class Course {
   nearest(x:number,z:number,range=Infinity){
     const points=this.points
     let d2=range*range,best=0,t=0
-    for(let i=this.start(x+range);i<points.length-1&&points[i].x>=x-range;i++){
+    const local=this.lap&&range<=7?this.bins.get(this.cell(x,z))??[]:undefined
+    for(let j=this.lap?0:this.start(x+range);j<(local?.length??points.length-1);j++){
+      const i=local?.[j]??j
+      if(!this.lap&&points[i].x<x-range)break
       const a=points[i],b=points[i+1],dx=b.x-a.x,dz=b.z-a.z
       const u=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)))
       const d=(x-a.x-u*dx)**2+(z-a.z-u*dz)**2
@@ -153,8 +219,44 @@ export class Course {
     const {index,t,distance}=this.nearest(x,z)
     const a=this.points[index],b=this.points[index+1]
     const at=a.at+t*(b.at-a.at)
-    const next=this.points.find((p,i)=>i>=index&&p.curve!==0)
+    const next=this.points.find((p,i)=>i>=index&&p.curve!==0)??(this.lap?this.points.find(p=>p.curve!==0):undefined)
     return {x:a.x+t*(b.x-a.x),z:a.z+t*(b.z-a.z),heading:a.heading+t*(b.heading-a.heading),
-      distance,at,index,turn:next?.curve??0,ahead:next?Math.max(0,next.at-at):Infinity}
+      distance,at,index,turn:next?.curve??0,ahead:next?Math.max(0,next.at-at+(next.at<at&&next!==a?this.lap:0)):Infinity}
+  }
+}
+
+// Accumulate signed arc length. A backwards crossing only repays distance
+// on the next pass, and a recovery or a skipped section cannot set a best.
+export class LapTimer{
+  number=1
+  elapsed=0
+  best=0
+  last=0
+  valid=true
+  progress=0
+  private previous=0
+  private started=false
+  readonly length:number
+  constructor(length:number){this.length=length}
+  get sector(){return Math.max(1,Math.min(3,1+Math.floor(this.progress*3/this.length)))}
+  recover(at:number){
+    this.previous=this.progress=at
+    this.valid=false
+  }
+  step(at:number,off:number,dt:number,moving=true){
+    if(!this.started&&!moving)return
+    this.started=true
+    let delta=at-this.previous
+    this.previous=at
+    if(delta<-this.length/2)delta+=this.length
+    if(delta>this.length/2)delta-=this.length
+    if(off>7||Math.abs(delta)>Math.max(14,dt*135))this.valid=false
+    this.progress+=delta;this.elapsed+=dt
+    if(this.progress<this.length-1e-6)return false
+    const remainder=delta>0?dt*Math.max(0,this.progress-this.length)/delta:0
+    this.last=this.valid?this.elapsed-remainder:0
+    if(this.last&&(!this.best||this.last<this.best))this.best=this.last
+    this.progress-=this.length;this.number++;this.elapsed=remainder;this.valid=true
+    return true
   }
 }

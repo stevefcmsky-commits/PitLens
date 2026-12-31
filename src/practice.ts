@@ -1,8 +1,8 @@
 import * as T from 'three'
 import type {Bench} from './bench'
 import type {Car} from './car'
-import {Course,type Route} from './course'
-import {currentRoute,routeMenu,mapRange} from './route-menu'
+import {circuitFit,Course,LapTimer,type Route} from './course'
+import {autoRange,currentRoute,routeMenu,mapRange} from './route-menu'
 import {Road} from './road'
 import {Skids} from './skids'
 import {t} from './ui'
@@ -118,6 +118,8 @@ export class Practice {
   private map=document.createElement('canvas')
   private context=this.map.getContext('2d')!
   private lastDraw=-1
+  private timer?:LapTimer
+  private lap=document.createElement('i')
   private preview=mapRange(0)
   constructor(private car:Car){
     const front=car.specimen('front-wheels')!.center
@@ -126,7 +128,7 @@ export class Practice {
     this.map.width=this.map.height=240
     this.button.className='course-map'
     this.button.type='button'
-    this.button.append(this.map,this.label)
+    this.button.append(this.map,this.lap,this.label)
     this.map.setAttribute('aria-hidden','true')
     this.ground.rotation.x=-Math.PI/2
     this.ground.position.y=-.009
@@ -158,6 +160,7 @@ export class Practice {
           this.reset()
           if(position){
             p.x=position.x;p.z=position.z;p.heading=position.heading
+            this.timer?.recover(position.at)
             this.syncRoad()
             this.drawMap()
           }
@@ -174,6 +177,34 @@ export class Practice {
       this.road.sync(course,x,z)
     }
   }
+  private drawCircuit(course:Course,timer:LapTimer){
+    const {x,z,heading}=this.path,ctx=this.context
+    const fit=circuitFit(course.points,169,94)
+    const px=(a:number)=>fit.k*(fit.x-a),py=(b:number)=>fit.k*(fit.z-b)+6
+    const time=(seconds:number)=>Math.floor(seconds/60)+'∶'+(Math.floor(seconds%60)).toString().padStart(2,'0')+'.'+Math.floor(seconds*10)%10
+    ctx.lineJoin='round';ctx.beginPath()
+    for(const p of course.points)ctx.lineTo(px(p.x),py(p.z))
+    ctx.lineWidth=10;ctx.strokeStyle='#536574';ctx.stroke()
+    ctx.lineWidth=4;ctx.strokeStyle='#b3c7d7';ctx.stroke()
+    ctx.beginPath()
+    for(const p of course.points){
+      if(p.at>timer.progress)break
+      ctx.lineTo(px(p.x),py(p.z))
+    }
+    ctx.strokeStyle=timer.valid?'#82f6d0':'#ff8359';ctx.stroke()
+    ctx.fillStyle='#fff';ctx.fillRect(px(0)-2,py(0)-8,4,16)
+    ctx.save();ctx.translate(px(x),py(z));ctx.rotate(-heading)
+    ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-10,-10);ctx.lineTo(-6,0);ctx.lineTo(-10,10);ctx.closePath()
+    ctx.lineWidth=4;ctx.strokeStyle='#0a0c11';ctx.stroke();ctx.fillStyle='#ff4657';ctx.fill()
+    ctx.restore()
+    ctx.font='bold 18px Barlow, sans-serif';ctx.textAlign='center'
+    ctx.fillStyle=timer.valid?'#a9cfde':'#ff9260'
+    ctx.fillText('L'+timer.number+'  /  '+(timer.valid?'S'+timer.sector:t('无效','OUT')),0,-89)
+    if(timer.best){ctx.fillStyle='#82f6d0';ctx.fillText('PB '+time(timer.best),0,72)}
+    this.lap.textContent=time(timer.elapsed)
+    const here=course.locate(x,z)
+    this.label.textContent=here.distance>6?t('救援','Recover'):(here.turn>0?'↰ ':'↱ ')+(here.ahead<4?'R'+Math.round(1/Math.abs(here.turn)):Math.round(here.ahead)+' m')
+  }
   private drawMap(){
     const ctx=this.context
     const {x,z,heading}=this.path
@@ -183,11 +214,19 @@ export class Practice {
     ctx.fillRect(-120,-120,240,240)
     const course=this.path.course
     this.button.dataset.range=String(Math.round(this.preview))
+    const circuit=course&&this.timer
+    if(circuit&&autoRange()){
+      this.lap.hidden=false
+      this.drawCircuit(course,circuit)
+      this.lastDraw=performance.now()
+      return
+    }
+    this.lap.hidden=true
     const scale=course?159/this.preview:2
     const px=(lateral:number)=>scale*(z-lateral),py=(forward:number)=>scale*(forward-x)
     if(course){
       const here=course.locate(x,z)
-      ctx.translate(0,43)
+      ctx.translate(0,43);ctx.rotate(heading)
       ctx.beginPath()
       for(const p of course.points)ctx.lineTo(px(p.z),py(p.x))
       ctx.lineWidth=11;ctx.strokeStyle='#546676';ctx.stroke()
@@ -248,6 +287,12 @@ export class Practice {
   step(b:Bench,dt:number){
     const {speed,dynamics:d}=b
     this.skids.update(b,dt)
+    const course=this.path.course
+    if(this.timer&&course){
+      const here=course.locate(this.path.x,this.path.z)
+      this.timer.step(here.at,here.distance,dt,speed>0)
+      if(performance.now()-this.lastDraw>70)this.drawMap()
+    }
     if(!speed&&!d.frontDistance&&!d.rearDistance){
       if(this.preview!==mapRange(0)){this.preview=mapRange(0);this.drawMap()}
       return
@@ -276,6 +321,7 @@ export class Practice {
   reset(){
     this.skids.reset()
     this.path.reset()
+    this.timer=this.path.course?.lap?new LapTimer(this.path.course.lap):undefined
     this.trace=[]
     this.preview=mapRange(0)
     this.drawMap()

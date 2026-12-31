@@ -2,10 +2,13 @@ import type {Role,Telemetry} from './crew-link'
 
 // Static GitHub Pages uses the same first-party relay as the hosted app.
 // No outbound fallback calls in offline builds or unofficial mirrors.
+export function isLAN(){
+  return location.protocol==='http:'&&/^(?:192\.168|10\.\d+|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+$/.test(location.hostname)
+}
 export function relayURL(){
   const {origin,hostname}=location
   if(hostname==='stevefcmsky-commits.github.io')return 'https://pitlens.nicehyssop4096.chatgpt.site/api/pitlink'
-  if(hostname==='pitlens.nicehyssop4096.chatgpt.site'||hostname==='127.0.0.1'||hostname==='localhost')return origin+'/api/pitlink'
+  if(isLAN()||hostname==='pitlens.nicehyssop4096.chatgpt.site'||hostname==='127.0.0.1'||hostname==='localhost')return origin+'/api/pitlink'
   return ''
 }
 export const secret=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')

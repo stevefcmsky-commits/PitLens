@@ -1,6 +1,6 @@
 .crew-code{display:grid;justify-items:center;gap:8px}
 .crew-code canvas{display:block;width:100%!important;height:auto!important;image-rendering:pixelated}
-[data-mode=lab] #panel .crew-code button[data-act=enlarge]{padding:0;height:auto;width:min(100%,204px);border:none;cursor:zoom-in;background:#fff;overflow:hidden}
+[data-mode=lab] #panel .crew-code button[data-act=enlarge]{padding:0;height:auto;width:min(100%,244px);border:none;cursor:zoom-in;border-radius:4px;background:#fff;overflow:hidden}
 [data-mode=lab] #panel .crew-code.expanded button[data-act=enlarge]{width:100%;cursor:zoom-out}
 .crew-number,#room-code{font:600 21px Mono,monospace;letter-spacing:.08em;text-transform:uppercase;user-select:text}
 .pair-request{background:#15262b;border:1px solid #41777b;border-radius:10px;padding:15px;margin-bottom:16px}

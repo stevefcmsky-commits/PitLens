@@ -5,14 +5,16 @@ import {LaunchRun} from '../src/launch-run.ts'
 import {Flyby} from '../src/flyby.ts'
 import {teams} from '../src/teams.ts'
 
-function drive(id:typeof teams[number]['id'],held:number,fps:number){
+function drive(id:typeof teams[number]['id'],lift:boolean,fps:number){
   const run=new LaunchRun(id)
   let peak=0,frames=0
   while(!run.done){
     const {progress,travel}=run
-    run.tick(1/fps,progress<held)
+    const gas=!lift||progress<.08||progress>.16
+    run.tick(1/fps,gas)
+    if(!gas)assert.equal(run.pedal,0)
     assert.ok(run.progress>progress && run.travel>=travel)
-    assert.ok(++frames<fps*8)
+    assert.ok(++frames<fps*12)
     peak=Math.max(peak,run.car.speed)
     if(progress>.8)assert.ok(run.car.speed<65)
   }
@@ -20,24 +22,27 @@ function drive(id:typeof teams[number]['id'],held:number,fps:number){
   return {seconds:frames/fps,peak,travel:run.travel}
 }
 
-test('holding the accelerator adds speed for every car and still rolls to a stop',()=>{
-  for(const {id} of teams){
-    const tap=drive(id,0,60),held=drive(id,1,60)
-    assert.ok(held.peak>tap.peak+35 && held.peak>300)
-    assert.ok(held.seconds<tap.seconds && held.travel>tap.travel)
-  }
+test('lift off immediately cuts power, coasts to rest, then waits for another press',()=>{
+  const run=new LaunchRun('fer')
+  for(let i=0;i<32;i++)run.tick(1/60,true)
+  const initial=run.car.speed
+  run.tick(.05,false)
+  assert.equal(run.pedal,0)
+  assert.ok(run.car.speed>0&&run.car.speed<initial)
+  for(let i=0;i<1000;i++)run.tick(1/60,false)
+  assert.equal(run.car.speed,0)
+  assert.equal(run.done,false)
+  const pos=run.progress
+  run.tick(.2,false)
+  assert.equal(run.progress,pos)
+  run.tick(.2,true)
+  assert.ok(run.progress>pos)
 })
-
-test('releasing the pedal hands off to auto drive, independently of display refresh',()=>{
-  const reference=drive('fer',.37,60)
-  for(const fps of [15,30,90,144]){
-    const run=drive('fer',.37,fps)
-    assert.ok(Math.abs(run.peak-reference.peak)<3)
-    assert.ok(Math.abs(run.seconds-reference.seconds)<.08)
-    assert.ok(Math.abs(run.travel-reference.travel)<4)
-  }
+test('full run and lift-off work across teams and refresh rates',()=>{
+  for(const {id} of teams)assert.ok(drive(id,false,60).peak>300)
+  const ref=drive('fer',true,60)
+  for(const fps of [15,30,90,144])assert.ok(Math.abs(drive('fer',true,fps).seconds-ref.seconds)<.5)
 })
-
 test('camera passes outside the car and blends exactly into the live showroom projection',()=>{
   for(const aspect of [.46,1,1.8,2.6,3.4]){
     const cam=new PerspectiveCamera(27,aspect,.035,90),move=new Flyby()

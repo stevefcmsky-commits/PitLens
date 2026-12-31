@@ -2,38 +2,40 @@ import {MathUtils} from 'three'
 import {Bench} from './bench.ts'
 
 const {smoothstep,clamp}=MathUtils
-export const duration=7.5
+const braking=.535,runway=154
 
-// Camera time is independent of engine time. Holding the pedal selects the
-// straight-line power map. Letting go hands the car back to the auto run.
+// Drive the camera by distance. Only the braking zone is automatic.
 export class LaunchRun {
   readonly car:Bench
-  // Metres at playback speed. Simulation time is compressed in the film,
-  // but the moving road and wheels share the dashboard speed and shutter.
   travel=0
   progress=0
   pedal=0
   private approach=0
   get done(){return this.progress>=1}
+  get arriving(){return this.progress>=braking}
   constructor(id:ConstructorParameters<typeof Bench>[0]){
     this.car=new Bench(id)
+    this.car.straight=true
   }
   tick(dt:number,holding:boolean){
     const b=this.car
-    for(let left=dt;left>0&&!this.done;){
+    for(let left=dt;left>1e-9&&!this.done;){
       const h=Math.min(left,1/120)
       left-=h
-      const t=this.progress
-      this.pedal+=((holding?1:0)-this.pedal)*(1-Math.exp(-h*8))
-      const push=this.pedal*(1-smoothstep(t,.45,.57))
-      this.progress=clamp(t+h*(1+.21*push)/duration,0,1)
-      b.straight=push>.36
-      const coast=smoothstep(t,.488,.565)
-      if(t<.565)this.approach=b.speed
-      const brake=clamp(this.approach/295,.68,1)*.666*smoothstep(t,.566,.645)*(1-.56*smoothstep(t,.765,.912))*clamp(b.speed/16,.29,1)
+      const t=this.progress,gas=holding&&!this.arriving
+      if(!gas)b.throttle=0
+      const brake=this.arriving?clamp(this.approach/295,.35,1)*.657*smoothstep(t,braking,.622)*
+        (1-.54*smoothstep(t,.765,.912))*clamp(b.speed/16,.29,1):0
       const before=b.speed
-      b.step(h*(2.45+.94*push),(.91+.09*push)*(1-coast),brake,0)
+      b.step(h*(this.arriving?2.5:3.4),gas,brake,0)
+      this.pedal=b.throttle
       this.travel+=h*(before+b.speed)/7.2
+      if(this.arriving)this.progress=Math.min(1,t+h/7.5)
+      else{
+        const u=Math.min(1,this.travel/runway)
+        this.progress=braking*(.47*Math.sqrt(u)+.53*u)
+        if(this.arriving)this.approach=b.speed
+      }
     }
   }
 }

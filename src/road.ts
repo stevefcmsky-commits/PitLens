@@ -24,7 +24,7 @@ export class Road {
   private signs=brakeSigns()
   private stripe=new T.ShaderMaterial({
     uniforms:{signs:{value:this.signs}},
-    side:T.DoubleSide,transparent:true,depthWrite:false,
+    side:T.DoubleSide,transparent:true,depthWrite:true,
     vertexShader:`varying vec2 road,world;
       void main(){
         vec4 p=modelMatrix*vec4(position,1.);
@@ -51,7 +51,34 @@ export class Road {
         color=mix(color,mix(vec3(.61,.029,.052),vec3(.57),stripe),line(abs(z-5.17),.34));
         float spot=line(abs(mod(x+6.,12.)-6.),.13)*line(abs(z-5.74),.085);
         color+=vec3(1.,1.5,2.)*spot*detail;
-        if(z>39.){
+        if(z>59.){
+          // A canopy, tiers of spectators and a lit pit building share
+          // the track draw call. All patterns are in track metres.
+          float bay=fract(x/6.);
+          float v=fract(z/10.);
+          if(z>=100.){
+            color=mix(vec3(.015,.02,.03),vec3(.97),mod(floor(x*2.)+floor((z-100.)*2.),2.));
+          }else if(z>=90.){
+            color=mix(vec3(.018,.026,.037),vec3(1.,.08,.035),step(.72,v));
+            color+=vec3(.55,.65,.72)*line(abs(v-.1),.03);
+          }else if(z>=80.){
+            float windows=step(.045,bay)*step(.12,v)*step(v,.87);
+            color=mix(vec3(.035,.043,.056),vec3(.083,.13,.185),windows);
+            color+=vec3(.53,.72,.86)*windows*step(.8,v);
+            color+=vec3(.1,.16,.21)*step(.61,v)*step(.22,bay)*step(bay,.76);
+          }else if(z>=70.){
+            vec2 seat=vec2(x*1.9,v*14.);
+            float tone=fract(47.83*fract(dot(floor(seat),vec2(.12,.137))));
+            color=mix(vec3(.025,.046,.08),vec3(.186,.226,.29),tone);
+            color=mix(color,vec3(.67,.071,.062),step(.946,tone));
+            color*=.57+.43*step(.22,fract(seat.y));
+            color=mix(color,vec3(.034,.045,.063),step(.942,bay));
+          }else{
+            color=mix(vec3(.06,.075,.085),vec3(.39,.43,.46),step(.36,v));
+            color*=.72+.28*step(.44,fract(v*4.));
+            color+=vec3(.85,.14,.06)*step(.77,v)*step(.72,bay);
+          }
+        }else if(z>39.){
           color=texture2D(signs,vec2(x,z-40.)).rgb;
         }else if(z>29.){
           float bulbs=step(.07,fract(x*4.))*step(.08,fract((z-30.)*2.));
@@ -69,7 +96,9 @@ export class Road {
         }
         color=mix(color,vec3(.059,.085,.128),.52*smoothstep(70.,615.,distanceToEye));
         float fade=1.-smoothstep(425.,680.,distanceToEye);
-        gl_FragColor=vec4(color,z>20.?fade:fade*(1.-smoothstep(6.2,8.,z)));
+        float alpha=z>20.?fade:fade*(1.-smoothstep(6.2,8.,z));
+        if(alpha<.003)discard;
+        gl_FragColor=vec4(color,alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
@@ -89,7 +118,7 @@ export class Road {
       const pos:number[]=[],uv:number[]=[],index:number[]=[]
       // Close the stripe period at each sector seam so regenerating the
       // surrounding window never moves existing road paint.
-      const seams=points.filter(p=>p.x%sectorSize===0)
+      const seams=course.lap?[points[0],points.at(-1)!]:points.filter(p=>p.x%sectorSize===0)
       let start=0,base=0
       for(let i=0;i<points.length;i++){
         const p=points[i]
@@ -125,6 +154,49 @@ export class Road {
         }
         index.push(k,k+1,k+2,k+2,k+1,k+3)
       }
+      // A low guard rail follows the outer edge of fast bends. On the
+      // starting straight, pit bays face a raked grandstand across the grid.
+      const ribbon=(a:CoursePoint,b:CoursePoint,edge:number,top:number,y:number,h:number,v:number)=>{
+        const k=pos.length/3
+        for(const p of [a,b])for(const up of [0,1]){
+          const offset=up?top:edge
+          pos.push(p.x-this.origin+offset*Math.sin(p.heading),y+h*up,p.z+offset*Math.cos(p.heading))
+          uv.push(course.lap?p.at:p.at-seams[0].at+this.origin,v+9.99*up)
+        }
+        index.push(k,k+1,k+2,k+2,k+1,k+3)
+      }
+      for(let i=1;i<points.length;i++){
+        const a=points[i-1],b=points[i]
+        if(course.lap&&a.z<.01&&a.z>-.01&&Math.abs(a.x)<230){
+          ribbon(a,b,-18,-18,0,5,80)
+          ribbon(a,b,-18,-18,5,3.6,80)
+          ribbon(a,b,-17.6,-17.6,8.6,.72,90)
+          ribbon(a,b,16,32,1.2,8.5,70)
+          ribbon(a,b,16,16,0,1.2,60)
+          ribbon(a,b,15,33,12,-1.8,80)
+          ribbon(a,b,15,15,12,.54,90)
+          if(i%3===0){
+            board(a,30,.16,0,10.6,29,.98)
+            board(a,17,.1,0,11.9,29,.98)
+          }
+        }
+        for(const side of [-1,1]){
+          if(a.curve*side>.006)continue
+          const edge=side*13
+          ribbon(a,b,edge,edge,0,.92,60)
+        }
+      }
+      if(course.lap){
+        const start=points[0]
+        for(const side of [-1,1])board(start,side*8,.24,0,6.9,29,.98)
+        board(start,0,8.24,5.72,1.18,100,1.99)
+        board(start,0,3,5.36,.36,90,9.9)
+        const k=pos.length/3
+        for(const x of [-.5,.5])for(const z of [-4.7,4.7]){
+          pos.push(x,.012,z);uv.push(z,100+x+.5)
+        }
+        index.push(k,k+1,k+2,k+2,k+1,k+3)
+      }
       let last=-30,light=-65
       // Mark actual distances before a bend, on the outside of its entry.
       // Place a board only when the whole run-up is straight.
@@ -144,7 +216,7 @@ export class Road {
       }
       for(const p of points){
         // Re-anchor the spacing as well as the paint at sector boundaries.
-        if(p.x%sectorSize===0){last=p.at-30;light=p.at-26}
+        if(!course.lap&&p.x%sectorSize===0){last=p.at-30;light=p.at-26}
         if(p.at-light>=64){
           light=p.at
           for(const side of [-1,1]){

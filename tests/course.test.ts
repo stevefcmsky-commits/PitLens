@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Course,sector,sectorSize,type Route} from '../src/course.ts'
+import {LapTimer,Course,sector,sectorSize,type Route} from '../src/course.ts'
 import {DrivePath} from '../src/drive-path.ts'
 
 const options:Route={seed:58271,profile:'mixed'}
@@ -69,4 +69,36 @@ test('sprint provides a kilometre-scale long sightline with a reproducible bend 
     const turn=c.locate(-960,0)
     assert.ok(Number.isFinite(turn.ahead)&&turn.ahead>0&&turn.turn!==0)
   }
+})
+
+test('closed circuits return to the starting tangent, wrap braking hints and use the same tyres and map',()=>{
+  for(let seed=10325;seed<10425;seed++){
+    const c=new Course({seed,profile:'circuit'})
+    const end=c.points.at(-1)!,prev=c.points.at(-2)!
+    assert.ok(c.lap>2400&&c.lap<4500)
+    assert.ok(Math.abs(Math.abs(end.heading)-Math.PI*2)<1e-8)
+    assert.ok(Math.abs(prev.z)<1e-7&&prev.x>0&&prev.x<=5.001)
+    assert.ok(c.locate(8,0).ahead>200)
+    assert.ok(Math.abs(c.locate(8,0).ahead-8-c.locate(0,0).ahead)<.01)
+    for(let i=0;i<c.points.length;i+=9){
+      const a=c.points[i]
+      assert.ok(c.width(a.x,a.z)<1e-6)
+      assert.ok(Math.abs(c.width(a.x+4*Math.sin(a.heading),a.z+4*Math.cos(a.heading))-4)<.11)
+    }
+    assert.equal(c.update(780),false)
+  }
+})
+test('timing counts only forward laps, rejects shortcuts and keeps a valid personal best',()=>{
+  const lap=new LapTimer(1000)
+  lap.step(997,0,.1);lap.step(0,0,.1)
+  assert.equal(lap.number,1)
+  const run=(off=false)=>{for(let i=1;i<=100;i++)lap.step(i*10%1000,off&&i===25?9:0,.1)}
+  run();const best=lap.best
+  assert.ok(best>10&&best<10.3)
+  run(true);assert.equal(lap.last,0)
+  lap.step(480,0,.1)
+  for(let i=49;i<=100;i++)lap.step(i*10%1000,0,.1)
+  assert.equal(lap.last,0)
+  assert.equal(lap.best,best)
+  assert.equal(lap.number,4)
 })

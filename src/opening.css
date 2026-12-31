@@ -37,16 +37,16 @@ body.launching #horizon.grid-light:before{display:none}
 .launch-meter span{display:grid;gap:9px;font:500 11px Mono,monospace;color:#b5bbc4;letter-spacing:.07em}
 .launch-meter em{font:700 21px/1.2 Cond,sans-serif;color:white;border:1px solid #ffffff4f;border-radius:3px;text-align:center}
 .launch-meter i{position:absolute;inset:auto 0 -14px;height:3px;background:linear-gradient(90deg,var(--team) calc(100%*var(--rpm,0)),#ffffff30 0);mask-image:repeating-linear-gradient(115deg,#000 0 5%,transparent 5% 6.5%);opacity:var(--rpm,0)}
-#opening [data-launch]{position:absolute;left:50%;bottom:calc(var(--base)*.75);transform:translateX(-50%);display:flex;flex-direction:column;gap:16px;min-width:144px;letter-spacing:.14em;font:600 13px Barlow,sans-serif;touch-action:none;-webkit-touch-callout:none;transition:opacity .46s,transform .56s}
-#opening .pedal{display:grid;place-items:center;position:relative;width:var(--disc);height:var(--disc);border-radius:50%;background:#f8f8f6;color:#08090b;transition:background .18s,color .18s,transform .18s,box-shadow .3s}
-#opening .pedal svg{width:52%;margin-left:6%}
-#opening .pedal:before,#opening .pedal:after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid #ffffff4d}
-#opening .pedal:after{border:none;inset:-7px;background:conic-gradient(var(--team) calc(var(--boost,0)*1turn),transparent 0);mask-image:radial-gradient(closest-side,transparent calc(100% - 2px),black calc(100% - 1.5px))}
-#opening [data-launch]:hover .pedal{box-shadow:0 0 36px #ffffff30}
-#opening.pressed [data-launch] .pedal{background:var(--team);color:#fff;transform:scale(.91);box-shadow:0 0 52px color-mix(in srgb,var(--team) 46%,transparent)}
-#opening kbd{border:1px solid #ffffff42;color:#dbdee4;font:11px Mono,monospace;border-radius:4px;padding:2px 7px;margin-left:4px}
-#opening.coasting [data-launch]{opacity:0;transform:translate(-50%,10px);pointer-events:none}
-@media(pointer:coarse),(max-width:700px),(max-height:520px){#opening kbd{display:none}}
+#opening [data-launch]{position:absolute;left:50%;bottom:var(--base);transform:translateX(-50%);height:46px;width:clamp(192px,16vw,272px);padding:0 18px;justify-content:space-between;isolation:isolate;background:#151619b8;border:1px solid #ffffff4a;border-radius:4px;overflow:hidden;letter-spacing:.1em;font:600 13px Barlow,sans-serif;touch-action:none;-webkit-touch-callout:none;transition:opacity .3s,transform .26s cubic-bezier(.2,.84,.25,1.25),border-color .2s}
+#opening .pedal{position:absolute;inset:0;z-index:-1;transform-origin:left;transform:scaleX(var(--boost,0));background:linear-gradient(100deg,color-mix(in srgb,var(--team) 52%,#080808),color-mix(in srgb,var(--team) 84%,#111))}
+#opening .pedal-label{display:inline-flex;align-items:center;gap:12px}
+#opening .pedal-label:before{content:"";width:16px;height:12px;background:repeating-linear-gradient(90deg,var(--team) 0 3px,transparent 3px 6px);transform:skewX(-19deg)}
+#opening kbd{border:1px solid #ffffff50;color:#ebedf2;font:11px Mono,monospace;border-radius:3px;padding:2px 7px}
+#opening.pressed [data-launch]{transform:translateX(-50%) scale(.976);transition-duration:.08s;border-color:var(--team)}
+#opening.coasting [data-launch]{opacity:0;transform:translate(-50%,8px);pointer-events:none}
+@media(hover:hover){#opening [data-launch]:hover{border-color:var(--team)}}
+@media(prefers-reduced-motion:reduce){#opening [data-launch]{transition:none}}
+@media(pointer:coarse),(max-width:700px),(max-height:520px){#opening kbd{display:none}#opening [data-launch]{justify-content:center;width:min(47vw,218px)}}
 @media(max-width:700px){
   #opening{--x:5vw;--gauge:52px;--base:max(5dvh,28px,env(safe-area-inset-bottom))}
   #opening .brand{gap:5px}
@@ -59,7 +59,7 @@ body.launching #horizon.grid-light:before{display:none}
   .launch-title small{font-size:11px}
 }
 @media(max-width:670px) and (orientation:portrait){
-  .launch-title,.launch-meter{bottom:calc(var(--base) + clamp(114px,14dvh,160px))}
+  .launch-title,.launch-meter{bottom:calc(var(--base) + clamp(76px,10dvh,112px))}
   .team-wall{top:33%;transform:translate(-50%,-50%) scaleX(1.02)}
   .launching #stage:before{background:linear-gradient(#020304,transparent) top/100% 17% no-repeat,linear-gradient(transparent,#02030488 45%,#020304) bottom/100% 40% no-repeat}
   #opening [data-launch]{bottom:var(--base)}
@@ -67,7 +67,7 @@ body.launching #horizon.grid-light:before{display:none}
 @media(max-height:560px) and (orientation:landscape){
   #opening{--base:17px;--y:7px;--gauge:46px;--disc:41px}
   .launch-title b{display:none}
-  #opening [data-launch]{flex-direction:row;gap:14px}
+  #opening [data-launch]{height:38px;width:160px}
   .launch-meter i{bottom:-8px}
   .launch-title div,.launch-meter span{gap:4px}
   .launch-title strong{font-size:14px}

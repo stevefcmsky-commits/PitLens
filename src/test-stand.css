@@ -177,3 +177,6 @@
 .route-menu .map-range span{margin-right:auto}
 .route-menu .map-range button{font-size:12px;min-height:32px;padding:6px 12px}
 @media(max-width:420px){.route-menu .map-range button{padding:5px 7px}.route-menu .route-options{gap:4px}.route-menu .route-options button{font-size:11px}}
+
+.course-map i{position:absolute;top:16%;left:0;right:0;color:#f5f8fc;font:600 clamp(10px,1.05vw,15px) Barlow,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.025em;pointer-events:none;text-shadow:0 1px 3px #03050a}
+@media(max-width:520px),(max-height:560px){.course-map i{font-size:9px;top:15%}}

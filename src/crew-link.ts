@@ -1,4 +1,4 @@
-import {HostLink,relayURL,secret,type PairRequest} from './pitlink'
+import {HostLink,isLAN,relayURL,secret,type PairRequest} from './pitlink'
 import type {StopStatus} from './crew-service'
 import {Peer,type DataConnection} from 'peerjs'
 
@@ -66,6 +66,7 @@ export class Room{
      this.peer?.destroy();this.seats.clear()
      changed()
    }
+   if(isLAN()){this.directFailed=true;return}
    let peer:Peer
    try{peer=this.peer=new Peer(this.id)}
    catch{this.directFailed=true;return}
@@ -114,7 +115,7 @@ export class Room{
  online(role:Role){return this.direct(role)||this.relayed(role)}
  send(state:Telemetry){if(this.fallback)this.fallback.state=state;for(const c of this.seats.values())transmit(c,state)}
  link(role:Role,lang:string,controller:string){
-   return controller+'?v=41#remote/'+role+'/'+this.id+'/'+this.keys[role]+'/'+lang
+   return controller+'?v=51#remote/'+role+'/'+this.id+'/'+this.keys[role]+'/'+lang
  }
  dispose(){
    this.alive=false

@@ -1,7 +1,7 @@
 import {stations,stationCommand} from './crew-stations'
 import {validStatus} from './crew-service'
 import {Peer,type DataConnection} from 'peerjs'
-import {PhoneLink,relayURL} from './pitlink'
+import {PhoneLink,isLAN,relayURL} from './pitlink'
 import {validCode,normalizeCode,address,transmit,Pads,calls,compounds,type Telemetry,type Compound} from './crew-link'
 import {clamp,textAt} from './lab-view'
 import {$,logo,t} from './ui'
@@ -68,6 +68,10 @@ export function remote(){
  const join=$<HTMLButtonElement>('#join'),exit=$('#disconnect'),control=$('#controls'),intro=$('#invite')
  let link:PhoneLink|undefined,waiting=false
  const alternate=$<HTMLButtonElement>('#backup')
+ if(isLAN()){
+   alternate.hidden=true
+   textAt($('#pair-state'),t('局域网模式 · 请与电脑连接同一可信网络。使用滑杆转向。','LAN · Use the same trusted network. Drag to steer.'))
+ }
  const send=(data:unknown)=>link?link.send(data):transmit(channel,data)
  const signal=new AbortController()
  const pads=new Pads(control,signal.signal,sendDrive)
@@ -93,7 +97,7 @@ export function remote(){
    last=performance.now()
    if(!joined){
      joined=true;clearTimeout(deadline);intro.hidden=true;exit.hidden=control.hidden=false
-     $('#remote header small').textContent=link?'PITLENS  /  HTTPS':'PITLENS  /  P2P'
+     $('#remote header small').textContent=link?(isLAN()?'PITLENS  /  LAN':'PITLENS  /  HTTPS'):'PITLENS  /  P2P'
    }
    for(const [id,value] of Object.entries({rig:v.car.slice(0,24),kmh:v.speed,rpm:v.rpm,gear:v.gear,tyre:v.tyre.toUpperCase(),turn:'↔ '+v.steer+'%'}))textAt($('#'+id),String(value))
    $('.rev i').style.transform='scaleX('+clamp(v.rpm/12000,0,1)+')'
@@ -138,7 +142,7 @@ export function remote(){
  const messages:Record<string,string>={
    slow:t('转发请求多次超时。保持电脑页面打开，检查两端网络后重试。','Relay timed out. Keep the host open, check both connections and retry.'),
    blocked:t('网站拒绝了转发请求。请在 Safari 中打开邀请，完成网站验证后重试。','The site declined the relay request. Open the link in Safari and complete any site check.'),
-   network:t('手机访问不到转发服务。请切换 Wi-Fi 或移动网络后重试。','Relay unreachable. Try another Wi-Fi or cellular network.'),
+   network:t('手机无法访问转发服务。可让电脑运行便携版「启动局域网联机」，连接同一 Wi-Fi 后重扫。','Relay unreachable. Try another Wi-Fi or cellular network.'),
    missing:t('当前站点没有转发服务，请使用在线版主机生成新邀请。','Relay missing. Create a new invitation on the hosted site.'),
    server:t('转发服务暂时没有回应，请稍后重试。','Relay service error. Retry shortly.'),
    busy:t('席位已被使用。请先断开原手机，或在电脑重新配对。','Seat occupied. Disconnect the previous phone or start a new room.'),
@@ -146,7 +150,7 @@ export function remote(){
    expired:t('邀请已过期，请回电脑重新扫码。','Invitation expired. Scan a fresh code on the host.'),
    offline:t('找不到主机。请保持电脑的联机页打开，换车或刷新后要重新扫码。','Host not found. Keep the host open and rescan after reloading or changing cars.'),
    timeout:t('主机未回应。请让电脑保持在联机页，再试一次。','No response. Keep the host tab visible and try again.'),
-   unavailable:t('备用通道暂时无法访问。请检查网络，再点连接主机。','Relay unavailable. Check your connection and retry.'),
+   unavailable:t('通道不可用。可在电脑运行便携版「启动局域网联机」，连接同一 Wi-Fi 后重扫。','Relay unavailable. Check your connection and retry.'),
    closed:t('连接已断开。请确认电脑仍在联机，再点连接主机。','Disconnected. Check the host and tap Connect.'),
    left:t('已断开连接。','Disconnected.')
  }
@@ -167,7 +171,7 @@ export function remote(){
    if(!relayURL()){close('timeout');return}
    join.disabled=alternate.disabled=true
    waiting=false
-   note(t('正在通过本站备用通道连接…','Connecting through the site relay…'))
+   note(isLAN()?t('正在连接局域网主机…','Connecting on LAN…'):t('正在通过本站备用通道连接…','Connecting through the site relay…'))
    deadline=window.setTimeout(()=>close('timeout'),38000)
    const candidate=link=new PhoneLink(room.slice(3),driver?'driver':'engineer',typed?undefined:key,r=>{
      if(link!==candidate)return
@@ -179,7 +183,7 @@ export function remote(){
  }
  alternate.onclick=backup
  join.onclick=()=>{
-   if(typeof RTCPeerConnection==='undefined'){backup();return}
+   if(isLAN()||typeof RTCPeerConnection==='undefined'){backup();return}
    join.disabled=true
    note(t('正在寻找主机…','Finding the host…'))
    try{
