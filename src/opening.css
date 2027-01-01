@@ -127,3 +127,18 @@ body.launching #horizon.grid-light:before{display:none}
 /* Let the factory occupy the screen; the finished hero controls appear only
    as the last components seat themselves, without a separate scene/cut. */
 #opening[data-state=assembling] > *{opacity:var(--assembly-ui,0);pointer-events:none}
+
+/* Dedicated satin-black throttle: no generic grey glass capsule. */
+#opening [data-launch]:not([data-glass]){
+  height:48px;width:clamp(192px,15.7vw,254px);border:1px solid #30343b;border-radius:10px;
+  background:linear-gradient(157deg,#16191e 0%,#0a0c10 24%,#07080a 85%);
+  box-shadow:inset 0 1px 0 #ffffff19,inset 0 -1px 0 #000,0 8px 22px #0009;
+  color:#f1f3f5;letter-spacing:.035em;transition:opacity .3s,transform .18s,border-color .2s,box-shadow .2s
+}
+#opening [data-launch]:not([data-glass])::before{left:13px;right:13px;bottom:5px;height:2px;background:#272a30;border-radius:2px}
+#opening [data-launch]:not([data-glass]) .pedal{inset:0 13px;background:none}
+#opening [data-launch]:not([data-glass]) .pedal::after{bottom:5px;height:2px;background:var(--team);box-shadow:0 0 7px color-mix(in srgb,var(--team) 70%,transparent);border-right:1px solid #f6f9ff;border-radius:2px}
+#opening [data-launch]:not([data-glass]) kbd{border:1px solid #373b42;color:#aeb4bd;background:#0b0d11;font-size:10px}
+#opening.pressed [data-launch]:not([data-glass]){background:linear-gradient(157deg,#101218,#070809);border-color:color-mix(in srgb,var(--team) 40%,#262a30);box-shadow:inset 0 2px 8px #000,0 0 10px color-mix(in srgb,var(--team) 13%,transparent)}
+@media(max-width:700px){#opening [data-launch]:not([data-glass]){width:min(52vw,218px);height:44px}}
+@media(max-height:560px) and (orientation:landscape){#opening [data-launch]:not([data-glass]){height:38px;width:172px}}

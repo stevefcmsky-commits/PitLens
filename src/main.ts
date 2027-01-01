@@ -2,7 +2,6 @@ import {pins,surfacePoint} from './anchors'
 import {currentRoute,selectRoute} from './route-menu'
 import {Tour} from './tour'
 import {Opening} from './opening'
-import {assemblyPhase} from './assembly-motion.ts'
 import {loadRobot} from './robot-tools'
 import {setupGlass} from './glass'
 import {lastCar,rememberCar} from './entry-choice'
@@ -640,8 +639,7 @@ async function main(){
   $('#load-brand').innerHTML=logo
   function stage(n:number,label:string){
     $('#load-step').textContent=label
-    $('#load-count').textContent='0'+n+' / 04'
-    $<HTMLProgressElement>('#loading progress').value=n
+    loader.dataset.step=String(n)
   }
   stage(1,t('准备展厅','Preparing studio'))
   // Let the first paint precede shader and environment setup.
@@ -662,36 +660,34 @@ async function main(){
   sound.welcome()
   if(sound.waiting)navigation()
   const model=await factory
+  const skipEvents=new AbortController()
+  let skipTimer=0
   const completeLoading=()=>{
     if(loader.classList.contains('ready'))return
     stage(4,t('组装完成','Ready'))
     loader.classList.add('ready')
     loader.querySelector<HTMLButtonElement>('#load-skip')!.hidden=true
+    loader.classList.remove('skip-visible')
+    skipEvents.abort()
+    window.clearTimeout(skipTimer)
     window.setTimeout(()=>loader.remove(),650)
   }
   if(model&&!scene&&!reduced){
-    const labels=[
-      t('底板与生存舱','Floor & survival cell'),
-      t('动力单元与悬挂','Power unit & suspension'),
-      t('车身与空气动力','Bodywork & aerodynamics'),
-      t('车轮与细节','Wheels & finishing'),
-      t('锁定全部部件','Final fit')
-    ]
-    let last=-1
     const skip=$<HTMLButtonElement>('#load-skip')
     skip.hidden=false;skip.textContent=t('跳过动画','Skip')
     skip.onclick=()=>opening?.finishAssembly()
-    playOpening({model,progress:progress=>{
-      if(progress>=1){completeLoading();return}
-      const phase=assemblyPhase(progress)
-      if(phase!==last){
-        last=phase
-        $('#load-step').textContent=labels[phase]
-        $('#load-count').textContent='0'+(phase+1)+' / 05'
-      }
-      $<HTMLProgressElement>('#loading progress').value=3+progress
-      loader.style.setProperty('--assembly-ui',String(Math.max(0,Math.min(1,(progress-.78)/.22))))
-    }})
+    const revealSkip=()=>{
+      loader.classList.add('skip-visible')
+      window.clearTimeout(skipTimer)
+      skipTimer=window.setTimeout(()=>{
+        if(document.activeElement!==skip&&!skip.matches(':hover'))loader.classList.remove('skip-visible')
+      },2400)
+    }
+    loader.addEventListener('pointermove',revealSkip,{passive:true,signal:skipEvents.signal})
+    loader.addEventListener('pointerdown',revealSkip,{passive:true,signal:skipEvents.signal})
+    skip.addEventListener('focus',revealSkip,{signal:skipEvents.signal})
+    skip.addEventListener('blur',()=>loader.classList.remove('skip-visible'),{signal:skipEvents.signal})
+    playOpening({model,progress:p=>{if(p>=1)completeLoading()}})
     s.draw()
     loader.classList.add('assembling')
   }else if(reduced)loader.remove()

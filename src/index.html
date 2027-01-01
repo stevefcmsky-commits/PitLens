@@ -26,12 +26,10 @@
 <dialog id="dialog"></dialog>
 <div id="on-air" role="status" hidden></div>
 <div id="toast" role="status" hidden></div>
-<div id="loading" role="status" aria-live="polite">
+<div id="loading">
   <div class="brand" id="load-brand"><b>PITLENS</b></div>
-  <div class="intro">
-    <progress value="1" max="4" aria-label="装配进度"></progress>
-    <div class="load-caption"><b id="load-name">2026 / F1</b><span id="load-step">正在准备展厅</span><small id="load-count">01 / 04</small><button type="button" id="load-skip" hidden>Skip</button></div>
-  </div>
+  <div class="intro" role="status" aria-live="polite"><span id="load-step">正在准备展厅</span></div>
+  <button type="button" id="load-skip" hidden>Skip</button>
 </div>
 <script>/*APP*/</script>
 </body></html>

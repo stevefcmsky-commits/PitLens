@@ -50,7 +50,7 @@ export class Opening {
       </div>
       <button type="button" class="launch-title" data-choose aria-haspopup="dialog"></button>
       <div class="launch-meter"><b>000</b><span><em>N</em>KM/H</span><i></i></div>
-      <button type="button" data-launch data-glass aria-keyshortcuts="Space">
+      <button type="button" data-launch aria-keyshortcuts="Space">
         <span class="pedal" aria-hidden="true"></span><span class="pedal-label">${t('按住加速','Hold throttle')}</span><kbd>${t('空格','SPACE')}</kbd><output aria-live="off">0%</output></button>`
     this.readout=this.root.querySelector('.launch-meter b')!
     this.gear=this.root.querySelector('em')!
@@ -160,8 +160,8 @@ export class Opening {
       const p=advanceAssembly(this.assemblyProgress,dt)
       this.assemblyProgress=p
       this.root.dataset.assembly=String(p.toFixed(3))
-      this.root.style.setProperty('--assembly-ui',String(smootherstep(p,.78,1)))
-      this.wall.style.opacity=String(smootherstep(p,.64,.96))
+      this.root.style.setProperty('--assembly-ui',String(smootherstep(p,.88,1)))
+      this.wall.style.opacity=String(smootherstep(p,.79,.985))
       if(p>=1)this.finishAssembly()
       else this.intro?.progress(p)
       return true

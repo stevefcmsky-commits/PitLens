@@ -97,9 +97,9 @@ function motor(f:Fixture){
 export const bedHeight=.082,baseHeight=.121+bedHeight
 export class RobotTools {
   readonly fixture=new T.MeshStandardMaterial({vertexColors:true,metalness:.76,roughness:.32})
-  readonly cast=new T.MeshStandardMaterial({color:0xc3c8c9,metalness:.44,roughness:.36})
-  readonly graphite=new T.MeshStandardMaterial({color:0x373d46,metalness:.64,roughness:.33})
-  readonly shaft=new T.MeshStandardMaterial({color:0x9aa5ae,metalness:.86,roughness:.25})
+  readonly cast=new T.MeshStandardMaterial({color:0x69737b,metalness:.48,roughness:.46})
+  readonly graphite=new T.MeshStandardMaterial({color:0x303740,metalness:.57,roughness:.43})
+  readonly shaft=new T.MeshStandardMaterial({color:0x9aa5ae,metalness:.82,roughness:.31})
   readonly rubber=new T.MeshStandardMaterial({color:0x11141a,roughness:.7})
   readonly ram=new T.CylinderGeometry(.031,.031,1,14)
   readonly rod=new T.CylinderGeometry(.021,.021,1,14)

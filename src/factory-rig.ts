@@ -11,7 +11,7 @@ export class FactoryRig {
   private tools:RobotTools
   private arms:Robot[]
   private lights:{light:T.DirectionalLight,intensity:number,position:T.Vector3}[]
-  private strip=new T.PointLight(0xe1f2ff,0,4.7,2)
+  private strip=new T.SpotLight(0xe1f2ff,0,6.2,.30,.80,2)
   private env:number
   private rotation:number
   private exposure:number
@@ -30,7 +30,7 @@ export class FactoryRig {
       )
     }
     this.root.name='assembly-cell'
-    this.root.add(...this.arms.map(a=>a.root),this.strip)
+    this.root.add(...this.arms.map(a=>a.root),this.strip,this.strip.target)
     studio.scene.add(this.root)
     this.env=studio.scene.environmentIntensity
     this.rotation=studio.scene.environmentRotation.y
@@ -42,16 +42,18 @@ export class FactoryRig {
     for(const arm of this.arms)arm.update(p)
     const reveal=smootherstep(p,.80,.995)
     const travel=smootherstep(p,.10,.79)
-    const sweep=Math.sin(Math.PI*2*(p+.08))**2
+    const sweep=.5+.5*Math.sin(Math.PI*6*p-.7)
+    const darkPaint=['rbr','mer','amr','wil','cad'].includes(this.studio.car.team.id)
     const {renderer,scene}=this.studio
-    this.strip.position.set(1.85-4.25*travel,2.26-.62*travel,-.8-.48*sweep)
-    this.strip.intensity=(1-reveal)*(2.45+2.6*sweep)
-    renderer.toneMappingExposure=this.exposure*lerp(.88+.10*sweep,1,reveal)
-    scene.environmentIntensity=this.env*lerp(.68+.14*sweep,1,reveal)
+    this.strip.position.set(2.25-4.65*travel,2.8-.56*travel,-1.35-.36*sweep)
+    this.strip.target.position.set(1.75-4.20*travel,.48,-.18+.28*Math.sin(p*Math.PI*3))
+    this.strip.intensity=(1-reveal)*(6.5+9*sweep*sweep)
+    renderer.toneMappingExposure=this.exposure*lerp(.55+.22*sweep,1,reveal)
+    scene.environmentIntensity=this.env*lerp(.26+.20*sweep,1,reveal)
     scene.environmentRotation.y=this.rotation+(.65-1.3*travel)*(1-reveal)
     this.lights.forEach(({light,intensity,position},i)=>{
       const k=i%2?1-sweep:sweep
-      light.intensity=intensity*lerp(.29+1.12*k,1,reveal)
+      light.intensity=intensity*lerp(.11+(.88+(darkPaint&&i%2?.16:0))*k,1,reveal)
       light.position.set(position.x+(i%2?-1:1)*(travel*6-3)*(1-reveal),position.y+.7*(1-reveal),position.z)
     })
   }

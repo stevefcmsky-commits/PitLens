@@ -42,7 +42,7 @@ export class IntroAssembly {
   private limit:number
   constructor(private studio:Studio,model:Group){
     this.limit=studio.openingPixelLimit
-    studio.openingPixelLimit=1350000
+    studio.openingPixelLimit=950000
     studio.resize()
     this.factory=new FactoryRig(studio,model)
     this.parts=studio.car.pieces.map(part=>{

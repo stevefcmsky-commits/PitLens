@@ -79,3 +79,7 @@ FW48 进气口、背鳍与侧箱参考[威廉姆斯巴林测试照片](https://w
 ## 高挡稳态声
 
 `assets/steady.wav` 由 `tools/steady-load.py` 从本项目 drive.wav 中的 400130 录音片段提取频谱并重建恒定负荷声，沿用原有署名和许可。声调由模拟转速驱动，不是 2026 车队现场采录。
+
+## Industrial assembly robot / 工业装配机械臂
+
+The IRB 4600 visual meshes are adapted from the ROS-Industrial [ABB IRB 4600 support package](https://github.com/ros-industrial/abb/tree/45f4769d826cf3ac62a65495f2db67b78b0c81df/abb_irb4600_support), distributed under Apache-2.0. PitLens converts the geometry, modifies the materials and animation, and adds original tools and fixtures. See [the license and attribution](assets/irb4600-LICENSE.txt). ABB is not affiliated with or endorsing PitLens.
