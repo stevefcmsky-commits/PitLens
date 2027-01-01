@@ -301,7 +301,7 @@ function draw(team) {
     g.fillStyle=pink
     g.fill(new Path2D('M-2.725 0 Q-2.725 -.048 -2.66 -.061 L-2.41 -.085 L-1.98 -.110 L-1.01 -.17 L-1.01 .17 L-1.98 .110 L-2.41 .085 L-2.66 .061 Q-2.725 .048 -2.725 0Z'))
     stamp(-2.653,0,.111,.069,()=>poly(dark,0,.96,.46,.02,.56,.02,.85,.59,1,.59,.94,.742,.89,.742,1,.957,.797,.957,.68,.742,.377,.742,.437,.597,.605,.597,.491,.351,.196,.957),Math.PI/2)
-    text('A526',-2.707,0,.043,.013,dark,Math.PI/2,'900')
+    text('A526',-2.707,0,.046,.014,dark,Math.PI/2,'900')
     for(const [label,x,w,h] of [['eni',-2.51,.105,.038],['MSC',-2.394,.108,.038],['Microsoft',-2.29,.128,.025],['MOBILIZE',-2.19,.115,.019],['PIRELLI',-2.08,.108,.021],['BINANCE',-1.98,.12,.024],['BRB',-1.87,.105,.034],['BWT',-1.76,.136,.045],['10',-1.526,.15,.099]]){
       text(label,x,0,w,h,dark,Math.PI/2,'900')
     }
@@ -485,7 +485,7 @@ function instruments([id,item]){
       let grain=0
       for(let x=0;x<1024;x++){
         grain=.91*grain+3.2*(random()-.5)
-        const wearBand=2*Math.sin(y*.092)+1.4*Math.sin(y*.27)+2.8*Math.sin(y*.027)
+        const wearBand=id==='alp'?.55*Math.sin(y*.092)+.42*Math.sin(y*.27)+.78*Math.sin(y*.027):2*Math.sin(y*.092)+1.4*Math.sin(y*.27)+2.8*Math.sin(y*.027)
           const shade=17+wear*(6+wearBand+track+grain+random()*5+Math.max(0,random()-.976)*970)
         pixels.data.set([shade,shade,shade+2,255],(1024*y+x)*4)
       }
@@ -525,10 +525,10 @@ function instruments([id,item]){
     for(let j=0;j<21;j++){g.fillStyle='#111';g.fillRect(-33+3*j,-430,1+j%2,12)}
     g.restore()
     const wallInk='#f1d354'
-    g.strokeStyle=wallInk;g.lineWidth=5;g.beginPath();g.arc(0,0,358,0,Math.PI*2);g.stroke()
-    for(let k=0;k<4;k++){
-      const title=k%2?'P ZERO':'PIRELLI'
-      const a=k%2?.155:.124
+    if(id!=='alp'){g.strokeStyle=wallInk;g.lineWidth=5;g.beginPath();g.arc(0,0,358,0,Math.PI*2);g.stroke()}
+    for(const k of id==='alp'?[0,2]:[0,1,2,3]){
+      const title=id==='alp'?(k===0?'PIRELLI':'P ZERO'):(k%2?'P ZERO':'PIRELLI')
+      const a=title==='P ZERO'?.155:.124
       for(let i=0;i<title.length;i++){
         g.save();g.rotate(Math.PI/2*k+(i-(title.length-1)/2)*a)
         g.fillStyle=wallInk;g.textAlign='center';g.font='900 italic 69px Arial Black,Arial'
@@ -543,13 +543,43 @@ function instruments([id,item]){
   }
   return canvas.toDataURL().split(',')[1]
 }
+function alpineFlank(){
+  const c=document.createElement('canvas')
+  c.width=2048;c.height=1024
+  const g=c.getContext('2d'),sx=c.width/1.9,sy=c.height/1.48
+  g.fillStyle='#10141b';g.fillRect(0,0,c.width,c.height)
+  // Separate left and right strips. Draw the blue shoulder along the selected
+  // geometry, carbon underneath, rather than borrowing the front-wing atlas.
+  for(const hand of [1,-1]){
+    g.setTransform(hand*sx,0,0,-sy,hand>0?2.8*sx:-.9*sx,(hand>0?.74:1.48)*sy)
+    const poly=(fill,p)=>{g.fillStyle=fill;g.beginPath();g.moveTo(...p[0]);for(const v of p.slice(1))g.lineTo(...v);g.closePath();g.fill()}
+    const top=[[-2.8,.187],[-2.74,.208],[-2.66,.246],[-2.47,.322],[-2.30,.375],[-2.11,.441],[-1.985,.482],[-1.673,.592],[-1.482,.628],[-1.268,.649],[-.9,.655]]
+    const blue=top.map(([x,y])=>[x,y-.025-(x> -1.98?.024:0)])
+    g.save();g.beginPath();g.rect(-2.8,0,1.9,.74);g.clip()
+    g.strokeStyle='rgba(80,90,101,.18)';g.lineWidth=.0009
+    for(let k=-3.5;k<-.1;k+=.005){g.beginPath();g.moveTo(k,0);g.lineTo(k+.74,.74);g.stroke()}
+    poly('#0864b5',[...top.map(([x,y])=>[x,y+.016]),...blue.reverse()])
+    const mark=(words,x,y,w,h,angle=0)=>{
+      g.save();g.translate(x,y);g.rotate(angle);g.scale(hand,-1);g.fillStyle='#f4f4f5';g.font='900 100px Arial'
+      const m=g.measureText(words);g.scale(w/m.width,h/(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent))
+      g.fillText(words,-m.width*.5,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)*.5);g.restore()
+    }
+    mark('INFINOX',-2.286,.274,.291,.047,.29)
+    mark('FIA',-1.908,.405,.067,.033,.20)
+    mark('MSC',-1.213,.509,.262,.083,.03)
+    mark('BINANCE',-1.435,.583,.156,.023,.10)
+    mark('MOSER.WATCH',-1.186,.619,.238,.019,.02)
+    g.restore()
+  }
+  return c.toDataURL().split(',')[1]
+}
 const browser=await chromium.launch({channel:'chrome'})
 try{
   const page=await browser.newPage()
   for(const id of ['alp','wil','haa']){
     if(process.argv.length>2&&!process.argv.slice(2).includes(id))continue
     if(controls[id])writeFileSync('cache/'+id+'-laminate.png',Buffer.from(await page.evaluate(laminate,[id,controls[id]]),'base64'))
-    if(id!=='wil')writeFileSync('cache/'+id+'-crown.png',Buffer.from(await page.evaluate(crown,id),'base64'))
+    if(id!=='wil')writeFileSync('cache/'+id+'-crown.png',Buffer.from(await page.evaluate(crown,id),'base64')); if(id==='alp')writeFileSync('cache/alp-nose-flank.png',Buffer.from(await page.evaluate(alpineFlank),'base64'))
     if(id!=='wil')for(const item of ['sidewall','dash','slick'])writeFileSync('cache/'+id+'-'+item+'.png',Buffer.from(await page.evaluate(instruments,[id,item]),'base64'))
     if(id==='wil')writeFileSync('cache/wil-wheel.png',Buffer.from(await page.evaluate(rimPrint),'base64'))
     const image=await page.evaluate(draw,id)

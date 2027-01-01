@@ -139,3 +139,29 @@ test('A526 launch reference retains full-span wing planes and covered wheel face
     assert.ok(n.getMesh()!.listPrimitives().some(p=>p.getMaterial()?.getName()==='a526_wheel_cover'))
   }
 })
+test('A526 nose cheek atlas and separated wing halves survive export',async()=>{
+  await MeshoptDecoder.ready
+  const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder})
+  const nodes=(await io.readBinary(readFileSync(new URL('../assets/cars/alp.glb',import.meta.url)))).getRoot().listNodes()
+  const get=(name:string)=>nodes.find(n=>n.getName()===name)!
+  const nose=get('nose')
+  const flank=nose.getMesh()!.listPrimitives().find(p=>p.getMaterial()?.getName()==='a526_nose_flank')!
+  assert.ok(flank?.getMaterial()?.getBaseColorTexture(),'separate nose cheeks absent')
+  const uv=flank.getAttribute('TEXCOORD_0')!,ix=flank.getIndices()
+  let faces=0
+  for(let i=0;i<(ix?.getCount()??uv.getCount());i+=3){
+    const v=[0,1,2].map(j=>uv.getElement(ix?ix.getScalar(i+j):i+j,[0,0])[1])
+    assert.ok(Math.max(...v)-Math.min(...v)<.2,'flank face crosses left/right texture strip')
+    faces++
+  }
+  assert.ok(faces>1600,'flank triangles missing')
+  const low=nose.getMesh()!.listPrimitives().flatMap(p=>points(nose,p)).filter(([x,,z])=>x< -2.57&&Math.abs(z)<.055)
+  assert.ok(low.some(([,y])=>y<.103),'nose no longer seats on central fixed wing')
+  const moving=get('front-wing_F'),paint=moving.getMesh()!.listPrimitives().find(p=>p.getMaterial()?.getName()==='a526_wing_paint')!
+  assert.ok(points(moving,paint).every(([, ,z])=>Math.abs(z)>.11),'moving skin crosses the centre nose')
+  for(const hand of ['L','R']){
+    const suspension=get('front-suspension_'+hand)
+    const rim=suspension.getMesh()!.listPrimitives().find(p=>p.getMaterial()?.getName()==='bwt_paint')!
+    assert.ok(rim&&points(suspension,rim).some(([,y])=>y>.72),'curved deflector rim absent')
+  }
+})

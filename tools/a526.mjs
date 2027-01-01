@@ -11,26 +11,39 @@ export function a526(w){
   const noseRose=material('a526_nose_rose_paint',0xfc6fae)
   const fw='front-wing',act='front-wing_F',rw='rear-wing',tub='chassis'
   const nosePaint=material('a526_nose_paint',0xffffff).setBaseColorTexture(paint.getBaseColorTexture())
+  const noseFlank=material('a526_nose_flank',0xffffff,'alp-nose-flank')
   const wingPaint=material('a526_wing_paint',0xffffff).setBaseColorTexture(paint.getBaseColorTexture())
   const mainplanePaint=material('a526_mainplane_paint',0xffffff).setBaseColorTexture(paint.getBaseColorTexture())
-  // Exposed laminate wraps the underside and leading edges. The coloured
-  // crown remains part of the same skin, including the blue shoulder strip.
+  // The photo silhouette is a loaded, rounded wedge rather than a flat
+  // plank on two posts. The lower laminate is part of its skin and closes
+  // into the fixed central wing. Stations are independent visual estimates.
+  const crownBand=b=>b>=7&&b<=18
+  const shoulderBand=b=>b===6||b===19
+  const flankBand=b=>b<=5||b>=20&&b<=31||b>=42
   const noseFinish=face=>{
     if(!face)return nosePaint
-    if(face.band>=7&&face.band<=18)return nosePaint
-    if(face.x0>=-1.482-1e-6)return nosePaint
-    if(face.band>=4&&face.band<=6||face.band>=19&&face.band<=21)return azure
-    if(face.x0>=-1.985-1e-6&&(face.band<=3||face.band>=22&&face.band<=26||face.band>=46))return nosePaint
+    const {band}=face
+    if(crownBand(band))return nosePaint
+    if(flankBand(band))return noseFlank
+    if(shoulderBand(band))return azure
     return carbon
   }
-  loft('nose',nosePaint,[[-2.747,.153,.223,.043,0,.57],[-2.713,.133,.242,.083,0,.64],[-2.524,.19,.295,.103,0,.55],
-    [-2.36,.246,.354,.105,0,.57],[-1.985,.367,.482,.114,0,.62],[-1.673,.407,.592,.128],[-1.482,.415,.628,.142],
-    [-1.268,.418,.649,.159],[-1.018,.427,.653,.191]],1,(x,y,z,up,wall,face)=>{
-      // Choose a projection by the entire ring strip, not individual vertices.
-      // In particular, no UV triangle may jump between the top and flank atlases.
-      const side=face&&(face.band<=6||(face.band>=19&&face.band<=30)||face.band>=43)
-      return side&&face.x0>=-1.985-1e-6?flank(x,y+.022,z):top(up?x:-2.77,y,z)
-    },noseFinish)
+  loft('nose',nosePaint,[
+    [-2.756,.147,.180,.006,0,.82],
+    [-2.742,.120,.210,.041,0,.71],
+    [-2.711,.102,.231,.071,0,.56],
+    [-2.661,.088,.249,.091,0,.50],
+    [-2.584,.105,.282,.106,0,.47],
+    [-2.47,.165,.322,.112,0,.46],
+    [-2.30,.222,.375,.117,0,.47],
+    [-2.11,.285,.441,.122,0,.49],
+    [-1.985,.335,.482,.127,0,.52],
+    [-1.673,.391,.592,.141,0,.58],
+    [-1.482,.415,.628,.142],
+    [-1.268,.418,.649,.159],[-1.018,.427,.653,.191]
+  ],1,(x,y,z,up,wall,face)=>face&&flankBand(face.band)?[z>0?(x+2.8)/1.9:(-.9-x)/1.9,(z>0?0:.5)+(.74-y)/1.48]:top(up?x:-2.77,y,z),noseFinish)
+  // Tiny camera reference stays and joint fasteners are real components, not
+  // extra bits of colour floating at the front of a flat strip.
   // Keel carries the lower rocker and shields the steering links.
   loft(tub,paint,[[-1.85,.424,.472,.07],[-1.55,.268,.567,.118],[-1.266,.243,.591,.151],[-.988,.241,.58,.185],[-.802,.21,.591,.226]],1,(x,y,z)=>flank(x,y*.78,z))
   loft(tub,paint,[[-1.018,.427,.653,.191],[-.874,.385,.655,.221],[-.823,.353,.67,.242],[-.792,.302,.658,.256],
@@ -94,25 +107,26 @@ export function a526(w){
   ],{team:'alp',patches:[[5,7],[8,12]],u:x=>x<-.465?Math.max(2.283,2.329+1.32*(x+.535)):Math.min(2.277,2.179+1.09*(x+.30)),height:1.18})
   // The pink Halo foot region is painted directly on the continuous tub.
   const span=rows=>[...rows.slice(1).reverse().map(([z,...a])=>[-z,...a]),...rows]
-  // Launch-photo outline: full-width continuous mainplane, shallow central
-  // dip and gently swept outer corner. Two upper elements remain distinct.
-  foil(fw,mainplanePaint,span([[0,-2.797,.073,.349,.041,.010],[.16,-2.787,.087,.337,.044,.010],
-    [.37,-2.755,.096,.326,.045,.010],[.59,-2.700,.103,.304,.043,.009],[.77,-2.653,.113,.276,.042,.009],
-    [.855,-2.616,.145,.248,.039,.009],[.895,-2.567,.190,.214,.026,.008]]),
-    (x,y,z)=>top(-.53+x+2.661-.25*z*z,y,z),
-    face=>face&&(face.band<=3||face.band>=38||face.band>=18&&face.band<=23)?carbon:mainplanePaint)
-  // The branded lower and upper planes are substantially horizontal in front
-  // elevation and terminate just inside the outboard endplate.
-  const branded=span([[0,-2.569,.114,.205,.075,.008],[.16,-2.557,.117,.209,.078,.008],
-    [.36,-2.531,.123,.214,.079,.008],[.57,-2.49,.132,.204,.073,.007],
-    [.735,-2.455,.147,.194,.068,.007],[.835,-2.427,.177,.177,.056,.007]])
-  const flapMap=(x,y,z)=>top(1.11+(x+2.47)*1.46-.29*z*z,y,z*.86)
-  const flapFinish=face=>face&&(face.band<=2||face.band>=39||face.band>=19&&face.band<=22)?carbon:wingPaint
-  foil(act,wingPaint,branded,flapMap,flapFinish)
-  foil(act,wingPaint,span([[0,-2.441,.183,.165,.073,.006],[.17,-2.423,.19,.163,.076,.006],
-    [.36,-2.396,.198,.161,.074,.006],[.58,-2.353,.206,.15,.068,.006],
-    [.75,-2.317,.218,.131,.057,.006],[.835,-2.283,.244,.112,.039,.005]]),
-    flapMap,flapFinish)
+  // Independent full-span fixed element and two separated left/right flap
+  // profiles. No movable skin runs through the nose or across the central gap.
+  foil(fw,mainplanePaint,span([[0,-2.810,.071,.325,.036,.008],
+    [.13,-2.797,.075,.285,.040,.009],[.35,-2.770,.091,.278,.041,.009],
+    [.57,-2.724,.102,.261,.044,.008],[.74,-2.672,.110,.246,.047,.008],
+    [.851,-2.631,.132,.235,.038,.008],[.899,-2.598,.171,.214,.027,.007]]),
+    (x,y,z)=>top(-.53+x+2.661-.19*z*z,y,z),
+    face=>face&&(face.band<=4||face.band>=37||face.band>=18&&face.band<=24)?carbon:mainplanePaint)
+  const flapMap=(x,y,z)=>top(1.12+(x+2.49)*1.28-.21*z*z,y,z*.87)
+  const flapFinish=face=>face&&(face.band<=3||face.band>=38||face.band>=18&&face.band<=23)?carbon:wingPaint
+  const pair=rows=>{
+    foil(act,wingPaint,rows,flapMap,flapFinish)
+    foil(act,wingPaint,rows.map(([z,...r])=>[-z,...r]).reverse(),flapMap,flapFinish)
+  }
+  pair([[.116,-2.605,.132,.174,.079,.009],[.26,-2.585,.126,.170,.100,.008],
+    [.44,-2.555,.130,.169,.100,.008],[.625,-2.516,.143,.165,.089,.008],
+    [.77,-2.473,.165,.154,.080,.007],[.857,-2.433,.189,.142,.069,.007]])
+  pair([[.123,-2.411,.214,.160,.071,.007],[.26,-2.395,.219,.160,.079,.007],
+    [.45,-2.369,.223,.153,.076,.007],[.63,-2.331,.233,.143,.072,.006],
+    [.78,-2.295,.247,.129,.055,.006],[.857,-2.275,.274,.102,.034,.005]])
   shaft('nose',carbon,[-1.295,.65,0],[-1.295,.77,0],.008,16,.003)
   shaft('nose',metal,[-1.358,.772,0],[-1.293,.77,0],.003)
   foil(rw,carbon,[[-.537,1.858,.757,.277,.059,.019],[-.438,1.874,.701,.309,.091,.022],[0,1.939,.663,.286,.096,.025],[.438,1.874,.701,.309,.091,.022],[.537,1.858,.757,.277,.059,.019]])
@@ -140,38 +154,52 @@ export function a526(w){
     for(const [x,h,b,t] of [[1.161,.527,1.632,.496],[1.772,.541,1.695,.501],[1.252,.195,1.651,.208],[1.808,.252,1.705,.225],[1.47,.592,1.629,.249],[1.899,.312,1.785,.276]])
       rod(rear,[x,h,.116*s],[b,t,.624*s],.032,.012)
     shaft(rear,metal,[1.684,.352,.088*s],[1.684,.356,.644*s],.021)
-    // Wing/nose connection is a short carbon saddle, enclosed by the nose
-    // skin rather than two tall rectangular posts.
-    plate(fw,carbon,[[-2.71,.091],[-2.695,.151],[-2.648,.166],[-2.569,.157],[-2.55,.116]],s*.066,.018,.003)
+    // Mainplane and nose now share the centre through the continuous nose
+    // lower skin; only small laminate fences remain under the fixed plane.
     for(const [z,x,y] of [[.32,-2.722,.096],[.62,-2.672,.105]])
       plate(fw,carbon,[[x+.04,y-.003],[x+.08,y-.024],[x+.19,y-.017],[x+.23,y+.012]],s*z,.004,.001)
     const fp=side(s,'front-plates')
-    // Outer endplates are at the tyre's outboard shoulder, not a second
-    // little wing at the tyre's inner edge. Curved tips instead of flat tabs.
-    const ep=[[-2.613,.131],[-2.635,.181],[-2.62,.244],[-2.574,.301],[-2.503,.351],
-      [-2.431,.357],[-2.38,.329],[-2.315,.256],[-2.224,.232],[-2.175,.191],
-      [-2.143,.123],[-2.159,.092],[-2.306,.092],[-2.49,.115]]
-    plate(fp,paint,ep,.877*s,.006,.003)
-    tube(fp,carbon,.005,ep.map(([x,y])=>[x,y,.881*s]),true,55)
-    footplate(w,s,[[.818,-2.621,.109,.336,.012],[.858,-2.607,.112,.343,.012],
-      [.894,-2.57,.129,.318,.009],[.914,-2.522,.157,.273,.008]])
-    for(const [x,y] of [[-2.528,.184],[-2.392,.228],[-2.224,.213]]){
-      shaft(fp,metal,[x,y,.877*s],[x,y,.883*s],.003,9)
-    }
+    const ep=[[-2.635,.131],[-2.637,.211],[-2.612,.28],[-2.555,.316],[-2.478,.332],
+      [-2.421,.326],[-2.354,.295],[-2.297,.246],[-2.218,.216],[-2.156,.177],
+      [-2.131,.117],[-2.163,.096],[-2.316,.092],[-2.49,.105]]
+    // Continuous black laminate edging with a shallow external painted layer.
+    plate(fp,carbon,ep,.881*s,.010,.002)
+    plate(fp,paint,ep.map(([x,y])=>[-2.40+(x+2.40)*.96,.19+(y-.19)*.96]),.887*s,.002,.0008)
+    tube(fp,carbon,.004,ep.map(([x,y])=>[x,y,.881*s]),true,60)
+    footplate(w,s,[[.823,-2.638,.102,.351,.012],[.86,-2.628,.106,.363,.012],
+      [.899,-2.598,.124,.342,.010],[.931,-2.541,.149,.292,.008]])
+    foil(fp,carbon,[[.886*s,-2.545,.228,.166,.014,.005],[.917*s,-2.509,.237,.137,.010,.004]])
+    for(const [x,y] of [[-2.528,.184],[-2.392,.228],[-2.224,.213]])
+      shaft(fp,metal,[x,y,.886*s],[x,y,.89*s],.003,9)
     // Slim gap stays follow the chordwise slope and the movable assembly.
-    for(const [z,x,y] of [[.245,-2.533,.14],[.485,-2.504,.147],[.705,-2.461,.161],[.8,-2.434,.18]]){
-      plate(act,carbon,[[x,y],[x+.012,y],[x+.133,y+.098],[x+.121,y+.101]],s*z,.004,.001)
-      shaft(act,metal,[x+.111,y+.086,s*z],[x+.111,y+.086,s*(z+.008)],.004,12)
+    for(const [z,x,y] of [[.245,-2.543,.164],[.485,-2.503,.176],[.705,-2.461,.189],[.8,-2.422,.213]]){
+      plate(act,carbon,[[x,y],[x+.009,y],[x+.137,y+.104],[x+.125,y+.109]],s*z,.003,.001)
+      shaft(act,metal,[x+.115,y+.089,s*z],[x+.115,y+.089,s*(z+.008)],.004,12); tube(act,metal,.0025,[[x+.031,y+.024,s*z],[x+.063,y+.056,s*z],[x+.100,y+.086,s*z]])
     }
-    // Curved upright winglet above the inboard tyre shoulder, visible in
-    // both the front and three-quarter photographs. Short, thin and swept.
-    const guard=Array.from({length:25},(_,i)=>{
-      const a=(-.55+i/24*1.63),x=-1.684+.366*Math.sin(a),y=.3525+.398*Math.cos(a)
-      const z=s*(.61+.081*Math.max(0,Math.cos(a))**6)
-      return [x,y,z]
+    // The launch-photo inner tyre deflector has a carbon blade with a
+    // broad swept surface and a narrow pink rim around its outer edge.
+    // Its upper tip curls out over the tyre shoulder; the lower root stays
+    // inboard of the tyre and connects to the wheel-end assembly.
+    const blade=Array.from({length:45},(_,i)=>{
+      const t=i/44,a=-1.37+t*1.94
+      const sn=Math.sin(a),cs=Math.cos(a)
+      const r=.365+.035*Math.sin(t*Math.PI*.85)**2
+      const d=.038+.099*Math.sin(Math.PI*t)**.7
+      const z0=.567+.026*Math.max(0,cs)
+      const z1=.596+.069*Math.max(0,cs)**6
+      const rim=[-1.684+r*sn,.3525+r*cs,z1*s]
+      const root=[-1.684+(r-d)*sn+.023,.3525+(r-d)*cs,z0*s]
+      return {rim,root,row:[root,[rim[0]-.010,rim[1]-.006,rim[2]-.005*s],
+        rim,[rim[0]+.006,rim[1]+.003,rim[2]-.006*s],[root[0]+.006,root[1],root[2]-.007*s],root]}
     })
-    mesh(front,carbon,guard.map(([x,y,z])=>[[x-.025,y-.008,z],[x,y,z+s*.009],[x+.028,y+.005,z+s*.014],[x-.025,y-.008,z]]))
-    tube(front,rose,.003,guard.map(([x,y,z])=>[x-.007,y+.003,z+s*.013]),false,45)
+    mesh(front,carbon,blade.map(p=>p.row),undefined,s<0)
+    tube(front,rose,.0045,blade.map(p=>p.rim),false,58)
+    // Compact machined wheel-end upright and its suspension mounting collars.
+    loft(front,carbon,[[-1.747,.253,.502,.032,.651,.64],[-1.684,.203,.547,.055,.649,.62],[-1.624,.237,.512,.035,.651,.68]],s)
+    for(const [x,y,z] of [[-1.709,.502,.647],[-1.652,.513,.647],[-1.744,.22,.647],[-1.653,.218,.647],[-1.771,.369,.643]]){
+      shaft(front,metal,[x,y,s*z],[x,y,s*(z+.025)],.0115,16,.010)
+      shaft(front,black,[x,y,s*(z+.025)],[x,y,s*(z+.031)],.005,12)
+    }
     plate(side(s,'rear-plates'),paint,[[1.824,.892],[1.835,.811],[1.916,.421],[2.163,.419],[2.224,.559],[2.338,.743],[2.341,.867],[2.304,.906]],s*.544,.015,.004,
       (x,y,z)=>Math.abs(z)<.544?flank(2.317,y,z):flank(x,y,z))
     floorEdge(w,s,[[-1.203,.138,.435,.035],[-1.104,.113,.639,.041],[-1.017,.101,.844,.023],
@@ -184,17 +212,15 @@ export function a526(w){
     }
     const vents=[[-.236,.837,.104,.593,.078,0,black]]
     for(let i=0;i<8;i++)vents.push([-.217+i*.063,-.156+i*.063,.155,.607,.045,.009,carbon])
-    sidepod(w,s,[[-.561,.291,.718,.605,.437,.08,.005,.047],[-.438,.257,.741,.608,.401,.152,.011,.04],
+    sidepod(w,s,[[-.666,.26,.704,.605,.433,.10,.008,.081],[-.525,.261,.733,.618,.416,.154,.014,.057],[-.438,.257,.741,.608,.401,.184,.019,.04],
       [-.242,.221,.774,.61,.336,.30,.052,.031],[-.022,.202,.79,.602,.255,.29,.087,.017],
       [.157,.191,.787,.59,.21,.254,.093,0],[.447,.175,.77,.565,.174,.207,.086,0],
       [.684,.169,.722,.527,.163,.115,.076,0],[.906,.155,.638,.467,.174,.108,.067,0],
       [1.045,.134,.525,.424,.218,.093,.043,0],[1.173,.128,.398,.359,.277,.087,.023,0],
       [1.328,.101,.237,.382,.321,.06,.009,0]],azure,vents)
-    loft(pod,azure,[[-.614,.585,.595,.112,.472,.63,0,0,.036],[-.593,.575,.607,.168,.496,.55,.003,.002,.047],
-      [-.533,.564,.601,.206,.502,.53,.003,.006,.069],[-.361,.543,.608,.181,.5,.56,.007,.009,.035]],s)
     // Narrow mirror stays, a second lip and the fasteners above the duct.
-    tube(pod,carbon,.003,[[-.685,.569,.349*s],[-.621,.567,.487*s],[-.559,.573,.65*s]])
-    for(const z of [.35,.42,.506,.59])shaft(pod,metal,[-.531,.591,z*s],[-.531,.601,z*s],.0025,10)
+    tube(pod,carbon,.002,[[-.737,.594,.294*s],[-.691,.603,.437*s],[-.626,.607,.577*s]])
+    for(const z of [.35,.42,.506,.59])shaft(pod,metal,[-.514,.604,z*s],[-.514,.610,z*s],.0025,10)
     tube(mir,black,.009,[[-.532,.697,s*.731],[-.502,.667,s*.724],[-.404,.542,s*.662]])
     tube(rw,carbon,.009,[[1.923,.619,0],[1.942,.699,.044*s],[2.012,.743,.065*s]])
   }

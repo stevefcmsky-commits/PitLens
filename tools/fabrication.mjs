@@ -205,7 +205,7 @@ export function workshop(doc,groups,paint,team){
     if(team==='alp'){
       // Launch specification: shallow disc face, recessed centre and small
       // service openings instead of visibly open forged spokes.
-      const cover=material('a526_wheel_cover',0x30343b)
+      const cover=material('a526_wheel_cover',0x5a5e64)
       turn([[.031,u+.001],[.065,u+.001],[.078,u-.008],[.103,u-.013],
         [.137,u-.009],[.185,u-.004],[.217,u-.001],[.225,u-.008]],cover)
       for(let i=0;i<8;i++){
