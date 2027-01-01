@@ -72,6 +72,9 @@ export class IntroAssembly {
   private parts:{part:Car['pieces'][number],materials:Material[]}[]
   private factory:FactoryRig
   private limit:number
+  private frameCount=0
+  private slowCount=0
+  private tier=0
   private surfaces:{material:MeshStandardMaterial,roughness:number,metalness:number,envMapIntensity:number}[]=[]
   constructor(private studio:Studio,model:Group){
     this.limit=studio.openingPixelLimit
@@ -97,6 +100,18 @@ export class IntroAssembly {
       part.group.traverse(o=>{if(o instanceof Mesh)for(const m of [o.material].flat())materials.add(m)})
       return {part,materials:[...materials]}
     })
+  }
+  pace(dt:number){
+    if(dt<=0||dt>.20)return
+    this.frameCount++
+    if(dt>.029)this.slowCount++
+    if(this.frameCount<30)return
+    if(this.slowCount>=10&&this.tier<2){
+      this.tier++
+      this.studio.openingPixelLimit=[950000,680000,440000][this.tier]
+      this.studio.resize()
+    }
+    this.frameCount=this.slowCount=0
   }
   apply(camera:PerspectiveCamera,p:number){
     // Studio.draw calls Car.pose first and restores the native material flags.

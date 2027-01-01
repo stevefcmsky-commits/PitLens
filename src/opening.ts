@@ -157,6 +157,7 @@ export class Opening {
   tick(dt:number){
     if(document.hidden)return false
     if(this.assembly){
+      this.assembly.pace(dt)
       const p=advanceAssembly(this.assemblyProgress,dt)
       this.assemblyProgress=p
       this.root.dataset.assembly=String(p.toFixed(3))
@@ -240,7 +241,7 @@ export class Opening {
     this.motion.apply(this.s.camera,t,this.look.x,this.look.y)
     if(this.assembly){
       this.assembly.apply(this.s.camera,this.assemblyProgress)
-      this.s.shadow.material.opacity*=smootherstep(this.assemblyProgress,.05,.29)
+      // The factory rig supplies true contact shadows until the hero returns.
     }
   }
 }
