@@ -20,6 +20,7 @@ export class Dynamics {
   runoff=0
   kerb=0
   wing=0
+  draft=0
   // Optional straight-line test rig. Loads and resistance are in N.
   testRig?:{down:number,balance:number,drag:number,flat:number,offsetDrag:number,
     wet?:boolean,patch?:boolean,crosswind?:number,rearPressure?:number,rollMoment?:number}
@@ -38,7 +39,7 @@ export class Dynamics {
   reset(fresh=true){
     this.ax=this.ay=this.longitudinal=this.sideSpeed=this.yaw=0
     this.spin=this.frontSlip=this.rearSlip=this.frontLock=this.rearLock=0
-    this.driveForce=this.rearBrake=this.runoff=this.kerb=0
+    this.driveForce=this.rearBrake=this.runoff=this.kerb=this.draft=0
     this.ready=false
     for(const tyre of this.tyres)tyre.reset(fresh)
     this.path.reset()
@@ -53,7 +54,9 @@ export class Dynamics {
     this.wing+=clamp(+straight-this.wing,-h*3.5,h*3.5)
     const q=.5*airDensity*u*u
     const rig=this.testRig
-    const down=rig?.down??(u>0?q*(3.48-1.36*this.wing):0),drag=rig?.drag??q*(1.23-.34*this.wing)
+    // A close tow reduces both drag and cornering load in the duel.
+    const down=rig?.down??(u>0?q*(3.48-1.36*this.wing)*(1-.14*this.draft):0)
+    const drag=rig?.drag??q*(1.23-.34*this.wing)*(1-.18*this.draft)
     const transfer=mass*this.ax*cgHeight/base
     const total=weight+down
     const normalF=clamp(weight*frontShare+down*(rig?rig.balance*.01:.425-.025*this.wing)-transfer,.13*total,.87*total)

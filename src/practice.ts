@@ -6,6 +6,7 @@ import {autoRange,currentRoute,routeMenu,mapRange} from './route-menu'
 import {Road} from './road'
 import {Skids} from './skids'
 import {t} from './ui'
+import type {Duel} from './duel'
 import {DrivePath} from './drive-path'
 
 export class Practice {
@@ -119,6 +120,7 @@ export class Practice {
   private context=this.map.getContext('2d')!
   private lastDraw=-1
   private timer?:LapTimer
+  duel?:Duel
   private lap=document.createElement('i')
   private preview=mapRange(0)
   constructor(private car:Car){
@@ -146,7 +148,7 @@ export class Practice {
     this.road.mesh.visible=!!this.path.course&&this.ground.visible
     this.reset()
   }
-  attach(parent:HTMLElement,reset:()=>void){
+  attach(parent:HTMLElement,reset:()=>void,changed?:(recovered:boolean)=>void){
     parent.append(this.button)
     this.button.title=t('点击更换赛道或回到路面','Change course or recover')
     this.button.setAttribute('aria-label',this.button.title)
@@ -165,6 +167,7 @@ export class Practice {
             this.drawMap()
           }
         }
+        changed?.(recover)
       })
     }
     this.drawMap()
@@ -193,6 +196,11 @@ export class Practice {
     }
     ctx.strokeStyle=timer.valid?'#82f6d0':'#ff8359';ctx.stroke()
     ctx.fillStyle='#fff';ctx.fillRect(px(0)-2,py(0)-8,4,16)
+    if(this.duel){
+      const q=this.duel.rival.dynamics.path
+      ctx.beginPath();ctx.arc(px(q.x),py(q.z),8.5,0,Math.PI*2)
+      ctx.lineWidth=4;ctx.strokeStyle='#060d17';ctx.stroke();ctx.fillStyle='#65e3ff';ctx.fill()
+    }
     ctx.save();ctx.translate(px(x),py(z));ctx.rotate(-heading)
     ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-10,-10);ctx.lineTo(-6,0);ctx.lineTo(-10,10);ctx.closePath()
     ctx.lineWidth=4;ctx.strokeStyle='#0a0c11';ctx.stroke();ctx.fillStyle='#ff4657';ctx.fill()
@@ -214,7 +222,7 @@ export class Practice {
     ctx.fillRect(-120,-120,240,240)
     const course=this.path.course
     this.button.dataset.range=String(Math.round(this.preview))
-    const circuit=course&&this.timer
+    const circuit=course&&(this.duel?.timer??this.timer)
     if(circuit&&autoRange()){
       this.lap.hidden=false
       this.drawCircuit(course,circuit)
@@ -289,8 +297,10 @@ export class Practice {
     this.skids.update(b,dt)
     const course=this.path.course
     if(this.timer&&course){
-      const here=course.locate(this.path.x,this.path.z)
-      this.timer.step(here.at,here.distance,dt,speed>0)
+      if(!this.duel){
+        const here=course.locate(this.path.x,this.path.z)
+        this.timer.step(here.at,here.distance,dt,speed>0)
+      }
       if(performance.now()-this.lastDraw>70)this.drawMap()
     }
     if(!speed&&!d.frontDistance&&!d.rearDistance){

@@ -1,3 +1,5 @@
+import {sceneLink} from './scene-link'
+import {currentRoute} from './route-menu'
 import {missions,Pursuit,raceLength,type Mission} from './pursuit'
 import {Controls,TrialEngine,challengeDeck,startButton,record} from './challenge'
 import {sound} from './sound'
@@ -196,6 +198,7 @@ export class Chase implements Experiment{
     <div class="lab-scope"><strong>${s.car.team.car}</strong>02 · ${t('后车','CHASE')}</div>
     <div class="lab-hint">${t('来流方向 →　·　烟迹慢放 1/20','Flow →　·　Tracers at 1/20 speed')}</div>`
     panel.innerHTML=heading('03   /   SLIPSTREAM',t('双车追逐','Slipstream'),t('切到俯视，把后车移出前车尾流。观察前翼前方的来流变化。','Switch to plan view and pull out of the wake. Watch the air reaching the following car.'))+
+      `<button data-act="circuit" class="duel-launch"><span>${t('环道对决','Circuit duel')}<small>${this.leader.team.car}　/　${t('一圈定胜负','One lap')}</small></span>↗</button>`+
       buttons('mission',missions.map(m=>[m,this.missionLabel(m)]),this.mission)+
       '<p class="lab-caption">'+this.objective()+'</p>'+
       startButton(this.missionLabel(this.mission)+' · '+raceLength[this.mission]+' m')+
@@ -227,6 +230,14 @@ export class Chase implements Experiment{
     this.clock=0;this.dirty=false
   }
   act(id:string,value:string){
+    if(id==='circuit'){
+      const url=sceneLink({team:this.ui.s.car.team.id,mode:'studio',secondary:this.leader.team.id,
+        language:document.documentElement.lang,test:'driver',duel:'sport',route:{profile:'circuit',seed:currentRoute().seed}})
+      const hash=new URL(url).hash
+      if(location.hash===hash)window.dispatchEvent(new HashChangeEvent('hashchange'))
+      else location.hash=hash
+      return
+    }
     if(id==='mission'&&!this.race&&missions.includes(value as Mission)){this.mission=value as Mission;this.render();return}
     if(id==='challenge'){this.start();return}
     if(this.race){

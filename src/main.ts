@@ -228,12 +228,12 @@ function camera(pose:Pose){
   s.setView(pose);freeView=false
   updateTools()
 }
-function startTest(view:'car'|'wheel'|'driver'|'pit'='car'){
+function startTest(view:'car'|'wheel'|'driver'|'pit'='car',duel?:Scene['duel']){
   if(stand||s.view!=='studio')return
   freeView=false
   s.explode=s.targetExplode=0
   s.setView('hero')
-  stand=new TestStand(s,()=>{freeView=false;updateTools()})
+  stand=new TestStand(s,()=>{freeView=false;updateTools()},duel)
   if(view==='wheel')stand.view(true)
   if(view==='driver')stand.seat()
   if(view==='pit')stand.enterPit()
@@ -246,7 +246,7 @@ function endTest(){
 function openLab(next:LabLaunch){
   void change('lab',car(),undefined,false,next)
 }
-async function change(mode:Mode,primary=car(),others?:Team[],keepTest=false,launch?:LabLaunch){
+async function change(mode:Mode,primary=car(),others?:Team[],keepTest=false,launch?:LabLaunch,duel?:Scene['duel']){
   if(busy)return
   closeTour()
   busy=true
@@ -261,6 +261,7 @@ async function change(mode:Mode,primary=car(),others?:Team[],keepTest=false,laun
     [teamById(primary.id==='fer'?'rbr':'fer')])
   const lead=teams.find(t=>t.id===launch?.values?.get('lead')&&t!==primary)??teams.find(t=>t!==primary)!
   const lineup=mode==='compare'?lineupFor(primary,requested,teams):
+    mode==='studio'&&duel&&others?.length?[primary,others[0]]:
     mode==='lab'&&launch?.name==='chase'?[primary,lead]:[primary]
   if(lineup.some((team,i)=>s.fleet[i]?.team!==team))document.body.classList.add('busy')
   try{
@@ -495,7 +496,7 @@ function share(){
   const {view:mode}=s,team=car(),[second,...extra]=s.rivals
   const other=second&&sampleLap(second.team)
   const driver=sampleLap(team).number
-  const url=sceneLink({team:team.id,mode,tour:tour?.page,lab:lab?.snapshot(),test:stand?.mode,route:stand?currentRoute():undefined,part:s.active,pose:s.currentPose,solo:s.solo,ghost:s.ghost,
+  const url=sceneLink({team:team.id,mode,tour:tour?.page,lab:lab?.snapshot(),test:stand?.mode,duel:stand?.level,route:stand?currentRoute():undefined,part:s.active,pose:s.currentPose,solo:s.solo,ghost:s.ghost,
     split:Math.round(100*s.targetSplit),layer:s.layer,only:s.only,
     language:document.documentElement.lang,round:round.slug,driver:driver===team.no?undefined:driver,
     extra:extra.map(c=>c.team.id),extraDrivers:extra.map(c=>sampleLap(c.team).number===c.team.no?undefined:sampleLap(c.team).number),
@@ -537,7 +538,7 @@ async function openScene(scene:Scene){
   replay=undefined
   const others=second?[second,...(scene.extra??[]).map(teamById)]:undefined
   others?.slice(1).forEach((c,i)=>setDriver(c,scene.extraDrivers?.[i]))
-  await change(scene.mode,team,others,false,scene.lab)
+  await change(scene.mode,team,others,false,scene.lab,scene.duel)
   if(car()!==team||s.view!==scene.mode)return
   if(scene.mode==='parts'){
     if(scene.part==='ftm'&&!s.car.tail)scene.part='exhaust'
@@ -580,7 +581,7 @@ async function openScene(scene:Scene){
   if(scene.mode==='studio'&&scene.tour&&!scene.test){startTour(scene.tour);return}
   if(scene.mode==='studio'&&scene.test){
     if(scene.route)selectRoute(scene.route)
-    startTest(scene.test)
+    startTest(scene.test,scene.duel)
   }
   if(scene.pose&&scene.mode!=='lab'&&scene.mode!=='evo'&&scene.mode!=='compare')camera(scene.pose)
 }

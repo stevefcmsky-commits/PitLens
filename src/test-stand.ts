@@ -7,6 +7,8 @@ import {icon,t} from './ui'
 import {sound} from './sound'
 import {DriverView,Chassis} from './chassis'
 import {Pit} from './pit'
+import {DuelView} from './duel-view'
+import type {Level} from './race-line'
 import {Practice} from './practice'
 import {params} from './lab-view'
 
@@ -38,9 +40,11 @@ export class TestStand{
   pit?:Pit
   private chassis:Chassis
   private practice:Practice
+  private duel?:DuelView
+  get level(){return this.duel?.game.level}
   private get stage(){return document.getElementById('stage')!}
   get mode():'car'|'wheel'|'driver'|'pit'{return this.pit?'pit':this.driver?'driver':this.wheel?'wheel':'car'}
-  constructor(private studio:Studio,private refresh:()=>void){
+  constructor(private studio:Studio,private refresh:()=>void,level?:Level){
     const {signal}=this.controller
     sound.driving()
     this.car=studio.car
@@ -57,6 +61,7 @@ export class TestStand{
     stage.append(this.root)
     this.attachLCD()
     this.render()
+    if(level)this.startDuel(level)
     studio.resize()
     this.root.onpointerdown=e=>{
       const button=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-hold]')
@@ -84,6 +89,20 @@ export class TestStand{
     window.addEventListener('blur',()=>this.releaseAll(),{signal})
     document.addEventListener('visibilitychange',()=>this.releaseAll(),{signal})
     document.addEventListener('keyup',e=>this.release(e.code),{signal})
+  }
+  private startDuel=(level:Level)=>{
+    this.duel?.dispose()
+    this.duel=undefined
+    if(this.practice.path.course?.lap&&this.studio.rivals[0]){
+      this.releaseAll()
+      this.state.grid()
+      this.practice.reset()
+      this.state.straight=false;this.studio.setWing(0,true)
+      this.car.steer(0);this.car.roll(0)
+      this.pad.guard()
+      this.duel=new DuelView(this.studio,this.practice,this.state,level,this.startDuel)
+    }
+    this.sync()
   }
   private attachLCD(){
     const dash=this.car.assemblies.dash
@@ -166,6 +185,10 @@ export class TestStand{
       this.pad.guard()
       this.last=''
       this.studio.changed=true
+    },recovered=>{
+      if(!this.duel)return
+      if(recovered)this.duel.recover()
+      else this.startDuel(this.duel.game.level)
     })
     this.instruments.mount(this.root,this.state)
     this.root.insertAdjacentHTML('beforeend','<output class="gamepad-guide" hidden></output>')
@@ -191,7 +214,7 @@ export class TestStand{
     this.sync()
   }
   enterPit(){
-    if(this.pit)return
+    if(this.pit||this.duel)return
     this.releaseAll()
     this.view(false)
     this.result=undefined
@@ -223,6 +246,7 @@ export class TestStand{
     this.dial=Math.max(-1,Math.min(1,start+delta/lock))
   }
   view(wheel:boolean){
+    if(wheel&&this.duel)return
     this.leaveSeat()
     this.wheel=wheel
     this.practice.show(!wheel)
@@ -238,6 +262,7 @@ export class TestStand{
     this.sync()
   }
   private launch(){
+    if(this.duel){this.startDuel(this.duel.game.level);return}
     if(this.lights){this.lights=undefined;this.sync();return}
     this.releaseAll()
     this.state.grid()
@@ -323,8 +348,9 @@ export class TestStand{
     query('[data-rig=wing]').setAttribute('aria-pressed',String(b.straight))
     this.root.classList.toggle('starting',!!this.lights)
     const action=query('[data-rig=launch]')
+    action.title=this.duel?t('重新发车 · R','Restart · R'):t('起步挑战 · 熄灯后踩油门','Launch test · Press throttle on lights out')
     action.classList.toggle('early',this.result===-1)
-    action.querySelector('span')!.textContent=this.lights?t('取消','Cancel'):this.result===undefined?t('起步挑战','Launch'):
+    action.querySelector('span')!.textContent=this.duel?t('重新发车','Restart'):this.lights?t('取消','Cancel'):this.result===undefined?t('起步挑战','Launch'):
       this.result<0?t('抢跑','Early'):this.result+' ms'
     query('.bench-note span').textContent=this.lights?t('等五盏红灯全部熄灭','Wait until all five lights go out'):this.result!==undefined?
       (this.result<0?t('抢跑了 · 点「抢跑」重试','False start · Tap Early to retry'):t('本次最佳 ','Best ')+this.best+t(' ms · 点成绩重试',' ms · Tap time to retry')):
@@ -392,12 +418,14 @@ export class TestStand{
   tick(dt:number){
     if(this.practice.choosing){this.releaseAll();this.pad.guard();sound.stopEngine();return false}
     this.gamepad(dt)
+    if(this.duel?.game.result)return false
     if(this.lights)this.signal()
     const b=this.state,last=b.gear,prev=b.steer,speed=b.speed
     const pedal=this.heldInput('gas')?1:Math.max(this.pad.gas,this.lights||this.pit?0:this.instruments.gas)
     const stop=this.pit||this.heldInput('brake')?1:Math.max(this.pad.brake,this.instruments.brake)
     b.dynamics.compound=this.car.compound??'soft'
     b.step(dt,pedal,stop,this.pit?0:this.dial??b.assisted(+this.heldInput('right')- +this.heldInput('left')||this.pad.steer))
+    this.duel?.step(dt)
     this.instruments.update(b,!this.pit&&!this.lights)
     if(!this.pit)this.practice.step(b,dt)
     this.practice.show(!this.pit&&!this.wheel)
@@ -406,7 +434,7 @@ export class TestStand{
     const pitActive=this.pit&& !['ready','done'].includes(this.pit.service.phase)
     if(this.pit&&pitActive)this.chassis.lift=this.pit.tick(dt,b.speed)
     this.driver?.set(b.steer,dt,b.speed,b.dynamics.ax,b.dynamics.ay,b.dynamics.yaw)
-    sound.engine(this.pit&&!b.speed?0:b.rpm,b.throttle,b.gear,!!this.driver,b.dynamics)
+    if(!this.duel?.game.result)sound.engine(this.pit&&!b.speed?0:b.rpm,b.throttle,b.gear,!!this.driver,b.dynamics)
     for(const [input,left] of this.pulses){
       if(left>dt){this.pulses.set(input,left-dt);continue}
       this.pulses.delete(input)
@@ -428,9 +456,10 @@ export class TestStand{
     this.clock+=dt
     let dirty=false
     if(this.clock>.04||last!==b.gear||!this.last){this.clock=0;dirty=this.update()}
-    return !!(dirty||pitActive||this.practice.fading||settling||this.chassis.moving||prev!==b.steer||speed||b.speed)
+    return !!(this.duel?.game.started||dirty||pitActive||this.practice.fading||settling||this.chassis.moving||prev!==b.steer||speed||b.speed)
   }
   dispose(){
+    this.duel?.dispose()
     this.leavePit(false)
     this.leaveSeat()
     this.chassis.dispose()

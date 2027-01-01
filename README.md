@@ -20,6 +20,9 @@
 
 ## 实验工坊挑战
 
+- [一圈环道对决](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&test=driver&course=circuit&seed=12345&duel=sport&against=rbr) 在实验工坊的「双车追逐」选择前车，点「环道对决」。发车前可切换三档难度。W 加速、A / D 转向、空格制动，按 R 重新发车。青色圆点是对手，正车距表示落后。离开赛道中心超过 7 米，每次罚 3 秒，越出 18 米或直接跨越赛段则未完赛。切换到无限路线可以恢复单车练习。分享链接保留车型、难度和路线编号。
+- 对手与驾驶者使用同一套轮胎、转向、传动和气动计算。对手沿赛道前瞻目标转向，按弯道半径倒推减速区间。尾流影响和车身接触采用简化估算，转向失控的电脑车可以延迟回到赛道。没有结构破坏仿真或车队实测标定。
+
 - [极限救车](https://stevefcmsky-commits.github.io/PitLens/#rbr/lab/incident) 选前翼、轮胎、底板或后制动回路，再搭配干地、湿地、右侧积水或阵风。可挑战稳住赛车、定点停车或防抱死。警报后按 S 或空格制动，A / D 修正。结束后可慢放自己的操作。成绩只保存在当前浏览器。
 - [尾流超车](https://stevefcmsky-commits.github.io/PitLens/#rbr/lab/chase?lead=fer) 先按 W 跟车。提前变线，X 开关限时冲刺，800 米冲刺看首次完整超车，1,200 米反超战和 950 米守位看终点领先。900 米晚刹车需要在对手前方以不超过 145 km/h 过线。估算减阻来自单车流场采样，接触采用简化碰撞范围。
 - [分段计时](https://stevefcmsky-commits.github.io/PitLens/#alp/lab/setup) 比较两段路线，保存一套参数作对照。试跑固定从 150 km/h 开始，系统控制转向，玩家用 W / S 控制踏板。可选择辅助制动。调校页车速滑条只影响静态估算。

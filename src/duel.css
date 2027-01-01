@@ -1,0 +1,31 @@
+[data-mode=lab] #panel button[data-act].duel-launch{display:flex;align-items:center;justify-content:space-between;width:100%;height:56px;padding:9px 15px;background:#f5f6f8;color:#0d1014;border-radius:7px;font:600 17px Barlow,sans-serif}
+.duel-launch span{display:grid;text-align:left;gap:3px}
+.duel-launch small{font:500 11px Mono,sans-serif;letter-spacing:.04em;color:#454c54}
+[data-mode=lab] #panel button[data-act].duel-launch:enabled:hover{background:white;color:#090d10}
+.duel-launch:active{transform:scale(.985)}
+.duel-hud{position:absolute;z-index:4;top:14px;left:50%;transform:translateX(-50%);min-width:220px;padding:10px 14px 9px;pointer-events:none;background:#070a0eef;border:1px solid #ffffff24;border-radius:8px;color:white;font-family:Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.duel-row{display:flex;align-items:center;gap:16px;line-height:1}
+.duel-row strong{font:700 24px/1 Cond,sans-serif;white-space:nowrap}
+.duel-row span{display:flex;align-items:center;gap:6px;font-size:13px;color:#dce4ed}
+.duel-row span:before{content:"";width:6px;height:6px;border-radius:50%;background:#65e3ff}
+.duel-row b{margin-left:auto;font:600 16px/1 Barlow,sans-serif;white-space:nowrap}
+.duel-progress{height:3px;background:#ffffff27;margin:8px 0 6px}
+.duel-progress i{display:block;height:100%;background:var(--team,#ff4456);transform-origin:left}
+.duel-call{text-align:center;color:#d7e2ed;white-space:nowrap;font-size:13px}
+.duel-call.warn{color:#ff845e;font-weight:700}
+.duel-select,.duel-retry{display:none}
+.duel-hud[data-state=grid] .duel-select,.duel-hud[data-state=done] .duel-retry{display:flex;gap:4px;margin-top:8px}
+.duel-hud button{pointer-events:auto;flex:1;background:#ffffff10;color:#dbe5ef;border-radius:4px;font-size:13px;min-height:32px}
+.duel-hud button[aria-pressed=true],.duel-hud .duel-retry{background:#f1f4f6;color:#11151a;width:100%}
+.duel-hud[data-state=done]{top:36%;transform:translate(-50%,-50%);padding:18px;min-width:250px}
+.testing:has(.duel-hud) #stand :is([data-rig=pit],[data-rig=wheel],[data-do=freeze]){display:none}
+@media(max-width:680px),(max-height:620px){
+  .duel-hud{top:7px;min-width:170px;padding:6px 9px}
+  .duel-row{gap:10px}.duel-row strong{font-size:18px}.duel-row b{font-size:14px}
+  .duel-row span,.duel-call{font-size:11px}.duel-progress{margin:5px 0 3px}
+  .duel-hud button{min-height:29px;font-size:12px}
+}
+@media(max-width:760px) and (min-height:561px){
+  #stage.driving:has(.duel-hud) #stand .instruments{position:absolute;top:auto;right:10px;bottom:calc(100% + 54px)}
+}
+@media(max-width:550px){.duel-hud:not([data-state=done]){left:auto;right:12px;transform:none}}
