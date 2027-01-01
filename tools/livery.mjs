@@ -116,8 +116,10 @@ function draw(team) {
       text('✵',-.157-side*.096,.537,.058,.058)
       text('MODO',-.28,.713,.091,.019)
       text('CASINO',-.273,.692,.099,.014)
-      text('FIA',-1.815,.36,.05,.022,white)
-      text('eToro',-1.62,.381,.139,.03,white)
+      // Lower nose flanks show the dark laminate, with narrow blue shoulders.
+      poly('#11151c',-2.018,.45,-1.815,.484,-1.59,.536,-1.482,.49,-1.482,.34,-2.018,.29)
+      text('FIA',-1.815,.465,.05,.022,white)
+      text('eToro',-1.62,.515,.139,.03,white)
       text('MOSER.WATCH',-1.223,.615,.373,.037)
       text('Delphi',.118,.256,.112,.022)
       text('TRAKRACER     JAAQ',.351,.243,.256,.02)
@@ -295,7 +297,9 @@ function draw(team) {
     rect(pink,1.744,-1,.81,2)
     nose('#072576',[])
     stamp(-2.673,0,.111,.069,()=>poly(white,0,.96,.46,.02,.56,.02,.85,.59,1,.59,.94,.742,.89,.742,1,.957,.797,.957,.68,.742,.377,.742,.437,.597,.605,.597,.491,.351,.196,.957),Math.PI/2)
-    poly(pink,-2.568,-.061,-2.068,-.119,-1.046,-.16,-1.046,.16,-2.068,.119,-2.568,.061)
+    // Rounded pink crown with an exposed blue margin, not a rectangular stripe.
+    g.fillStyle=pink
+    g.fill(new Path2D('M-2.568 0 Q-2.568 -.054 -2.49 -.065 L-2.068 -.104 L-1.01 -.17 L-1.01 .17 L-2.068 .104 L-2.49 .065 Q-2.568 .054 -2.568 0Z'))
     for(const [label,x,w,h] of [['eni',-2.39,.105,.043],['MSC',-2.229,.112,.04],['BWT',-2.05,.163,.053],['10',-1.544,.153,.105]]){
       text(label,x,0,w,h,dark,Math.PI/2,'900')
     }
@@ -307,13 +311,18 @@ function draw(team) {
       text('BWT',x,y,w*1.038,h*1.13,white,a,'900')
       text('BWT',x,y,w,h,'#10164b',a,'900')
     }
-    rect('#10111a',-.962,-1,.951,2)
+    rect('#0d1016',-.962,-1,.951,2)
+    g.save()
+    g.beginPath();g.rect(-.962,-1,.951,2);g.clip()
+    g.strokeStyle='rgba(78,86,96,.11)';g.lineWidth=.0008
+    for(let q=-3;q<3;q+=.009){g.beginPath();g.moveTo(-.962,q);g.lineTo(-.011,q+.951);g.stroke()}
+    g.restore()
     rect(pink,.44,-1,1.11,2)
     for(const hand of [1,-1]){
       text('M O S E R . W A T C H',-.618,hand*.391,.306,.025,white,Math.PI/2)
-      rect('#151723',.576,hand*.36-.354,.161,.708)
+      rect('#151723',.576,hand*.36-.354,.025,.708)
       rect('#161b30',1.238,hand*.36-.354,.044,.708)
-      wingLogo(1.188,hand*.363,.431,.081,Math.PI/2)
+      wingLogo(1.158,hand*.363,.431,.115,Math.PI/2)
     }
     wingLogo(2.236,0,.853,.148,-Math.PI/2)
   }else if(team==='wil'){

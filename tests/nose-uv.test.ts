@@ -13,7 +13,7 @@ test('scratch-built noses never bridge separate livery atlas strips',async()=>{
     const nose=doc.getRoot().listNodes().find(n=>n.getName()==='nose')!
     let tested=0
     for(const p of nose.getMesh()!.listPrimitives()){
-      if(p.getMaterial()?.getName()!=='paint-atlas')continue
+      if(!['paint-atlas','a526_nose_paint'].includes(p.getMaterial()?.getName()??''))continue
       const uv=p.getAttribute('TEXCOORD_0')!,ix=p.getIndices()
       const v=(i:number)=>uv.getElement(ix?ix.getScalar(i):i,[0,0])[1]
       for(let i=0;i<(ix?.getCount()??uv.getCount());i+=3){
@@ -22,7 +22,7 @@ test('scratch-built noses never bridge separate livery atlas strips',async()=>{
         tested++
       }
     }
-    assert.ok(tested>3000,id+' paint triangles not loaded')
+    assert.ok(tested>(id==='alp'?1500:3000),id+' paint triangles not loaded')
   }
 })
 
@@ -73,5 +73,52 @@ test('Alpine and Haas front inboard suspension caps are covered by their bodywor
       const exposed=caps.filter(p=>cover(hull,p,side==='L'?1:-1)<.001)
       assert.equal(exposed.length,0,id+' '+side+' exposed inboard cap vertices')
     }
+  }
+})
+
+test('nose service panel and Halo foot share positions and normals with the body skin',async()=>{
+  await MeshoptDecoder.ready
+  const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder})
+  for(const [id,nodeName,finish,minX,maxX] of [
+    ['alp','chassis','a526_nose_rose_paint',-1.022,-.78],
+    ['haa','nose','carbon_weave',-1.48,-1.10],
+  ] as const){
+    const nodes=(await io.readBinary(readFileSync(new URL('../assets/cars/'+id+'.glb',import.meta.url)))).getRoot().listNodes()
+    const node=nodes.find(n=>n.getName()===nodeName)!
+    const mesh=node.getMesh()!
+    const paint=new Map<string,number[][]>()
+    const key=(v:Point)=>v.map(n=>Math.round(n*100000)).join(',')
+    for(const prim of mesh.listPrimitives().filter(p=>p.getMaterial()?.getName()==='paint-atlas')){
+      const normal=prim.getAttribute('NORMAL')!
+      points(node,prim).forEach((v,i)=>{
+        if(v[0]>=minX&&v[0]<=maxX&&v[1]>.49){
+          const k=key(v),list=paint.get(k)??[];list.push(normal.getElement(i,[0,0,0]));paint.set(k,list)
+        }
+      })
+    }
+    const shared=new Set<string>()
+    for(const prim of mesh.listPrimitives().filter(p=>p.getMaterial()?.getName()===finish)){
+      const normal=prim.getAttribute('NORMAL')!
+      points(node,prim).forEach((v,i)=>{
+        const k=key(v),a=paint.get(k)
+        if(!a)return
+        const b=normal.getElement(i,[0,0,0])
+        assert.ok(a.some(n=>n.reduce((q,v,j)=>q+v*b[j],0)/(Math.hypot(...n)*Math.hypot(...b))>.98),id+' discontinuous skin normal')
+        shared.add(k)
+      })
+    }
+    assert.ok(shared.size>=20,id+' finish is not joined to the body skin')
+  }
+})
+
+test('Alpine front surfaces retain separate painted and exposed carbon sections',async()=>{
+  await MeshoptDecoder.ready
+  const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder})
+  const nodes=(await io.readBinary(readFileSync(new URL('../assets/cars/alp.glb',import.meta.url)))).getRoot().listNodes()
+  for(const [part,paint] of [['nose','a526_nose_paint'],['front-wing','a526_mainplane_paint'],['front-wing_F','a526_wing_paint']] as const){
+    const mesh=nodes.find(n=>n.getName()===part)!.getMesh()!
+    const materials=mesh.listPrimitives().map(p=>p.getMaterial()?.getName())
+    assert.ok(materials.includes(paint),part+' paint not preserved')
+    assert.ok(materials.includes('carbon_weave'),part+' exposed carbon not preserved')
   }
 })

@@ -9,13 +9,15 @@ export function vf26(w){
   const {mesh,loft,box,plate,tube,shaft,rod,foil,wheel,material,side,paint,carbon,edge,metal,black,top,flank}=w
   const pearl=material('white_paint',0xf8f8f7),red=material('gr_paint',0xd51021)
   const wing='front-wing',flap='front-wing_F',tail='rear-wing',shell='chassis'
+  // Carbon service panel is a region of the nose/tub skin, not a floating loft.
+  const servicePanel=face=>face&&face.x0>=-1.47&&face.x0<-.84&&face.band>=8&&face.band<=17?carbon:paint
   loft('nose',paint,[[-2.734,.229,.232,.013],[-2.723,.201,.26,.073],[-2.64,.203,.296,.093],
     [-2.29,.286,.389,.098],[-1.928,.407,.52,.106],[-1.705,.449,.602,.131],[-1.291,.422,.69,.16],[-1.078,.403,.704,.184]],1,(x,y,z,up,wall,face)=>{
       // Keep shoulders in the side projection and the central nose in the roof projection.
       const roof=face&&face.band>=7&&face.band<=18
       return roof?top(x,y,z):flank(x,y,z)
-    })
-  loft(shell,paint,[[-1.078,.403,.704,.184],[-.969,.409,.702,.206],[-.89,.383,.7,.235],[-.845,.3,.699,.251],[-.814,.183,.66,.26],[-.801,.18,.33,.268],[-.51,.088,.305,.291],[.028,.058,.303,.298],[.65,.061,.269,.228],[1.31,.094,.213,.127]])
+    },servicePanel)
+  loft(shell,paint,[[-1.078,.403,.704,.184],[-.969,.409,.702,.206],[-.89,.383,.7,.235],[-.845,.3,.699,.251],[-.814,.183,.66,.26],[-.801,.18,.33,.268],[-.51,.088,.305,.291],[.028,.058,.303,.298],[.65,.061,.269,.228],[1.31,.094,.213,.127]],1,flank,servicePanel)
   loft(shell,paint,[[-.155,.262,.66,.21],[-.101,.244,.749,.261],[.04,.236,.775,.298],[.209,.211,.681,.239],[.594,.194,.458,.204],[.925,.192,.421,.169],[1.676,.202,.416,.089]],1,(x,y,z)=>flank(x<.354?x:1.573,Math.max(.742,y),z))
   loft(shell,carbon,[[-1.893,.44,.48,.05],[-1.675,.367,.471,.122],[-1.335,.313,.501,.172],[-1.124,.277,.541,.185],[-.803,.19,.534,.215]])
   // Rounded rectangular roll hoop, recessed grille and split intake.
@@ -93,10 +95,10 @@ export function vf26(w){
     [.493,-2.293,.223,.115,.079,.01],[.625,-2.239,.261,.1,.061,.008],[.661,-2.224,.255,.095,.048,.008]]),
     (x,y,z)=>top(1.077+x+2.392-.405*z*z,y,z))
   // Keep the black service panel continuous across the cockpit sill.
-  loft(shell,carbon,[[-1.446,.659,.665,.093],[-1.241,.659,.699,.108],[-1.037,.675,.712,.134],[-.891,.678,.706,.153],[-.838,.653,.689,.14]])
+  // No separate skin on top of the service panel; the carbon region uses the same surface.
   for(const h of [-1,1]){
     tube(shell,pearl,.009,[[-.922,.649,.169*h],[-.842,.681,.205*h],[-.683,.67,.231*h],[-.392,.696,.252*h],[-.155,.744,.256*h]])
-    for(const x of [-.997,-.949,-.901])shaft(shell,metal,[x,.694,.083*h],[x,.71,.083*h],.0028,8)
+    for(const [x,y] of [[-.997,.699],[-.949,.697],[-.901,.696]])shaft(shell,metal,[x,y-.004,.083*h],[x,y+.001,.083*h],.0028,8)
   }
   // Three pressure pickups in front of the cockpit.
   shaft('nose',carbon,[-1.414,.64,0],[-1.414,.808,0],.009,16,.004)
@@ -116,7 +118,7 @@ export function vf26(w){
     box(side(s,'mirrors'),metal,[-.605,.757,.661*s],[.004,.041,.162])
     // High front inboard rocker with splayed wishbones and track rod.
     for(const [x,h,z,b,t] of [[-1.869,.506,.054,-1.726,.504],[-1.198,.611,.10,-1.683,.502],[-1.813,.437,.051,-1.711,.233],[-1.112,.414,.10,-1.66,.238],[...sourceAxle.haa.rack.map(v=>v/1000),-1.777,.379],[...sourceAxle.haa.rod.map(v=>v/1000),-1.674,.311]])
-      rod(front,[x,h,s*z],[b,t,s*.701],.031,.011,-.035)
+      rod(front,[x,h,s*z],[b,t,s*.701],.031,.008,-.035,true)
     for(const [x,h,b,t] of [[1.292,.491,1.664,.502],[1.901,.533,1.724,.507],[1.218,.245,1.65,.225],[1.881,.276,1.721,.231],[1.54,.549,1.667,.258],[1.909,.35,1.805,.339]])
       rod(rear,[x,h,.091*s],[b,t,.64*s],.029,.012)
     shaft(rear,edge,[1.695,.327,.097*s],[1.695,.357,.674*s],.022)

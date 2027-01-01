@@ -22,29 +22,31 @@ export function workshop(doc,groups,paint,team){
   const side=(s,n)=>n+(s===1?'_L':'_R')
   const top=(x,y,z)=>[(3.05+x)/5.6,(3.74+z)/4.8]
   const flank=(x,y,z)=>[(z>0?3.05+x:2.55-x)/5.6,((z>0?1.34:2.68)-y)/4.8]
-  function add(part,mat,g,map=flank,faces){
+  function add(part,mat,g,map=flank,faces,finish){
     if(!groups.has(part))groups.set(part,new Map())
     const bucket=groups.get(part)
-    if(!bucket.has(mat))bucket.set(mat,{vertices:[],normals:[],uv:[]})
-    const row=bucket.get(mat)
     if(g.index)g=g.toNonIndexed()
     const p=g.attributes.position,n=g.attributes.normal
-    const textured=!!mat.getBaseColorTexture()
-    let sign=1,up=true,wall=false
+    let row,textured=false,sign=1,up=true,wall=false
+    // Material regions share the original continuous triangulated skin and
+    // computed vertex normals. Do not put decorative volumes over it.
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
       if(!Number.isFinite(x+y+z))throw new Error(team+' '+part+' has invalid vertices in '+mat.getName())
-      row.vertices.push(x,y,z);row.normals.push(n.getX(i),n.getY(i),n.getZ(i))
-      if(!textured)continue
       if(i%3===0){
+        const selected=finish?.(faces?.[Math.floor(i/3)])??mat
+        if(!bucket.has(selected))bucket.set(selected,{vertices:[],normals:[],uv:[]})
+        row=bucket.get(selected)
+        textured=!!selected.getBaseColorTexture()
         sign=p.getZ(i)+p.getZ(i+1)+p.getZ(i+2)>0?1:-1
         wall=Math.abs(n.getZ(i)+n.getZ(i+1)+n.getZ(i+2))>2.38
         up=n.getY(i)+n.getY(i+1)+n.getY(i+2)>0
       }
-      row.uv.push(...map(x,y,Math.abs(z)<1e-6?sign*1e-6:z,up,wall,faces?.[Math.floor(i/3)]))
+      row.vertices.push(x,y,z);row.normals.push(n.getX(i),n.getY(i),n.getZ(i))
+      if(textured)row.uv.push(...map(x,y,Math.abs(z)<1e-6?sign*1e-6:z,up,wall,faces?.[Math.floor(i/3)]))
     }
   }
-  function mesh(part,mat,rows,map,reverse=false){
+  function mesh(part,mat,rows,map,reverse=false,finish){
     const pos=rows.flat(2),indices=[],faces=[],width=rows[0].length
     for(let i=1;i<rows.length;i++)for(let j=1;j<width;j++){
       const a=(i-1)*width+j-1,b=a+width
@@ -64,7 +66,7 @@ export function workshop(doc,groups,paint,team){
       const v=V().fromBufferAttribute(n,a).add(V().fromBufferAttribute(n,b)).normalize()
       n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z)
     }
-    add(part,mat,geo,map,faces)
+    add(part,mat,geo,map,faces,finish)
   }
   // Smooth independent sections without overshooting the measured stations.
   function interpolate(stations,n=5){
@@ -88,10 +90,10 @@ export function workshop(doc,groups,paint,team){
       return [x+sweep*lateral,(high+low+(high-low)*up)*.5-dip*Math.max(0,up)**2*(1-lateral*lateral),s*(z+w*lateral+lean*up)]
     })
   }
-  function loft(part,mat,stations,s=1,map=flank){
+  function loft(part,mat,stations,s=1,map=flank,finish){
     const rows=interpolate(stations.map(([x,lo,hi,w,z=0,p=.66,lean=0,dip=0,sweep=0])=>
       [x,lo,hi,w,z,p,lean,dip,sweep])).map(row=>section(row,s))
-    mesh(part,mat,rows,map,s<0)
+    mesh(part,mat,rows,map,s<0,finish)
     if(part==='nose'||part==='engine-cover'){
       for(const row of [rows[0],rows.at(-1)]){
         const c=row.slice(1).reduce((v,p)=>v.add(V(...p)),V()).multiplyScalar(1/(row.length-1))
@@ -119,21 +121,21 @@ export function workshop(doc,groups,paint,team){
     add(part,mat,g.translate(0,0,z-thick/2),map)
   }
   // Span stations [z,leading x,leading y,chord,rise,thickness].
-  function foil(part,mat,stations,map=top){
+  function foil(part,mat,stations,map=top,finish){
     const rows=interpolate(stations,8).map(([z,x,y,c,h,t])=>Array.from({length:41},(_,i)=>{
       const a=i*tau/40,u=(1-Math.cos(a))/2
       return [x+c*u,y+h*(.47*u+.53*u*u)+Math.sin(a)*t*(1.32-.65*u),z]
     }))
-    mesh(part,mat,rows,map)
+    mesh(part,mat,rows,map,false,finish)
   }
-  function rod(part,a,b,w,h,twist=0){
+  function rod(part,a,b,w,h,twist=0,aerofoil=false){
     const d=V(...b).sub(V(...a)),u=V(1,0,0).applyAxisAngle(d.clone().normalize(),twist)
     const v=V().crossVectors(d,u).normalize()
     u.crossVectors(v,d).normalize()
     mesh(part,carbon,[0,.045,.23,.76,.95,1].map(t=>Array.from({length:21},(_,i)=>{
       const th=tau*i/20
       return V(...a).addScaledVector(d,t).addScaledVector(u,w*Math.cos(th)*(1-.18*t))
-        .addScaledVector(v,h*Math.sin(th)*(1+.19*Math.cos(th))).toArray()
+        .addScaledVector(v,h*Math.sin(th)*(aerofoil?.95-.35*Math.cos(th):1+.19*Math.cos(th))).toArray()
     })))
     for(const p of [a,b])add(part,edge,new T.SphereGeometry(h*1.22,12,8).translate(...p))
   }

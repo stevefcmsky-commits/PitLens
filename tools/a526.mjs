@@ -8,19 +8,34 @@ import {sourceAxle} from '../src/front-axle.ts'
 export function a526(w){
   const {mesh,loft,box,plate,tube,shaft,rod,foil,wheel,material,side,paint,carbon,edge,metal,black,top,flank}=w
   const rose=material('bwt_paint',0xfc6fae),azure=material('alpine_paint',0x0075c6)
+  const noseRose=material('a526_nose_rose_paint',0xfc6fae)
   const fw='front-wing',act='front-wing_F',rw='rear-wing',tub='chassis'
-  loft('nose',paint,[[-2.738,.202,.222,.039],[-2.701,.177,.244,.072],[-2.524,.219,.292,.084],
-    [-2.36,.273,.341,.087],[-1.985,.367,.48,.099],[-1.673,.407,.592,.113],[-1.482,.415,.628,.135],
+  const nosePaint=material('a526_nose_paint',0xffffff).setBaseColorTexture(paint.getBaseColorTexture())
+  const wingPaint=material('a526_wing_paint',0xffffff).setBaseColorTexture(paint.getBaseColorTexture())
+  const mainplanePaint=material('a526_mainplane_paint',0xffffff).setBaseColorTexture(paint.getBaseColorTexture())
+  // Exposed laminate wraps the underside and leading edges. The coloured
+  // crown remains part of the same skin, including the blue shoulder strip.
+  const noseFinish=face=>{
+    if(!face)return nosePaint
+    if(face.band>=7&&face.band<=18)return nosePaint
+    if(face.x0>=-1.482-1e-6)return nosePaint
+    if(face.band>=4&&face.band<=6||face.band>=19&&face.band<=21)return azure
+    if(face.x0>=-1.985-1e-6&&(face.band<=3||face.band>=22&&face.band<=26||face.band>=46))return nosePaint
+    return carbon
+  }
+  loft('nose',nosePaint,[[-2.738,.204,.228,.059,0,.58],[-2.701,.182,.247,.091,0,.58],[-2.524,.22,.295,.103,0,.58],
+    [-2.36,.272,.344,.105,0,.6],[-1.985,.367,.482,.114,0,.62],[-1.673,.407,.592,.128],[-1.482,.415,.628,.142],
     [-1.268,.418,.649,.159],[-1.018,.427,.653,.191]],1,(x,y,z,up,wall,face)=>{
       // Choose a projection by the entire ring strip, not individual vertices.
       // In particular, no UV triangle may jump between the top and flank atlases.
       const side=face&&(face.band<=6||(face.band>=19&&face.band<=30)||face.band>=43)
-      return side&&face.x0>=-1.482-1e-6?flank(x,y+.022,z):top(up?x:-2.77,y,z)
-    })
+      return side&&face.x0>=-1.985-1e-6?flank(x,y+.022,z):top(up?x:-2.77,y,z)
+    },noseFinish)
   // Keel carries the lower rocker and shields the steering links.
   loft(tub,paint,[[-1.85,.424,.472,.07],[-1.55,.268,.567,.118],[-1.266,.243,.591,.151],[-.988,.241,.58,.185],[-.802,.21,.591,.226]],1,(x,y,z)=>flank(x,y*.78,z))
   loft(tub,paint,[[-1.018,.427,.653,.191],[-.874,.385,.655,.221],[-.823,.353,.67,.242],[-.792,.302,.658,.256],
-    [-.785,.22,.415,.256],[-.711,.128,.30,.257],[-.412,.074,.256,.266],[.08,.073,.293,.279],[.782,.089,.239,.23],[1.19,.139,.236,.179]])
+    [-.785,.22,.415,.256],[-.711,.128,.30,.257],[-.412,.074,.256,.266],[.08,.073,.293,.279],[.782,.089,.239,.23],[1.19,.139,.236,.179]],1,flank,
+    face=>face&&face.x0<-.759&&face.band>=7&&face.band<=18?noseRose:paint)
   loft(tub,paint,[[-.199,.221,.722,.201],[-.124,.184,.768,.258],[.035,.159,.767,.295],[.19,.147,.698,.242],[.366,.143,.549,.207],
     [.877,.129,.442,.167],[1.277,.165,.407,.115],[1.817,.311,.431,.094]],1,(x,y,z)=>flank(x,Math.max(.675,y),z))
   // Rounded intake and splayed splitters seen between the camera and Halo.
@@ -77,21 +92,21 @@ export function a526(w){
     [.673,-1.016,-.831,.022],[.661,-1.024,-.835,.028],
     [.645,-1.025,-.844,.028]
   ],{team:'alp',patches:[[5,7],[8,12]],u:x=>x<-.465?Math.max(2.283,2.329+1.32*(x+.535)):Math.min(2.277,2.179+1.09*(x+.30)),height:1.18})
-  // Nose cap slopes into the cockpit lip ahead of the central leg.
-  loft(tub,rose,[[-1.069,.601,.642,.13,0,.72],[-1.045,.595,.653,.153,0,.68],
-    [-.998,.6,.66,.151,0,.69],[-.93,.61,.667,.155,0,.72],
-    [-.831,.61,.676,.154,0,.64],[-.788,.626,.672,.15,0,.62],
-    [-.764,.64,.658,.148],[-.759,.646,.6461,.141]])
+  // The pink Halo foot region is painted directly on the continuous tub.
   const span=rows=>[...rows.slice(1).reverse().map(([z,...a])=>[-z,...a]),...rows]
-  foil(fw,paint,span([[0,-2.787,.078,.305,.036,.018],[.22,-2.765,.081,.321,.04,.017],
-    [.414,-2.702,.123,.301,.04,.016],[.581,-2.633,.169,.296,.049,.016],[.632,-2.617,.159,.284,.036,.016]]),
-    (x,y,z)=>top(-.53+x+2.661-.435*z*z,y,z))
-  const branded=span([[0,-2.555,.122,.198,.045,.012],[.217,-2.526,.124,.186,.055,.012],
-    [.434,-2.467,.166,.193,.061,.012],[.564,-2.407,.219,.168,.044,.012],[.631,-2.384,.202,.15,.046,.011]])
-  foil(act,paint,branded,(x,y,z)=>top(.59+x+2.547-.435*z*z,y,z))
-  foil(act,paint,span([[0,-2.419,.169,.154,.051,.009],[.206,-2.395,.185,.144,.058,.009],
-    [.452,-2.324,.236,.133,.071,.009],[.579,-2.263,.266,.115,.048,.009],[.629,-2.251,.252,.115,.036,.009]]),
-    (x,y,z)=>top(1.14+x+2.399-.433*z*z,y,z))
+  // A low, thin carbon mainplane with a continuous curved leading edge.
+  foil(fw,mainplanePaint,span([[0,-2.787,.076,.295,.034,.010],[.22,-2.765,.081,.311,.039,.010],
+    [.414,-2.702,.121,.294,.041,.009],[.581,-2.633,.166,.283,.047,.009],[.642,-2.614,.158,.270,.035,.008]]),
+    (x,y,z)=>top(-.53+x+2.661-.435*z*z,y,z),
+    face=>face&&(face.band<=3||face.band>=38||face.band>=18&&face.band<=23)?carbon:mainplanePaint)
+  const branded=span([[0,-2.555,.121,.198,.045,.008],[.217,-2.526,.124,.186,.055,.008],
+    [.434,-2.467,.166,.193,.061,.008],[.564,-2.407,.219,.168,.044,.008],[.631,-2.384,.202,.15,.046,.007]])
+  const flapMap=(x,y,z)=>top(1.11+x+2.43-.40*z*z,y,z)
+  const flapFinish=face=>face&&face.band>=17&&face.band<=24?carbon:wingPaint
+  foil(act,wingPaint,branded,flapMap,flapFinish)
+  foil(act,wingPaint,span([[0,-2.419,.169,.154,.051,.006],[.206,-2.395,.185,.144,.058,.006],
+    [.452,-2.324,.236,.133,.071,.006],[.579,-2.263,.266,.115,.048,.006],[.629,-2.251,.252,.115,.036,.006]]),
+    flapMap,flapFinish)
   shaft('nose',carbon,[-1.295,.65,0],[-1.295,.77,0],.008,16,.003)
   shaft('nose',metal,[-1.358,.772,0],[-1.293,.77,0],.003)
   foil(rw,carbon,[[-.537,1.846,.772,.299,.077,.026],[-.438,1.855,.699,.336,.095,.036],[0,1.939,.659,.286,.113,.038],[.438,1.855,.699,.336,.095,.036],[.537,1.846,.772,.299,.077,.026]])
@@ -115,19 +130,22 @@ export function a526(w){
     for(const a of [-1.534,-1.399,-1.215])shaft('nose',metal,[a,.535,.072*s],[a,.537,s*(.119+.085*(a+1.534))],.003,8)
     // Front pullrod descends to the low rocker under the steering rack.
     for(const [x,h,z,b,t] of [[-1.779,.518,.053,-1.709,.502],[-1.084,.511,.112,-1.652,.513],[-1.866,.43,.047,-1.744,.22],[-1.183,.30,.10,-1.653,.218],[...sourceAxle.alp.rack.map(v=>v/1000),-1.771,.369],[...sourceAxle.alp.rod.map(v=>v/1000),-1.677,.529]])
-      rod(front,[x,h,s*z],[b,t,s*.696],.027,.011,.04)
+      rod(front,[x,h,s*z],[b,t,s*.696],.027,.008,.04,true)
     for(const [x,h,b,t] of [[1.161,.527,1.632,.496],[1.772,.541,1.695,.501],[1.252,.195,1.651,.208],[1.808,.252,1.705,.225],[1.47,.592,1.629,.249],[1.899,.312,1.785,.276]])
       rod(rear,[x,h,.116*s],[b,t,.624*s],.032,.012)
     shaft(rear,metal,[1.684,.352,.088*s],[1.684,.356,.644*s],.021)
-    plate(fw,carbon,[[-2.694,.08],[-2.692,.201],[-2.568,.235],[-2.604,.091]],s*.062,.013)
+    plate(fw,carbon,[[-2.685,.078],[-2.688,.196],[-2.671,.217],[-2.618,.227],[-2.61,.201],[-2.622,.083]],s*.062,.012,.002)
+    // Small outwash fences beneath the mainplane, rather than thick vertical blocks.
+    for(const [z,x,y] of [[.255,-2.737,.082],[.427,-2.686,.122]])
+      plate(fw,carbon,[[x+.03,y-.006],[x+.07,y-.034],[x+.19,y-.019],[x+.23,y+.017]],s*z,.004,.001)
     const fp=side(s,'front-plates')
-    plate(fp,paint,[[-2.636,.079],[-2.635,.153],[-2.612,.198],[-2.557,.235],[-2.402,.299],
-      [-2.301,.337],[-2.192,.352],[-2.116,.35],[-2.15,.254],[-2.174,.14],[-2.167,.081]],.636*s,.01,.003)
-    tube(fp,black,.006,[[-2.638,.078,.638*s],[-2.633,.174,.638*s],[-2.565,.233,.638*s],
+    plate(fp,wingPaint,[[-2.636,.079],[-2.635,.153],[-2.612,.198],[-2.557,.235],[-2.402,.299],
+      [-2.301,.337],[-2.192,.352],[-2.116,.35],[-2.15,.254],[-2.174,.14],[-2.167,.081]],.636*s,.006,.002)
+    tube(fp,black,.004,[[-2.638,.078,.638*s],[-2.633,.174,.638*s],[-2.565,.233,.638*s],
       [-2.411,.299,.638*s],[-2.267,.348,.638*s],[-2.115,.352,.638*s]])
-    footplate(w,s,[[.571,-2.571,.086,.383,.009],[.63,-2.646,.082,.486,.004],
-      [.719,-2.619,.083,.512,.01],[.747,-2.594,.101,.489,.012],[.772,-2.549,.156,.474,.008],
-      [.801,-2.51,.172,.468,.004],[.859,-2.479,.149,.4,.005],[.892,-2.45,.105,.337,.009]])
+    footplate(w,s,[[.571,-2.571,.084,.318,.006],[.63,-2.646,.081,.382,.004],
+      [.719,-2.619,.082,.384,.006],[.747,-2.594,.092,.35,.008],[.772,-2.549,.112,.326,.006],
+      [.801,-2.51,.122,.31,.004],[.859,-2.479,.107,.273,.003],[.892,-2.45,.088,.24,.004]])
     foil(fp,black,[[.636,-2.441,.237,.207,.061,.005],[.738,-2.39,.249,.153,.048,.005],[.837,-2.318,.261,.102,.026,.004]].map(([z,...a])=>[z*s,...a]))
     for(const [x,y] of [[-2.528,.184],[-2.392,.228],[-2.224,.291]]){
       shaft(fp,metal,[x,y,.638*s],[x,y,.648*s],.005,9)
