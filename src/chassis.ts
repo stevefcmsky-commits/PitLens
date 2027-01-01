@@ -1,5 +1,8 @@
+import {Mirrors} from './mirrors'
+import type {Studio} from './studio'
 import * as T from 'three'
 import type {Car} from './car'
+import {DriverLook} from './driver-look'
 import {Seat} from './seat'
 import {frontAxle} from './front-axle'
 import {Suspension} from './service'
@@ -63,10 +66,12 @@ export class Chassis extends Suspension{
 export class DriverView{
   private eye:T.Vector3
   private target=new T.Vector3()
-  private gaze=0
+  readonly look=new DriverLook()
   private restoreHalo?:()=>void
   private trim:Seat
-  constructor(private car:Car,changed:()=>void){
+  private mirrors:Mirrors
+  constructor(private car:Car,studio:Studio,changed:()=>void){
+    this.mirrors=new Mirrors(studio,car)
     this.trim=new Seat(car.team.id,changed)
     const dash=car.assemblies.dash!.bounds.getCenter(new T.Vector3())
     const halo=car.specimen('halo')!
@@ -99,9 +104,8 @@ export class DriverView{
   private sway=0
   private rush=0
   private readonly reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
-  set(steer:number,dt=0,speed=0,ax=0,ay=0,yaw=0){
+  set(dt:number,speed=0,ax=0,ay=0){
     const lag=1-Math.exp(-dt*8)
-    this.gaze+=(steer*.075-Math.max(-.075,Math.min(.075,yaw*.084))-this.gaze)*lag
     if(this.reduce)return
     // Restrained helmet displacement with a small speed-related field of view.
     this.forward+=(Math.max(-.018,Math.min(.009,ax*.00057))-this.forward)*lag
@@ -117,13 +121,13 @@ export class DriverView{
     this.target.x+=this.forward-forward*.001
     this.target.y+=height*.001
     this.target.z+=this.sway
-    cam.position.copy(root.localToWorld(this.target))
     // Keep the road and shift lights visible at every seating distance.
     const pitch=.227+forward*.0008+height*.0013-this.forward*.64
-    this.target.x-=1;this.target.y-=pitch;this.target.z-=this.gaze
-    cam.lookAt(root.localToWorld(this.target))
+    this.look.aim(cam,root,this.target,pitch)
+    this.mirrors.update(cam,this.trim.monitor)
   }
   dispose(){
+    this.mirrors.dispose()
     this.trim.dispose()
     this.restoreHalo?.()
   }

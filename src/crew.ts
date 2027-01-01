@@ -59,7 +59,7 @@ export class Crew implements Experiment{
  key(e:KeyboardEvent){return this.pads.key(e)}
  reset(){
    const {s}=this.ui
-   this.seat?.dispose();this.seat=undefined;s.fixedCamera=undefined
+   this.seat?.dispose();this.seat=undefined;s.fixedCamera=undefined;s.onLook=undefined
    this.dial=undefined;s.onDial=undefined
    s.setView('hero');s.desired.yaw=-.56;s.desired.elevation=.17;Object.assign(s.rig,s.desired)
    this.ui.deck.querySelector('[data-act=seat]')?.setAttribute('aria-pressed','false')
@@ -168,14 +168,15 @@ export class Crew implements Experiment{
    if(id==='seat'&&!this.model){
      if(this.seat)this.reset()
      else{
-       this.seat=new DriverView(s.car,()=>{s.changed=true})
+       this.seat=new DriverView(s.car,s,()=>{s.changed=true})
        s.fixedCamera=this.seat.camera
+       s.onLook=this.seat.look.drag
        s.onDial=delta=>{
          this.dial=delta===undefined?undefined:Math.max(-1,Math.min(1,(this.dial??b.steer)+delta/lock))
        }
        deck.querySelector('[data-act=seat]')!.setAttribute('aria-pressed','true')
      }
-     this.seat?.set(b.steer);s.changed=true
+     this.seat?.set(0);s.changed=true
    }
    if(id==='wing'){
      b.straight=!b.straight;s.setWing(+b.straight)
@@ -207,6 +208,7 @@ export class Crew implements Experiment{
    const remote=performance.now()-this.last<450?this.remote:neutral(),local=this.pads.value()
    const pad=this.pad
    pad.poll(!!this.service)
+   if(this.seat?.look.step(dt,pad.lookX,pad.lookY))s.changed=true
    if(pad.connected){
      if(!this.seat)pad.orbit(s,dt,this.model?.15:.035)
      if(!this.service){
@@ -259,7 +261,7 @@ export class Crew implements Experiment{
    }
    this.practice.show(!this.model)
    this.chassis.step(dt,prev,b.speed,b.steer,b.straight,b.dynamics.ay)
-   this.seat?.set(b.steer,dt,b.speed,b.dynamics.ax,b.dynamics.ay,b.dynamics.yaw)
+   this.seat?.set(dt,b.speed,b.dynamics.ax,b.dynamics.ay)
    if(angle!==b.steer)s.car.steer(b.steer)
    this.elapsed+=dt
    if(this.elapsed>=.06||old!==b.gear){
@@ -271,7 +273,7 @@ export class Crew implements Experiment{
  dispose(){
    this.events.abort();this.stop()
    this.model?.dispose();this.ui.s.pitOrbit=false;this.ui.s.practice=false
-   this.seat?.dispose();this.ui.s.fixedCamera=undefined;this.ui.s.onDial=undefined
+   this.seat?.dispose();this.ui.s.fixedCamera=undefined;this.ui.s.onLook=undefined;this.ui.s.onDial=undefined
    this.chassis.dispose();this.practice.dispose();sound.stopEngine()
  }
 }

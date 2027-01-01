@@ -1,3 +1,4 @@
+import steadySample from '../assets/steady.wav'
 import samples from '../assets/drive.wav'
 import type {Dynamics} from './dynamics'
 import {clamp} from './contact'
@@ -9,12 +10,14 @@ function buffers(c:AudioContext){
   if(bank)return bank
   const pcm=new Int16Array(samples.buffer,samples.byteOffset+44,(samples.byteLength-44)/2)
   let pos=0
+  const steady=c.createBuffer(1,(steadySample.byteLength-44)/2,24000)
+  steady.copyToChannel(Float32Array.from(new Int16Array(steadySample.buffer,steadySample.byteOffset+44,steady.length),n=>n/32768),0)
   return bank=[.84,1.135,1.49,.81,.55].map(duration=>{
     const end=pos+Math.round(24000*duration),clip=c.createBuffer(1,end-pos,24000)
     clip.copyToChannel(Float32Array.from(pcm.subarray(pos,end),n=>n/32768),0)
     pos=end
     return clip
-  })
+  }).concat(steady)
 }
 
 export type Rolling=Pick<Dynamics,'longitudinal'> & Partial<Pick<Dynamics,'tyres'|'sideSpeed'|'kerb'|'runoff'>>
@@ -40,10 +43,10 @@ export class Motor {
     }
     const engine=this.exhaust=filter(this.cut,1600)
     const rubber=this.tyre=filter(this.level,2400)
-    const [idle,load,lift,corner,lock]=buffers(c)
+    const [idle,load,lift,corner,lock,steady]=buffers(c)
     this.layers=[this.loop(idle,engine,-.06),this.loop(load,engine,.11),this.loop(lift,engine,-.16),
       this.loop(corner,rubber,-.18),this.loop(lock,rubber,.15),
-      this.loop(noise,filter(this.level,610),.36),this.loop(noise,filter(this.level,345),-.36)]
+      this.loop(noise,filter(this.level,610),.36),this.loop(noise,filter(this.level,345),-.36),this.loop(steady,engine,.06)]
   }
   private loop(buffer:AudioBuffer,dest:AudioNode,side:number){
     const c=this.c,source=c.createBufferSource(),volume=c.createGain(),pan=c.createStereoPanner()
@@ -61,7 +64,7 @@ export class Motor {
   update(rpm:number,gas:number,gear:number,cockpit:boolean,d:Rolling,radio:boolean){
     const t=this.c.currentTime,vel=Math.hypot(d.longitudinal,d.sideSpeed??0)
     const speed=clamp(vel/88),high=clamp((rpm-4000)/4000),rev=clamp((rpm-3400)/8600)
-    const [low,load,lift,corner,lock,air,road]=this.layers
+    const [low,load,lift,corner,lock,air,road,steady]=this.layers
     this.level.gain.setTargetAtTime(radio?.23:1,t,.038)
     const blip=this.lastGear>gear,shift=this.lastGear&&this.lastGear!==gear
     const release=Math.max(0,this.pedal-gas)
@@ -77,8 +80,11 @@ export class Motor {
     const power=blip?.86:gas
     this.exhaust.frequency.setTargetAtTime((cockpit?.66:1)*(1700+rev*1550+power*4450),t,.035)
     low(rpm/4000,(1-high)*(.145+.22*power),.045)
-    load(rpm/10960,(.09+.47*power)*(.31+.69*Math.sqrt(rev)),.027)
-    lift(rpm/9280,(.083+.205*(1-power)+release*.2)*(.19+.81*high),.035)
+    const mix=clamp((gear-5)/3)*clamp((rpm-6500)/2100)*clamp(power*1.5)
+    const gain=(.09+.47*power)*(.31+.69*Math.sqrt(rev))
+    load(rpm/10960,gain*Math.sqrt(1-mix),.043)
+    steady(rpm/10960,gain*Math.sqrt(mix)*.92,.043)
+    lift(rpm/9280,(.083+.205*(1-power)+release*.2)*(.19+.81*high)*(1-mix),.035)
     // Tyre layers follow the hottest patch, with direction weighted by
     // each tyre's contribution. A stationary wheel at rest makes no noise.
     let scrub=0,slide=0,balance=0,total=0,thump=0

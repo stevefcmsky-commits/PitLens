@@ -59,5 +59,9 @@ try{
     const peak=pcm.reduce((m,v)=>Math.max(m,Math.abs(v)),0)
     console.log(rate,pcm.length/rate,'s','peak',peak)
     assert.ok(peak>700&&peak<32767)
+    const parked=pcm.subarray(-Math.floor(rate*.21))
+    const rms=Math.sqrt(parked.reduce((n,v)=>n+v*v,0)/parked.length)
+    console.log('Parked RMS',rms.toFixed(3),'/ 32768')
+    assert.ok(rms<10,'engine remained audible at rest')
   }
 }finally{await done()}

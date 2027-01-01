@@ -51,7 +51,7 @@ export class TestStand{
     this.chassis=new Chassis(this.car)
     this.practice=new Practice(this.car)
     this.practice.show(true)
-    studio.practice=true
+    studio.practice=true;studio.rotating=false
     this.oldWing=studio.targetAero
     this.state=new Bench(this.car.team.id,this.practice.path)
     studio.setWing(0,true)
@@ -92,6 +92,7 @@ export class TestStand{
   }
   private startDuel=(level:Level,slot=this.slot)=>{
     this.slot=slot
+    sound.stopEngine()
     this.duel?.dispose()
     this.duel=undefined
     if(this.practice.path.course?.lap&&this.studio.rivals[0]){
@@ -202,14 +203,16 @@ export class TestStand{
     this.driver?.dispose()
     this.driver=undefined
     this.studio.fixedCamera=undefined
+    this.studio.onLook=undefined
     this.stage.classList.remove('driving')
   }
   seat(){
     if(this.pit)return
     if(this.driver){this.view(false);return}
     this.view(false)
-    this.driver=new DriverView(this.car,()=>{this.studio.changed=true})
+    this.driver=new DriverView(this.car,this.studio,()=>{this.studio.changed=true})
     this.studio.fixedCamera=this.driver.camera
+    this.studio.onLook=this.driver.look.drag
     this.studio.onDial=this.turnDial
     this.stage.classList.add('driving')
     this.sync()
@@ -266,6 +269,7 @@ export class TestStand{
     if(this.duel){this.startDuel(this.duel.game.level);return}
     if(this.lights){this.lights=undefined;this.sync();return}
     this.releaseAll()
+    sound.stopEngine()
     this.state.grid()
     this.practice.reset()
     this.result=undefined
@@ -401,6 +405,7 @@ export class TestStand{
     const pad=this.pad,connected=pad.connected
     pad.poll(!!this.pit)
     if(connected!==pad.connected)this.last=''
+    if(this.driver?.look.step(dt,pad.lookX,pad.lookY))this.studio.changed=true
     if(!pad.connected)return
     if(!this.driver)pad.orbit(this.studio,dt,this.pit?.15:.035)
     if(this.pit){this.pit.gamepad(pad);return}
@@ -435,7 +440,7 @@ export class TestStand{
     this.chassis.step(dt,speed,b.speed,b.steer,b.straight,b.dynamics.ay)
     const pitActive=this.pit&& !['ready','done'].includes(this.pit.service.phase)
     if(this.pit&&pitActive)this.chassis.lift=this.pit.tick(dt,b.speed)
-    this.driver?.set(b.steer,dt,b.speed,b.dynamics.ax,b.dynamics.ay,b.dynamics.yaw)
+    this.driver?.set(dt,b.speed,b.dynamics.ax,b.dynamics.ay)
     if(!this.duel?.game.result)sound.engine(this.pit&&!b.speed?0:b.rpm,b.throttle,b.gear,!!this.driver,b.dynamics)
     for(const [input,left] of this.pulses){
       if(left>dt){this.pulses.set(input,left-dt);continue}
@@ -451,7 +456,7 @@ export class TestStand{
       const guide=this.root.querySelector<HTMLOutputElement>('.gamepad-guide')!
       guide.hidden=!this.pad.connected||!!this.pit
       if(!guide.hidden){
-        const text='RT '+Math.round(this.pad.gas*100)+'%  LT '+Math.round(this.pad.brake*100)+'%  ·  '+t('LB/RB 换挡　Y 视角　B 进站　A 直道','LB/RB Shift　Y View　B Pit　A Aero')
+        const text='RT '+Math.round(this.pad.gas*100)+'%  LT '+Math.round(this.pad.brake*100)+'%  ·  '+t('LB/RB 换挡　Y 视角　右摇杆环顾','LB/RB Shift　Y View　RS Look')
         if(guide.value!==text)guide.value=text
       }
     }

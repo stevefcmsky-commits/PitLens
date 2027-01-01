@@ -85,3 +85,7 @@
   :is(.driving #stand,body[data-mode=lab] #overlay) .instruments:has([data-details][aria-expanded=true]){padding-bottom:23px}
   .instruments [data-details][aria-expanded=true]+.tyre-monitor .tyre-cells{display:flex}
 }
+
+@media(min-width:1361px){
+  #stage:not(.driving) #stand .gamepad-guide{bottom:calc(100% + 74px);left:50%;right:auto;transform:translateX(-50%);pointer-events:none}
+}

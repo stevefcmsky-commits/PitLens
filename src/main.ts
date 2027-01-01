@@ -2,6 +2,7 @@ import {pins,surfacePoint} from './anchors'
 import {currentRoute,selectRoute} from './route-menu'
 import {Tour} from './tour'
 import {Opening} from './opening'
+import {lastCar,rememberCar} from './entry-choice'
 import {remote} from './remote'
 import {Laboratory} from './lab'
 import type {LabLaunch} from './lab-view'
@@ -54,7 +55,17 @@ function startTour(page=1){
 function playOpening(){
   if(s.view!=='studio'||stand||opening)return
   camera('hero')
-  opening=new Opening(s,()=>{opening=undefined},()=>startTour())
+  opening=new Opening(s,()=>{opening=undefined},()=>startTour(),async (next,no)=>{
+    opening?.stop()
+    setDriver(next,no)
+    await selectCar(next)
+    playOpening()
+  })
+}
+async function selectCar(next:Team,keepTest=false){
+  if(busy)return
+  await change(s.view,next,undefined,keepTest)
+  if(s.view==='studio'&&car()===next)rememberCar(next)
 }
 let s:Studio,replay:Replay|undefined,stand:TestStand|undefined
 let tunnel:Tunnel|undefined,archive:Archive|undefined
@@ -407,8 +418,12 @@ function events(){
     }
     sound.click(d.mode?'mode':d.part||d.layer||['spread','explode','solo','only'].includes(d.do??'')?'lock':'switch')
     if(d.mode)void change(d.mode as Mode)
-    if(d.switch){swapDriver(teamById(d.switch));render()}
-    if(d.car)void change(s.view,teamById(d.car),undefined,true)
+    if(d.switch){
+      const team=teamById(d.switch)
+      swapDriver(team);render()
+      if(s.view==='studio'&&team===car())rememberCar(team)
+    }
+    if(d.car)void selectCar(teamById(d.car),true)
     if(d.metric){comparison.metric=d.metric as Metric;comparison.collapsed=false;comparisonSheet(s)}
     if(d.removeCar!==undefined&&s.fleet.length>2){
       const list=s.fleet.map(c=>c.team).filter((_,i)=>i!==Number(d.removeCar))
@@ -480,7 +495,7 @@ function events(){
     if((e.target as HTMLElement).matches('input,select,textarea,button,summary'))return
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
       const next=teams[(teams.indexOf(car())+(e.key==='ArrowLeft'?-1:1)+teams.length)%teams.length]
-      void change(s.view,next)
+      void selectCar(next)
     }
     if(e.key==='0')actions('home')
     if(e.key==='='||e.key==='+')s.zoom(1.2)
@@ -588,8 +603,9 @@ async function openScene(scene:Scene){
 async function main(){
   const scene=route()
   sound.prepareRadio()
-  const team=teamById(scene?.team??'fer')
-  if(!scene)setDriver(team,44)
+  const saved=lastCar()
+  const team=scene?teamById(scene.team):saved.team
+  if(!scene)setDriver(team,saved.number)
   document.documentElement.lang=scene?.language??'zh-CN'
   const loader=$('#loading')
   $('#load-brand').innerHTML=logo

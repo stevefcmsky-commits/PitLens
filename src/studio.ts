@@ -113,6 +113,7 @@ export class Studio{
   practice=false
   fixedCamera?:(camera:T.PerspectiveCamera,aspect:number)=>void
   onDial?:(delta?:number)=>void
+  onLook?:(x?:number,y?:number)=>void
   openingPixelLimit=Infinity
   onFrame?: (dt:number,elapsed:number)=>boolean
   onMove?:()=>void
@@ -430,7 +431,7 @@ export class Studio{
           this.rotating=false
         }
       }
-      if(this.fixedCamera&&!hub)return
+      if(this.fixedCamera&&!hub&&!this.onLook)return
       if(this.fixedCamera&&this.pointers.size)return
       this.pointers.set(e.pointerId,position(e))
       this.pointerMoved=this.pointers.size>1
@@ -438,7 +439,7 @@ export class Studio{
         stopTurn()
         const mid=midpoint()
         pinchPoint=this.anchor(mid.x,mid.y);panPoint=undefined
-      }else if(e.button!==0||e.shiftKey){
+      }else if(!this.fixedCamera&&(e.button!==0||e.shiftKey)){
         this.pointerMoved=true
         panPoint=this.anchor(e.clientX,e.clientY)
       }
@@ -447,7 +448,7 @@ export class Studio{
     c.onpointermove=e=>{
       const prev=this.pointers.get(e.pointerId)
       if(!prev)return
-      if(this.fixedCamera&&!hub)return
+      if(this.fixedCamera&&!hub&&!this.onLook)return
       const delta=position(e).sub(prev)
       if(!this.pointerMoved&&delta.length()<3)return
       this.pointerMoved=true
@@ -461,7 +462,8 @@ export class Studio{
         if(hub&&this.onDial){
           const a=prev.clone().sub(hub),b=position(e).sub(hub)
           if(a.length()>10&&b.length()>10)this.onDial(Math.atan2(a.cross(b),a.dot(b)))
-        }else if(panPoint)this.pan(delta,panPoint)
+        }else if(this.fixedCamera&&this.onLook)this.onLook(delta.x/Math.min(350,c.clientWidth*.42),delta.y/Math.min(210,c.clientHeight*.44))
+        else if(panPoint)this.pan(delta,panPoint)
         else{
           this.desired.yaw-=delta.x*.008
           this.desired.elevation=clamp(this.desired.elevation+delta.y*.008,this.pitOrbit?.15:-1.5705,1.5705)
@@ -470,7 +472,7 @@ export class Studio{
       this.rotating=false;this.changed=true;this.onMove?.()
     }
     const release=(e:PointerEvent)=>{
-      if(this.pointers.delete(e.pointerId))stopTurn()
+      if(this.pointers.delete(e.pointerId)){stopTurn();this.onLook?.()}
       if(this.pointers.size<2)pinchPoint=undefined
       if(!this.pointers.size)panPoint=undefined
     }
@@ -478,7 +480,7 @@ export class Studio{
       if(!this.pointers.has(e.pointerId))return
       const dial=!!hub
       release(e)
-      if(dial||this.pitOrbit||this.pointerMoved||!['studio','parts','compare','lab'].includes(this.view))return
+      if(this.fixedCamera||dial||this.pitOrbit||this.pointerMoved||!['studio','parts','compare','lab'].includes(this.view))return
       const mesh=this.hit(e.clientX,e.clientY)
       if(mesh)this.callback?.(mesh.object.userData.part,mesh.object.userData.layer,mesh.point)
     }

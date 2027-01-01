@@ -84,7 +84,8 @@ class Sound {
   }
   engine(rpm:number,gas:number,gear:number,cockpit:boolean,d:Rolling){
     const c=this.ctx
-    if(!c||!this.enabled||document.hidden||!rpm){this.stopEngine();return}
+    const parked=gas<.01&&Math.hypot(d.longitudinal,d.sideSpeed??0)<.28
+    if(!c||!this.enabled||document.hidden||!rpm||parked){this.stopEngine();return}
     this.motor??=new Motor(c,this.master,this.noise)
     this.motor.update(rpm,gas,gear,cockpit,d,!!this.radioChannel)
   }
