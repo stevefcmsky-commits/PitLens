@@ -9,7 +9,7 @@ test('three standing starts pair all eleven teams; race order survives lap timin
   for(const level of ['club','sport','pro'] as const){
     const a=new Bench('fer'),p=a.dynamics.path
     const c=p.course=new Course({profile:'circuit',seed:12345})
-    const g=new GridRace(a,new Bench('rbr'),level,'fer')
+    const g=new GridRace(a,new Bench('rbr'),level,'fer',level==='club'?22:level==='sport'?12:1)
     const ids=['fer',...g.drivers.map(d=>d.id)]
     for(const t of teams)assert.equal(ids.filter(id=>id===t.id).length,2)
     const order=g.drivers.map(d=>d.id)
@@ -25,5 +25,16 @@ test('three standing starts pair all eleven teams; race order survives lap timin
     assert.ok(g.result)
     assert.ok(g.drivers.every(d=>d.at>0))
     assert.ok(g.drivers.every(d=>Number.isFinite(d.car.dynamics.path.x)))
+  }
+})
+
+test('all 22 grid slots are selectable independently of opponent pace',()=>{
+  for(let i=1;i<=22;i++){
+    const b=new Bench('fer')
+    b.dynamics.path.course=new Course({profile:'circuit',seed:12345})
+    const g=new GridRace(b,new Bench('rbr'),'sport','fer',i)
+    assert.equal(g.start,i)
+    assert.equal(g.drivers.filter(d=>d.at>0).length,i-1)
+    assert.equal(g.level,'sport')
   }
 })

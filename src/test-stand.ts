@@ -44,7 +44,7 @@ export class TestStand{
   get level(){return this.duel?.game.level}
   private get stage(){return document.getElementById('stage')!}
   get mode():'car'|'wheel'|'driver'|'pit'{return this.pit?'pit':this.driver?'driver':this.wheel?'wheel':'car'}
-  constructor(private studio:Studio,private refresh:()=>void,level?:Level,public grid=false){
+  constructor(private studio:Studio,private refresh:()=>void,level?:Level,public grid=false,public slot=12){
     const {signal}=this.controller
     sound.driving()
     this.car=studio.car
@@ -90,7 +90,8 @@ export class TestStand{
     document.addEventListener('visibilitychange',()=>this.releaseAll(),{signal})
     document.addEventListener('keyup',e=>this.release(e.code),{signal})
   }
-  private startDuel=(level:Level)=>{
+  private startDuel=(level:Level,slot=this.slot)=>{
+    this.slot=slot
     this.duel?.dispose()
     this.duel=undefined
     if(this.practice.path.course?.lap&&this.studio.rivals[0]){
@@ -100,7 +101,7 @@ export class TestStand{
       this.state.straight=false;this.studio.setWing(0,true)
       this.car.steer(0);this.car.roll(0)
       this.pad.guard()
-      this.duel=new DuelView(this.studio,this.practice,this.state,level,this.startDuel,this.grid)
+      this.duel=new DuelView(this.studio,this.practice,this.state,level,this.startDuel,this.grid,this.slot)
     }
     this.sync()
   }

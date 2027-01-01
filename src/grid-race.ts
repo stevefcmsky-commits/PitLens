@@ -18,9 +18,9 @@ export class GridRace extends Duel{
   private bestGap=0
   get gap(){return this.bestGap}
   get others(){return this.drivers.map(d=>d.car)}
-  constructor(a:Bench,b:Bench,level:Level,id:TeamID){
+  constructor(a:Bench,b:Bench,level:Level,id:TeamID,slot=12){
     super(a,b,level)
-    this.start=this.rank=level==='club'?22:level==='sport'?12:1
+    this.start=this.rank=clamp(Math.round(slot),1,22)
     const order=teams.flatMap(t=>[t.id,t.id]).filter((v,i,all)=>v!==id||i!==all.indexOf(id))
     for(let i=1;i<=22;i++){
       if(i===this.start)continue

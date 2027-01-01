@@ -40,3 +40,6 @@
 @media(min-width:761px) and (min-height:561px){
   .driving .duel-hud:not([data-state=done]){left:auto;right:var(--edge,18px);transform:none}
 }
+
+.duel-select select{pointer-events:auto;background:#262d36;color:white;font:600 14px Barlow,sans-serif;border:1px solid #ffffff55;border-radius:4px;min-width:57px;padding:2px}
+.duel-select:has(select){min-width:210px}

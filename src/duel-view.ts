@@ -33,14 +33,14 @@ export class DuelView{
   private elapsed=0
   private hits=0
   private alert=0
-  constructor(s:Studio,private practice:Practice,player:Bench,level:Level,retry:(pace:Level)=>void,grid=false){
+  constructor(s:Studio,private practice:Practice,player:Bench,level:Level,retry:(pace:Level,slot?:number)=>void,grid=false,slot=12){
     const car=this.car=s.rivals[0]
     const front=car.specimen('front-wheels')!.center,rear=car.specimen('rear-wheels')!.center
     const p=new DrivePath(rear.x-front.x,rear.x,2*Math.abs(front.z),2*Math.abs(rear.z))
     const b=new Bench(car.team.id,p)
     b.dynamics.compound=car.compound??'soft'
     const game=this.game=practice.duel=grid
-      ?new GridRace(player,b,level,s.car.team.id):new Duel(player,b,level)
+      ?new GridRace(player,b,level,s.car.team.id,slot):new Duel(player,b,level)
     this.shadow=s.shadow.clone()
     if(game instanceof GridRace)this.grid=game
     else s.scene.add(this.shadow,car.root)
@@ -48,9 +48,14 @@ export class DuelView{
     this.root.dataset.state='grid'
     this.root.innerHTML=`<div class="duel-row"><strong></strong><span>${grid?' / 22':car.team.car}</span><b></b></div>
       <div class="duel-progress"><i></i></div><div class="duel-call"></div>
-      <div class="duel-select">${levels.map(l=>`<button data-level="${l}" aria-pressed="${l===level}">${grid?l==='club'?'P22':l==='sport'?'P12':'P1':names(l)}</button>`).join('')}</div>
+      <div class="duel-select">${levels.map(l=>`<button data-level="${l}" aria-pressed="${l===level}">${names(l)}</button>`).join('')}</div>
       <button class="duel-retry">${t('再跑一圈','Race again')}　↻</button>`
     if(game instanceof GridRace){
+      const select=document.createElement('select')
+      select.setAttribute('aria-label',t('发车位置','Grid position'))
+      for(let i=1;i<=22;i++)select.add(new Option('P'+i,String(i),false,i===game.start))
+      select.onchange=()=>retry(level,+select.value)
+      this.root.querySelector('.duel-select')!.prepend(select)
       const button=this.countdown=document.createElement('button')
       button.textContent=t('装配车阵…','Loading grid…')
       button.disabled=true;button.className='grid-lights'
@@ -122,7 +127,7 @@ export class DuelView{
       this.gap.textContent=clock(g.result==='won'?g.playerTime:g.result==='lost'?g.rivalTime:g.time)
       this.call.textContent=names(g.level)+'  ·  '+g.hits+t(' 次接触',' contacts')+'  ·  +'+g.penalty+' s'
     }else if(!g.started){
-      this.call.textContent=this.grid?t('选择发车位','Choose grid slot'):t('一圈定胜负 · 踩油门发车','One lap · Throttle to start')
+      this.call.textContent=this.grid?t('发车位　/　对手难度','Grid　/　Difficulty'):t('一圈定胜负 · 踩油门发车','One lap · Throttle to start')
     }else{
       const cue=this.alert>0?t('接触','Contact'):g.passingSide>0?t('左侧有车','Car left'):g.passingSide<0?t('右侧有车','Car right'):
         slow?t('刹车','Brake'):a.dynamics.draft>.18?t('尾流加速','Slipstream'):t('第 ','S')+g.timer.sector+t(' 段','')
