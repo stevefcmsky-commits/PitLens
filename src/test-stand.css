@@ -150,6 +150,9 @@
 .route-menu .route-options button{flex:1;padding:0;font-size:13px}
 .route-menu [aria-pressed=true]{border-color:#94c4df;background:#203245;color:#ddf4ff}
 .route-menu canvas{width:100%;background:#080e17;margin:16px 0;border-radius:6px}
+.route-menu .route-vitals:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:5px;color:#a4b1c4;font-size:12px;margin:-4px 0 19px}
+.route-vitals b{font:600 16px Barlow,sans-serif;color:#f7f8fa;padding-left:4px;font-variant-numeric:tabular-nums}
+@media(max-width:550px){.route-menu .route-vitals span{display:grid;gap:4px}.route-vitals b{padding:0}}
 .route-menu .route-id label{font-size:13px;color:#b7cadd}
 .route-menu input{width:88px;font:var(--mono);font-size:15px;letter-spacing:.1em}
 .route-menu :disabled{opacity:.42}

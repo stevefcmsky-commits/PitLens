@@ -97,19 +97,74 @@ export function sector(route:Route,index:number){
   return points
 }
 
-// One closed ribbon, including the timing line at (0,0). Round each vertex
-// with a tangent circular fillet. The start and finish share a long straight.
+// Generate a fresh polygon in angular order around the infield. The main
+// straight straddles the timing line. Depressions, width and skew vary per
+// seed. Round corners with circular arcs tangent to the adjoining straights.
+type Vertex={u:number,v:number}
+const distance=(a:Vertex,b:Vertex)=>Math.hypot(b.u-a.u,b.v-a.v)
 export function circuit(seed:number){
   const rand=randomStream(seed,11),flip=rand()<.5?-1:1
-  const sx=.93+.32*rand(),sz=.93+.27*rand()
-  const layout=[
-    [0,0],[360+rand()*100,0],[510,156],[405,300],
-    [235+rand()*65,195+rand()*66],[132,365],[305,470],
-    [221,595],[-125,594],[-273,460],[-72,300],
-    [-221,160+rand()*61],[-405,230],[-496,86],[-350,0]
-  ].map(([x,z])=>({u:x*sx,v:z*sz*flip}))
+  const n=6+Math.floor(rand()*10),length=2550+rand()*1760
+  const aspect=.77+1.17*rand(),skew=(rand()-.5)*.92
+  for(let attempt=0;attempt<64;attempt++){
+    const count=Math.max(6,n-Math.floor(attempt/14))
+    const stretch=attempt<18?aspect:.85+rand()*.46
+    const drift=attempt<18?skew:(rand()-.5)*.3
+    const depth=.24+rand()*.31
+    const layout:Vertex[]=[{u:0,v:0},{u:345+rand()*172,v:0}]
+    const notch=Math.floor(rand()*count)
+    for(let j=0;j<count;j++){
+      const a=-.71+(Math.PI+1.42)*(j+.24+.52*rand())/count
+      const r=j===notch ? .23+rand()*.38 : .76+rand()*.52
+      const v=355+324*Math.sin(a)*r
+      const u=470*Math.cos(a)*(r+(rand()-.5)*depth)
+      layout.push({u:u*stretch+v*drift,v:v*flip})
+    }
+    layout.push({u:-260-rand()*200,v:0})
+    const loop=fillet(layout,length,rand)
+    if(loop&&clearance(loop))return loop
+  }
+  // A simple stadium with a kink is the bounded fallback for tight seeds.
+  return fillet([{u:0,v:0},{u:425,v:0},{u:590,v:240*flip},{u:260,v:580*flip},
+    {u:45,v:410*flip},{u:-310,v:540*flip},{u:-520,v:250*flip},{u:-365,v:0}],length,rand)!
+}
+
+function clearance(points:CoursePoint[]){
+  // Sample every fourth chord, at most 20 m apart. Leave enough room
+  // between unrelated sections for the pits, guard rails and markers.
+  const lap=points.at(-1)!.at
+  for(let i=0;i<points.length;i+=4){
+    const a=points[i]
+    for(let j=i+4;j<points.length;j+=4){
+      const b=points[j],d=b.at-a.at
+      if(d>115&&lap-d>115&&(b.x-a.x)**2+(b.z-a.z)**2<68**2)return false
+    }
+  }
+  return true
+}
+
+function fillet(layout:Vertex[],length:number,rand:()=>number){
+  const bends=[]
+  let raw=0,heading=0
+  for(let i=1;i<layout.length;i++){
+    const a=layout[i-1],b=layout[i],c=layout[(i+1)%layout.length]
+    const yaw=Math.atan2(c.v-b.v,c.u-b.u)-heading
+    const angle=Math.atan2(Math.sin(yaw),Math.cos(yaw))
+    const available=Math.min(distance(a,b),distance(b,c))
+    if(available<78||Math.abs(angle)<.09)return
+    const tangent=Math.tan(Math.abs(angle)*.5)
+    const trim=Math.min(.47*available,Math.max((.28+.18*rand())*available,59*tangent))
+    const radius=trim/tangent
+    bends.push({angle,trim,radius})
+    raw+=distance(a,b)+radius*Math.abs(angle)-2*trim
+    heading+=angle
+  }
+  const scale=length/(raw+distance(layout.at(-1)!,layout[0]))
+  if(Math.abs(Math.abs(heading)-Math.PI*2)>1e-7||bends.some(b=>b.radius*scale<39)||
+    (layout[1].u-bends[0].trim)*scale<235||(-layout.at(-1)!.u-bends.at(-1)!.trim)*scale<130)return
   const points:CoursePoint[]=[]
-  let u=0,v=0,heading=0,at=0
+  let u=0,v=0,at=0
+  heading=0
   const add=(length:number,curve=0)=>{
     const n=Math.ceil(Math.max(length/5,Math.abs(length*curve)*30)),h=length/n
     for(let i=0;i<n;i++){
@@ -119,18 +174,35 @@ export function circuit(seed:number){
       at+=h;heading+=turn
     }
   }
-  for(let i=1;i<layout.length;i++){
-    const a=layout[i-1],b=layout[i],c=layout[(i+1)%layout.length]
-    const yaw=Math.atan2(c.v-b.v,c.u-b.u)-heading
-    const angle=Math.atan2(Math.sin(yaw),Math.cos(yaw))
-    const trim=Math.min(Math.hypot(b.u-a.u,b.v-a.v),Math.hypot(c.u-b.u,c.v-b.v))*(.26+.21*rand())
-    const radius=trim/Math.tan(Math.abs(angle)/2)
-    add(Math.hypot(b.u-u,b.v-v)-trim)
-    add(radius*Math.abs(angle),Math.sign(angle)/radius)
+  for(let i=0;i<bends.length;i++){
+    const {angle,trim,radius}=bends[i]
+    const run=distance(layout[i],layout[i+1])-trim-(bends[i-1]?.trim??0)
+    add(run*scale)
+    add(radius*scale*Math.abs(angle),Math.sign(angle)/(radius*scale))
   }
   add(Math.hypot(u,v))
   points.push({x:0,z:0,heading,at,curve:0})
   return points
+}
+
+export function circuitStats(points:CoursePoint[]){
+  let turns=0,main=0,straight=0,longest=0
+  for(let i=1;i<points.length;i++){
+    const p=points[i-1]
+    if(!p.curve){
+      straight+=points[i].at-p.at
+    }else if(straight){
+      if(!turns)main=straight
+      longest=Math.max(longest,straight)
+      straight=0;turns++
+    }
+  }
+  return {length:points.at(-1)!.at,turns,longest:Math.max(longest,main+straight)}
+}
+
+// A lateral offset in the car's local frame must rotate on both axes.
+export function roadside(p:CoursePoint,offset:number){
+  return {x:p.x+offset*Math.sin(p.heading),z:p.z+offset*Math.cos(p.heading)}
 }
 
 export function circuitFit(points:CoursePoint[],w:number,h:number){

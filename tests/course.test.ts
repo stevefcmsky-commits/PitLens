@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {LapTimer,Course,sector,sectorSize,type Route} from '../src/course.ts'
+import {LapTimer,Course,circuit,circuitStats,roadside,sector,sectorSize,type Route} from '../src/course.ts'
 import {DrivePath} from '../src/drive-path.ts'
 
 const options:Route={seed:58271,profile:'mixed'}
@@ -101,4 +101,33 @@ test('timing counts only forward laps, rejects shortcuts and keeps a valid perso
   assert.equal(lap.last,0)
   assert.equal(lap.best,best)
   assert.equal(lap.number,4)
+})
+
+test('changing the seed changes corner sequences, sectors and the main straight',()=>{
+  const shapes=new Set(),counts=new Set(),straights=new Set()
+  for(let seed=10000;seed<10200;seed++){
+    const points=circuit(seed),stats=circuitStats(points)
+    if(seed===10000)assert.deepEqual(circuit(seed),points)
+    assert.ok(stats.length>=2500&&stats.length<=4350)
+    const turns=points.filter((p,i)=>p.curve&&!points[i-1].curve)
+    assert.equal(turns.length,stats.turns)
+    assert.ok(turns.every(p=>1/Math.abs(p.curve)>=39))
+    shapes.add(turns.map(p=>p.curve>0?'L':'R').join(''))
+    counts.add(stats.turns);straights.add(Math.floor(stats.longest/100))
+  }
+  assert.ok(shapes.size>100&&counts.size>=8&&straights.size>=5)
+})
+
+test('markers stay on the shoulder on the return leg, at both apexes and at every heading',()=>{
+  for(const seed of [58271,12345,78161,92382]){
+    const c=new Course({seed,profile:'circuit'})
+    for(const p of c.points){
+      for(const offset of [6.67,-6.67,-8.1,8.1]){
+        const q=roadside(p,offset),dx=q.x-p.x,dz=q.z-p.z
+        assert.ok(Math.abs(dx*Math.sin(p.heading)+dz*Math.cos(p.heading)-offset)<1e-8)
+        assert.ok(Math.abs(dx*Math.cos(p.heading)-dz*Math.sin(p.heading))<1e-8)
+        assert.ok(c.width(q.x,q.z)>6.55)
+      }
+    }
+  }
 })

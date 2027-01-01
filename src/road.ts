@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {sectorSize,type Course,type CoursePoint} from './course'
+import {roadside,sectorSize,type Course,type CoursePoint} from './course'
 
 // One texture for the three distance boards, shared by the whole road.
 function brakeSigns(){
@@ -79,19 +79,19 @@ export class Road {
             color+=vec3(.85,.14,.06)*step(.77,v)*step(.72,bay);
           }
         }else if(z>39.){
-          color=texture2D(signs,vec2(x,z-40.)).rgb;
+          color=gl_FrontFacing?vec3(.085):texture2D(signs,vec2(x,z-40.)).rgb;
         }else if(z>29.){
           float bulbs=step(.07,fract(x*4.))*step(.08,fract((z-30.)*2.));
           color=z>=30.?vec3(1.2,1.65,2.1)*mix(.42,1.,bulbs):vec3(.066,.082,.099);
         }else if(z>20.){
-          // Double sided, reflective apex chevrons and edge posts.
+          // Only the approach side should display a driving instruction.
           float v=z-24.;
           if(v<0.){
             color=mix(vec3(.04,.06,.086),vec3(.8,.9,1.),step(-.28,v));
           }else{
             float u=road.y<0.?1.-x:x;
             float arrow=abs(fract(u*2.)-.26-abs(v-.5)*.78);
-            color=mix(vec3(.008,.012,.019),vec3(1.,.54,.065),line(arrow,.105));
+            color=gl_FrontFacing?vec3(.085):mix(vec3(.008,.012,.019),vec3(1.,.54,.065),line(arrow,.105));
           }
         }
         color=mix(color,vec3(.059,.085,.128),.52*smoothstep(70.,615.,distanceToEye));
@@ -134,22 +134,11 @@ export class Road {
         const k=i*2
         if(i)index.push(k-2,k,k+1,k-2,k+1,k-1)
       }
-      const panel=(p:CoursePoint,side:number,arrow:boolean)=>{
-        const first=pos.length/3,s=Math.sin(p.heading),c=Math.cos(p.heading)
-        const width=arrow?.82:.07
-        for(const h of [0,1])for(const dx of [-width,width]){
-          const lateral=side*(arrow?6.9:6.24)+dx*c
-          pos.push(p.x-this.origin+side*(arrow?6.9:6.24)*s+dx*s,
-            arrow?.19+h*.73:h*.58,p.z+lateral)
-          uv.push(dx>0?1:0,(arrow?24:23)+h*(arrow?1:.98))
-          if(arrow&&side<0)uv[uv.length-1]*=-1
-        }
-        index.push(first,first+1,first+2,first+2,first+1,first+3)
-      }
       const board=(p:CoursePoint,side:number,w:number,bottom:number,h:number,v:number,span:number)=>{
         const k=pos.length/3
         for(const up of [0,1])for(const dx of [-w,w]){
-          pos.push(p.x-this.origin+(side+dx)*Math.sin(p.heading),bottom+h*up,p.z+(side+dx)*Math.cos(p.heading))
+          const at=roadside(p,side+dx)
+          pos.push(at.x-this.origin,bottom+h*up,at.z)
           uv.push(dx<0?1:0,v+up*span)
         }
         index.push(k,k+1,k+2,k+2,k+1,k+3)
@@ -167,7 +156,7 @@ export class Road {
       }
       for(let i=1;i<points.length;i++){
         const a=points[i-1],b=points[i]
-        if(course.lap&&a.z<.01&&a.z>-.01&&Math.abs(a.x)<230){
+        if(course.lap&&Math.abs(a.z)<.01&&Math.abs(a.x)<230&&!a.curve){
           ribbon(a,b,-18,-18,0,5,80)
           ribbon(a,b,-18,-18,5,3.6,80)
           ribbon(a,b,-17.6,-17.6,8.6,.72,90)
@@ -217,18 +206,24 @@ export class Road {
       for(const p of points){
         // Re-anchor the spacing as well as the paint at sector boundaries.
         if(!course.lap&&p.x%sectorSize===0){last=p.at-30;light=p.at-26}
-        if(p.at-light>=64){
+        if(p.at-light>=64&&(!course.lap||course.lap-p.at>36)){
           light=p.at
           for(const side of [-1,1]){
             board(p,side*11.8,.108,0,6.87,29.1,.84)
             board(p,side*11.8,1.26,6.87,.66,30,1)
           }
         }
-        const turn=Math.abs(p.curve)>.006
-        if(p.at-last<(turn?12:29))continue
+        const turn=Math.abs(p.curve)>.004
+        if(course.lap&&course.lap-p.at<10)continue
+        if(p.at-last<(turn?15:29))continue
         last=p.at
-        if(turn)panel(p,-Math.sign(p.curve),true)
-        else for(const side of [-1,1])panel(p,side,false)
+        if(turn){
+          const side=-Math.sign(p.curve)
+          board(p,side*8.1,.055,0,.48,29.1,.78)
+          // UV runs right-to-left on the driver's approach. Mirror it for
+          // right turns, keeping the board on the outside of the bend.
+          board(p,side*8.1,.94,.48,.82,-24*side,-side)
+        }else for(const side of [-1,1])board(p,side*6.67,.07,0,.58,23,.98)
       }
       const geo=new T.BufferGeometry()
       geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
