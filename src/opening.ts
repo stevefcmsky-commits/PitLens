@@ -7,7 +7,9 @@ import {sound} from './sound'
 import {LaunchRun} from './launch-run'
 import {LaunchLights} from './launch-lights'
 import {Flyby} from './flyby'
-import {IntroAssembly,assemblyDuration} from './intro-assembly'
+import {IntroAssembly} from './intro-assembly'
+import {advanceAssembly} from './assembly-motion.ts'
+import type {Group} from 'three'
 
 const {smootherstep}=MathUtils
 
@@ -18,7 +20,6 @@ export class Opening {
   private events=new AbortController()
   private motion=new Flyby()
   private assembly?:IntroAssembly
-  private assemblyStart=0
   private assemblyProgress=0
   private lights:LaunchLights
   private run:LaunchRun
@@ -31,9 +32,9 @@ export class Opening {
   private late=0
   private look={x:0,y:0,tx:0,ty:0}
   private controls=document.querySelectorAll<HTMLElement>('#bar,#dock,#overlay')
-  constructor(private s:Studio,private end:()=>void,guide:()=>void,select:PickCar,private onAssembly?:(progress:number)=>void){
+  constructor(private s:Studio,private end:()=>void,guide:()=>void,select:PickCar,private intro?:{model:Group,progress:(p:number)=>void}){
     const team=s.car.team
-    if(onAssembly)this.assembly=new IntroAssembly(s)
+    if(intro)this.assembly=new IntroAssembly(s,intro.model)
     this.run=new LaunchRun(team.id)
     this.lights=new LaunchLights(s.scene,team.accent)
     this.wall.className='team-wall'
@@ -148,20 +149,21 @@ export class Opening {
     this.root.inert=false
     this.root.style.removeProperty('--assembly-ui')
     this.wall.style.removeProperty('opacity')
-    this.onAssembly?.(1)
+    this.intro?.progress(1)
+    this.intro=undefined
+    this.root.dataset.assembly='1'
     this.s.changed=true
   }
   tick(dt:number){
     if(document.hidden)return false
     if(this.assembly){
-      this.assemblyStart||=performance.now()
-      const p=Math.min(1,(performance.now()-this.assemblyStart)/assemblyDuration)
+      const p=advanceAssembly(this.assemblyProgress,dt)
       this.assemblyProgress=p
       this.root.dataset.assembly=String(p.toFixed(3))
       this.root.style.setProperty('--assembly-ui',String(smootherstep(p,.78,1)))
       this.wall.style.opacity=String(smootherstep(p,.64,.96))
       if(p>=1)this.finishAssembly()
-      else this.onAssembly?.(p)
+      else this.intro?.progress(p)
       return true
     }
     if(!this.running){

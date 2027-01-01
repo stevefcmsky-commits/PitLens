@@ -2,7 +2,8 @@ import {pins,surfacePoint} from './anchors'
 import {currentRoute,selectRoute} from './route-menu'
 import {Tour} from './tour'
 import {Opening} from './opening'
-import {assemblyPhase} from './intro-assembly'
+import {assemblyPhase} from './assembly-motion.ts'
+import {loadRobot} from './robot-tools'
 import {setupGlass} from './glass'
 import {lastCar,rememberCar} from './entry-choice'
 import {remote} from './remote'
@@ -55,7 +56,7 @@ function startTour(page=1){
     }else camera('hero')
   },share)
 }
-function playOpening(onAssembly?:(progress:number)=>void){
+function playOpening(assembly?:{model:Awaited<ReturnType<typeof loadRobot>>,progress:(p:number)=>void}){
   if(s.view!=='studio'||stand||opening)return
   camera('hero')
   opening=new Opening(s,()=>{opening=undefined},()=>startTour(),async (next,no,signal)=>{
@@ -69,7 +70,7 @@ function playOpening(onAssembly?:(progress:number)=>void){
     setDriver(next,no)
     render()
     rememberCar(next)
-  },onAssembly)
+  },assembly)
 }
 let garageRequest:AbortController|undefined
 async function selectCar(next:Team,keepTest=false){
@@ -628,6 +629,8 @@ async function openScene(scene:Scene){
 }
 async function main(){
   const scene=route()
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  const factory=!scene&&!reduced?loadRobot().catch(e=>{console.warn('Assembly unavailable',e);return null}):null
   sound.prepareRadio()
   const saved=lastCar()
   const team=scene?teamById(scene.team):saved.team
@@ -658,7 +661,7 @@ async function main(){
   s.draw()
   sound.welcome()
   if(sound.waiting)navigation()
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  const model=await factory
   const completeLoading=()=>{
     if(loader.classList.contains('ready'))return
     stage(4,t('组装完成','Ready'))
@@ -666,7 +669,7 @@ async function main(){
     loader.querySelector<HTMLButtonElement>('#load-skip')!.hidden=true
     window.setTimeout(()=>loader.remove(),650)
   }
-  if(!scene&&!reduced){
+  if(model&&!scene&&!reduced){
     const labels=[
       t('底板与生存舱','Floor & survival cell'),
       t('动力单元与悬挂','Power unit & suspension'),
@@ -678,7 +681,7 @@ async function main(){
     const skip=$<HTMLButtonElement>('#load-skip')
     skip.hidden=false;skip.textContent=t('跳过动画','Skip')
     skip.onclick=()=>opening?.finishAssembly()
-    playOpening(progress=>{
+    playOpening({model,progress:progress=>{
       if(progress>=1){completeLoading();return}
       const phase=assemblyPhase(progress)
       if(phase!==last){
@@ -688,11 +691,11 @@ async function main(){
       }
       $<HTMLProgressElement>('#loading progress').value=3+progress
       loader.style.setProperty('--assembly-ui',String(Math.max(0,Math.min(1,(progress-.78)/.22))))
-    })
+    }})
     s.draw()
     loader.classList.add('assembling')
   }else if(reduced)loader.remove()
-  else completeLoading()
+  else{if(!scene)playOpening();completeLoading()}
   if(local){
     const check=()=>void sync(changed=>archive?.notify(changed))
     check();setInterval(()=>{if(!document.hidden)check()},15*60*1000)
