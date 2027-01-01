@@ -1,6 +1,7 @@
 import {clamp} from './contact.ts'
 import {mass} from './dynamics.ts'
 import {basicFootprint,firstContact,type Footprint} from './pursuit-collision.ts'
+import {pursuitRailContact} from './barrier.ts'
 
 export const missions=['sprint','duel','defend','braking'] as const
 export type Mission=typeof missions[number]
@@ -112,28 +113,29 @@ export class Pursuit {
       const contact=firstContact(...this.footprints,
         {x:-oldGap,z:oldRivalZ-oldZ,playerYaw:oldHeading,rivalYaw:oldRivalHeading},
         {x:-d,z:this.rivalZ-z,playerYaw:Math.atan2(vy,Math.max(1,next)),rivalYaw:Math.atan2(this.rivalVy,Math.max(1,lead))})
-      const fraction=contact??1
+      const wall=pursuitRailContact(this.footprints[0],oldZ,oldHeading,z,Math.atan2(vy,Math.max(1,next)))
+      const fraction=Math.min(contact??1,wall??1)
+      const barrier=wall!==undefined&&(contact===undefined||wall<contact)
       const lerp=(a:number,b:number)=>a+(b-a)*fraction
       this.position+=move*fraction;this.opponent+=ahead*fraction
       this.speed=lerp(oldSpeed,next);this.rival=lerp(oldRival,lead)
       this.z=lerp(oldZ,z);this.vy=lerp(oldVy,vy)
       this.rivalZ=lerp(oldRivalZ,this.rivalZ);this.rivalVy=lerp(oldRivalVy,this.rivalVy)
       this.separation=lerp(oldGap,d)
-      if(contact!==undefined){
+      if(contact!==undefined||wall!==undefined){
         // Freeze precisely at the first touching pose, including distance
         // travelled by both racers and the lateral/yaw state seen on screen.
         this.time-=h*(1-fraction)
         this.energy=Math.min(1,this.energy+burstTime*gas/2.45*(1-fraction))
         this.rivalEnergy=Math.min(1,this.rivalEnergy+burst/2.45*(1-fraction))
-        this.result='contact'
+        this.result=barrier?'edge':'contact'
         break
       }
       if(this.separation< -this.rearSpan-1){
         this.cleared=true
         if(!this.ahead){this.switches++;this.ahead=true}
       }else if(this.separation>this.span&&this.ahead){this.ahead=false;this.switches++}
-      if(Math.abs(z)>4.15)this.result='edge'
-      else if(this.mission==='sprint'&&this.cleared)this.result='pass'
+      if(this.mission==='sprint'&&this.cleared)this.result='pass'
       else if(d>this.span+26)this.result='lost'
       else if(this.position>=this.length){
         if(this.mission==='braking'&&this.speed*3.6>145)this.result='wide'

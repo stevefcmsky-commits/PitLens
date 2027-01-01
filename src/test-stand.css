@@ -201,3 +201,4 @@ body[data-mode=studio] #dock{transition:height .42s cubic-bezier(.22,.61,.36,1),
 @media(prefers-reduced-motion:reduce){
   body[data-mode=studio] #dock,#stand .bench-controls>div,#stand .bench-mode button{transition-duration:.01s!important}
 }
+#stand .barrier-impact{position:absolute;bottom:calc(100% + 16px);left:50%;transform:translateX(-50%);background:#3b171dee;color:#ffd1d1;font:700 13px Barlow,sans-serif;border:1px solid #ff6974;border-radius:6px;padding:7px 14px;z-index:5;pointer-events:none}

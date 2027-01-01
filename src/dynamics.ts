@@ -1,4 +1,5 @@
 import {DrivePath,roadAngle} from './drive-path.ts'
+import type {RailImpact} from './barrier.ts'
 import {Contact,clamp} from './contact.ts'
 import type {Compound} from './service.ts'
 
@@ -8,6 +9,7 @@ export const mass=806
 const weight=mass*9.81,frontShare=.46,cgHeight=.294,airDensity=1.2
 export class Dynamics {
   yaw=0
+  barrierImpact=0
   longitudinal=0
   sideSpeed=0
   ax=0
@@ -41,11 +43,27 @@ export class Dynamics {
     this.spin=this.frontSlip=this.rearSlip=this.frontLock=this.rearLock=0
     this.driveForce=this.rearBrake=this.runoff=this.kerb=this.draft=0
     this.ready=false
+    this.barrierImpact=0
     for(const tyre of this.tyres)tyre.reset(fresh)
     this.path.reset()
   }
   clearOdometer(){
+    this.barrierImpact=0
     for(const tyre of this.tyres)tyre.travel=0
+  }
+  hitBarrier(hit:RailImpact){
+    const c=Math.cos(this.path.heading),s=Math.sin(this.path.heading)
+    let vx=-c*this.longitudinal+s*this.sideSpeed,vz=s*this.longitudinal+c*this.sideSpeed
+    const closing=Math.max(0,vx*hit.nx+vz*hit.nz)
+    // Normal velocity is absorbed with a tiny rebound. A glancing hit
+    // scrubs tangential speed; it never adds kinetic energy.
+    const retain=clamp(1-closing*.012,.52,1)
+    vx=(vx-closing*1.08*hit.nx)*retain
+    vz=(vz-closing*1.08*hit.nz)*retain
+    this.longitudinal=-c*vx+s*vz
+    this.sideSpeed=s*vx+c*vz
+    this.yaw*=.28
+    this.barrierImpact=Math.max(this.barrierImpact,closing,.3)
   }
   step(h:number,speed:number,rack:number,drive:number,overrun:number,brake:number,straight:boolean){
     const path=this.path,base=path.wheelbase,b=base*frontShare,a=base-b
@@ -130,14 +148,15 @@ export class Dynamics {
     if(speed<2&&!drive&&(u*this.longitudinal<=0||Math.abs(this.longitudinal)<.002)){
       this.longitudinal=this.sideSpeed=this.yaw=0
     }
-    const next=Math.hypot(this.longitudinal,this.sideSpeed)
+    let next=Math.hypot(this.longitudinal,this.sideSpeed)
     const rollingAy=rolling*this.longitudinal
     const actualY=rollingAy+(ay-rollingAy)*blend
     const loadLag=1-Math.exp(-h*27)
     this.ax+=((next===0?0:ax)-this.ax)*loadLag
     this.ay+=(actualY-this.ay)*loadLag
     const forward=(u+this.longitudinal)*.5*h,side=(v+this.sideSpeed)*.5*h
-    path.integrate(forward,side,turn,b)
+    const hit=path.integrate(forward,side,turn,b)
+    if(hit){this.hitBarrier(hit);next=Math.hypot(this.longitudinal,this.sideSpeed)}
     if(!next&&!drive)for(const tyre of this.tyres)tyre.rim=0
     return next
   }

@@ -39,6 +39,7 @@ export class TestStand{
   wheel=false
   driver?:DriverView|TCamera
   private clean=false
+  private barrierUntil=0
   private slowSince=0
   private pointerDriving=false
   pit?:Pit
@@ -198,7 +199,7 @@ export class TestStand{
       else this.startDuel(this.duel.game.level)
     })
     this.instruments.mount(this.root,this.state)
-    this.root.insertAdjacentHTML('beforeend','<output class="gamepad-guide" hidden></output>')
+    this.root.insertAdjacentHTML('beforeend','<output class="gamepad-guide" hidden></output><output class="barrier-impact" role="status" hidden>'+t('护栏接触','BARRIER CONTACT')+'</output>')
     this.pit?.render()
     this.root.querySelector('[data-hold=left]')!.setAttribute('aria-label',t('向左转','Steer left'))
     this.root.querySelector('[data-hold=right]')!.setAttribute('aria-label',t('向右转','Steer right'))
@@ -463,6 +464,12 @@ export class TestStand{
     b.dynamics.compound=this.car.compound??'soft'
     b.step(dt,pedal,stop,this.pit?0:this.dial??b.assisted(+this.heldInput('right')- +this.heldInput('left')||this.pad.steer))
     this.duel?.step(dt)
+    const now=performance.now(),impact=b.dynamics.barrierImpact
+    if(impact>0){
+      if(now>=this.barrierUntil&&impact>1.2)sound.click('lock')
+      this.barrierUntil=now+1000
+    }
+    this.root.querySelector<HTMLOutputElement>('.barrier-impact')!.hidden=now>=this.barrierUntil
     this.drivingUI()
     this.instruments.update(b,!this.pit&&!this.lights)
     if(!this.pit)this.practice.step(b,dt)

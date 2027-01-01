@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {pursuitRailCenter,pursuitRailDepth} from './barrier'
 
 // Straight-line proving ground for the slipstream challenges. The player
 // and rival stay close to the render origin, while the road texture,
@@ -11,7 +12,7 @@ export class PursuitRoad{
   private sky:T.Mesh<T.SphereGeometry,T.ShaderMaterial>
   private posts:T.InstancedMesh
   private boards:{mesh:T.Mesh,remaining:number}[]=[]
-  private geometry=new T.BoxGeometry(.11,.72,.12)
+  private geometry=new T.BoxGeometry(.13,.95,.17)
   private barrier=new T.MeshBasicMaterial({color:0x738391})
   private transform=new T.Object3D()
   constructor(scene:T.Scene){
@@ -68,10 +69,10 @@ export class PursuitRoad{
     }))
     this.sky.renderOrder=-100
     this.root.add(this.sky,this.ground)
-    this.posts=new T.InstancedMesh(this.geometry,this.barrier,154)
+    this.posts=new T.InstancedMesh(this.geometry,this.barrier,308)
     this.root.add(this.posts)
-    const railGeometry=new T.BoxGeometry(612,.095,.12)
-    for(const z of [-7.1,7.1])for(const y of [.45,.66]){
+    const railGeometry=new T.BoxGeometry(612,.16,pursuitRailDepth)
+    for(const z of [-pursuitRailCenter,pursuitRailCenter])for(const y of [.31,.57,.83]){
       const rail=new T.Mesh(railGeometry,this.barrier)
       rail.position.set(0,y,z);this.root.add(rail)
     }
@@ -98,9 +99,9 @@ export class PursuitRoad{
   show(visible:boolean){this.root.visible=visible}
   update(origin:number,length:number){
     this.station.value=origin;this.finish.value=length
-    const phase=origin%8
-    for(let i=0;i<77;i++)for(let side=0;side<2;side++){
-      this.transform.position.set((i-38)*8+phase,.36,side?7.1:-7.1)
+    const phase=origin%4
+    for(let i=0;i<154;i++)for(let side=0;side<2;side++){
+      this.transform.position.set((i-76)*4+phase,.475,(side?1:-1)*(pursuitRailCenter+.11))
       this.transform.updateMatrix()
       this.posts.setMatrixAt(i*2+side,this.transform.matrix)
     }

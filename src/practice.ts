@@ -8,6 +8,7 @@ import {Skids} from './skids'
 import {t} from './ui'
 import type {Duel} from './duel'
 import {DrivePath} from './drive-path'
+import {carRailFootprint} from './guardrail-model'
 
 export class Practice {
   private road:Road
@@ -127,6 +128,7 @@ export class Practice {
     const front=car.specimen('front-wheels')!.center
     const rear=car.specimen('rear-wheels')!.center
     this.path=new DrivePath(rear.x-front.x,rear.x,Math.abs(front.z)*2,Math.abs(rear.z)*2)
+    this.path.railShape=carRailFootprint(car)
     this.map.width=this.map.height=240
     this.button.className='course-map'
     this.button.type='button'

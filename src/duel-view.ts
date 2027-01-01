@@ -6,6 +6,7 @@ import {GridRace} from './grid-race'
 import {gridModel,rollGrid,type GridModel} from './grid-visual'
 import {Bench} from './bench'
 import {DrivePath} from './drive-path'
+import {carRailFootprint} from './guardrail-model'
 import {Duel} from './duel'
 import {levels,type Level} from './race-line'
 import type {Practice} from './practice'
@@ -39,6 +40,7 @@ export class DuelView{
     const car=this.car=s.rivals[0]
     const front=car.specimen('front-wheels')!.center,rear=car.specimen('rear-wheels')!.center
     const p=new DrivePath(rear.x-front.x,rear.x,2*Math.abs(front.z),2*Math.abs(rear.z))
+    p.railShape=carRailFootprint(car)
     const b=new Bench(car.team.id,p)
     b.dynamics.compound=car.compound??'soft'
     const game=this.game=practice.duel=grid

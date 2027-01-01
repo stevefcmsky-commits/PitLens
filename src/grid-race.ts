@@ -44,6 +44,7 @@ export class GridRace extends Duel{
       const lane=i%2?2.35:-2.35
       const d:GridDriver={car:new Bench(code),id:code,at:(this.start-i)*8,lane,across:0,intent:'line',target:lane,
         until:0,defenceLock:0,speed:0,...skill,deploy:false,finish:Infinity,travel:0,wheelTravel:[0,0,0,0],steer:0}
+      d.car.dynamics.path.course=this.line.course
       this.place(d);this.drivers.push(d)
     }
     a.dynamics.path.z=this.start%2?2.35:-2.35

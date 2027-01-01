@@ -171,7 +171,7 @@ export class Chase implements Experiment{
     const {panel,hud,deck}=this.ui,r=this.race!
     this.ui.stage.classList.remove('pursuit-clean')
     const win=r.result==='pass'
-    const label=win?(r.mission==='sprint'?t('超车完成','Clean pass'):t('领先冲线','Victory')):r.result==='wide'?t('入弯超速','Too fast'):r.result==='caught'?t('被反超','Overtaken'):r.result==='edge'?t('超出赛道','Track limits'):
+    const label=win?(r.mission==='sprint'?t('超车完成','Clean pass'):t('领先冲线','Victory')):r.result==='wide'?t('入弯超速','Too fast'):r.result==='caught'?t('被反超','Overtaken'):r.result==='edge'?t('护栏碰撞','Barrier contact'):
       r.result==='contact'?t('发生接触','Contact'):r.result==='lost'?t('被甩开','Lost the tow'):t('未完成超车','Finish line')
     const call=hud.querySelector<HTMLElement>('.trial-call')!
     call.dataset.tone=win?'win':'warn';textAt(call,label)
@@ -179,7 +179,7 @@ export class Chase implements Experiment{
     textAt(panel.querySelector('.trial-detail'),win?t('最佳用时 ','Best ')+best.toFixed(2)+' s':
       r.result==='wide'?t('过线 ','Entry ')+Math.round(r.speed*3.6)+' km/h · '+t('提前制动','Brake earlier'):
       r.result==='caught'?t('最后一段留电，守住外侧。','Save energy for the final sprint.'):
-      r.result==='edge'?t('横向移动有惯性，提前松开方向。','Release steering earlier to catch the drift.'):
+      r.result==='edge'?t('挑战在护栏实际接触位置结束。','Challenge ended at physical barrier contact.'):
       r.result==='contact'?t('提前变线，并留出足够的车身和轮胎间距。','Pull out sooner and leave room between the bodies and tyres.'):
       t('先利用尾流缩短距离，再打开冲刺。','Close in using the tow first, then deploy.'))
     panel.querySelector<HTMLButtonElement>('[data-act=boost]')!.disabled=true

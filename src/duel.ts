@@ -37,11 +37,14 @@ export function contact(a:Bench,b:Bench){
   const impulse=1.09*Math.max(0,closing)/(2+arm*arm*(1/left.r2+1/right.r2))
   for(const car of [left,right]){
     const sign=car===left?-1:1
+    const from=car.p.pose()
     car.p.x+=n.x*sign*(depth+.001)*.5
     car.p.z+=n.z*sign*(depth+.001)*.5
     car.d.longitudinal+=sign*impulse*dot(car.f,n)
     car.d.sideSpeed+=sign*impulse*dot(car.l,n)
     car.d.yaw-=impulse*arm/car.r2
+    const rail=car.p.constrainRail(from)
+    if(rail)car.d.hitBarrier(rail)
     car.b.speed=Math.hypot(car.d.longitudinal,car.d.sideSpeed)*3.6
   }
   return Math.max(0,closing)

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {courseRails} from './barrier'
+import {guardrailGeometry} from './guardrail-model'
 import {roadside,sectorSize,type Course,type CoursePoint} from './course'
 
 // One texture for the three distance boards, shared by the whole road.
@@ -104,10 +106,13 @@ export class Road {
       }`
   })
   readonly mesh=new T.Mesh(new T.BufferGeometry(),this.stripe)
+  private guardMesh=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.35,side:T.DoubleSide}))
   private origin=0
   constructor(scene:T.Object3D){
     this.mesh.renderOrder=-5
     this.mesh.frustumCulled=false
+    this.guardMesh.frustumCulled=false
+    this.mesh.add(this.guardMesh)
     scene.add(this.mesh)
   }
   sync(course:Course,x:number,z:number){
@@ -169,11 +174,7 @@ export class Road {
             board(a,17,.1,0,11.9,29,.98)
           }
         }
-        for(const side of [-1,1]){
-          if(a.curve*side>.006)continue
-          const edge=side*13
-          ribbon(a,b,edge,edge,0,.92,60)
-        }
+
       }
       if(course.lap){
         const start=points[0]
@@ -231,12 +232,16 @@ export class Road {
       geo.setIndex(index)
       this.mesh.geometry.dispose()
       this.mesh.geometry=geo
+      this.guardMesh.geometry.dispose()
+      this.guardMesh.geometry=guardrailGeometry(courseRails(points),this.origin)
     }
     this.mesh.position.set(this.origin-x,-.008,-z)
   }
   dispose(){
     this.mesh.removeFromParent()
     this.mesh.geometry.dispose()
+    this.guardMesh.geometry.dispose()
+    this.guardMesh.material.dispose()
     this.stripe.dispose()
     this.signs.dispose()
   }
