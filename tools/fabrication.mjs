@@ -22,7 +22,7 @@ export function workshop(doc,groups,paint,team){
   const side=(s,n)=>n+(s===1?'_L':'_R')
   const top=(x,y,z)=>[(3.05+x)/5.6,(3.74+z)/4.8]
   const flank=(x,y,z)=>[(z>0?3.05+x:2.55-x)/5.6,((z>0?1.34:2.68)-y)/4.8]
-  function add(part,mat,g,map=flank){
+  function add(part,mat,g,map=flank,faces){
     if(!groups.has(part))groups.set(part,new Map())
     const bucket=groups.get(part)
     if(!bucket.has(mat))bucket.set(mat,{vertices:[],normals:[],uv:[]})
@@ -41,16 +41,18 @@ export function workshop(doc,groups,paint,team){
         wall=Math.abs(n.getZ(i)+n.getZ(i+1)+n.getZ(i+2))>2.38
         up=n.getY(i)+n.getY(i+1)+n.getY(i+2)>0
       }
-      row.uv.push(...map(x,y,Math.abs(z)<1e-6?sign*1e-6:z,up,wall))
+      row.uv.push(...map(x,y,Math.abs(z)<1e-6?sign*1e-6:z,up,wall,faces?.[Math.floor(i/3)]))
     }
   }
   function mesh(part,mat,rows,map,reverse=false){
-    const pos=rows.flat(2),indices=[],width=rows[0].length
+    const pos=rows.flat(2),indices=[],faces=[],width=rows[0].length
     for(let i=1;i<rows.length;i++)for(let j=1;j<width;j++){
       const a=(i-1)*width+j-1,b=a+width
       indices.push(a,b,b+1,a,b+1,a+1)
+      const face={band:j,x0:rows[i-1][0][0]}
+      faces.push(face,face)
     }
-    if(reverse)indices.reverse()
+    if(reverse){indices.reverse();faces.reverse()}
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(indices)
     geo.computeVertexNormals()
@@ -62,7 +64,7 @@ export function workshop(doc,groups,paint,team){
       const v=V().fromBufferAttribute(n,a).add(V().fromBufferAttribute(n,b)).normalize()
       n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z)
     }
-    add(part,mat,geo,map)
+    add(part,mat,geo,map,faces)
   }
   // Smooth independent sections without overshooting the measured stations.
   function interpolate(stations,n=5){

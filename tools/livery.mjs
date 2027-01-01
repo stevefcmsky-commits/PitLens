@@ -237,6 +237,10 @@ function draw(team) {
       rect(red,-.055,.852,.285,.192)
       text('FIX',-.374,.53,.122,.065,dark)
       text('NETWORK',-.371,.479,.13,.019,dark)
+      // The shoulder is now projected from the flank, so carry the red
+      // nose panel in that projection rather than sampling the roof's edge.
+      poly(red,-2.735,.224,-2.64,.235,-2.29,.31,-1.928,.438,-1.705,.487,-1.291,.532,-1.13,.534,
+        -1.13,.70,-1.291,.69,-1.705,.605,-1.928,.525,-2.29,.394,-2.64,.30,-2.735,.241)
       rect(white,-1.13,.492,.422,.113)
       text('ORION',-.925-side*.055,.565,.218,.043,dark,0,'italic 900')
       text('180',-.925+side*.111,.565,.115,.043,red,0,'italic 900')

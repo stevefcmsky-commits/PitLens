@@ -51,11 +51,13 @@ export function linkLayer(lo:number[],hi:number[],front:boolean,team:string,inne
     const pull=team==='alp'
     const x=(lo[0]+hi[0])*.5
     if(hi[2]-lo[2]>.45){
-      if(hi[1]-lo[1]>.212)return 'links'
+      // With a known inboard pickup, only the exact rod match above is an actuator.
+      // A steep wishbone may have the same bounding-box height.
+      if(!inner&&hi[1]-lo[1]>.212)return 'links'
       return level>.47?'upper':'lower'
     }
     const outer=lo[2]>.4
-    const joint=pull?(outer?[-1.677,.529]:[-1.538,.29]):(outer?[-1.674,.311]:[-1.512,.622])
+    const joint=outer?(pull?[-1.677,.529]:[-1.674,.311]):frontAxle[team].rod.slice(0,2).map(v=>v/1000)
     if(Math.hypot(x-joint[0],level-joint[1])<.004)return 'links'
     return level>.476?'upper':'lower'
   }
