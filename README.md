@@ -4,6 +4,12 @@
 
 [在线展厅](https://stevefcmsky-commits.github.io/PitLens/) · [座舱试驾](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&test=driver) · [进站换胎](https://stevefcmsky-commits.github.io/PitLens/#wil/studio?test=pit) · [开发指南](DEVELOPING.md) · [模型与数据来源](CREDITS.md)
 
+**入场选车**　点击开场左下的「选车」可选 11 队的 22 位车手。浏览器会记住在开场或展厅手动选定的车队和车手。首次打开默认法拉利 44 号，指定车手的分享链接临时优先。清除站点数据会重置偏好。
+
+**座舱驾驶**　[从杆位体验 22 车发车](https://stevefcmsky-commits.github.io/PitLens/#rbr/studio?driver=6&test=driver&duel=sport&against=fer&grid=1&slot=1&course=circuit&seed=93374)。点「启动发车灯」，灯灭后按 W，空格刹车。右摇杆或拖动座舱空白处可环顾，松开回正。两块后视镜实时渲染赛道和后车，「视角」里可关闭上方放大画面。
+
+**手机方向盘**　[打开配对页](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/phone)，用相机扫本次邀请。手机顶部的毫秒数是输入发送到主机处理后回传的平滑往返时间。优先使用 P2P，HTTPS 备用通道可能更慢。浏览器模拟测试无法预测特定手机与网络的表现。
+
 ![PitLens 展厅里可旋转的迈凯伦 MCL40](docs/showroom.jpg)
 
 **PitLens** is a bilingual, independent Formula 1 engineering viewer built with TypeScript and Three.js. Explore 11 cars, inspect moving assemblies, compare qualifying laps and follow the airflow around active wings. Select **EN** in the viewer to switch languages. The internal geometry and flow fields are educational approximations.

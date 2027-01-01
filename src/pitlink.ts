@@ -43,6 +43,11 @@ export class PhoneLink {
   private credentials
   private input:unknown
   private actions:Action[]=[]
+  private online=false
+  private pending=false
+  private sending=false
+  private urgent=false
+  private start=0
   private seq=0
   private command=0
   private timer=0
@@ -52,12 +57,27 @@ export class PhoneLink {
     this.credentials={code,role,secret:secret()}
     void this.loop(true,key)
   }
-  send(data:unknown){
+  send(data:unknown,urgent=false){
     if(data&&typeof data==='object'&&'steer' in data)this.input=data
     else if(this.actions.length<8)this.actions.push({n:++this.command,data})
+    this.pending=true
+    this.urgent||=urgent
+    if(this.online&&!this.sending&&!this.closed)this.schedule()
+  }
+  private schedule(){
+    // Never overlap requests. If a change arrived during the last exchange,
+    // forward the newest value as soon as that request returns.
+    const local=isLAN()
+    const period=!this.online?(local?100:320):this.urgent?0:
+      this.credentials.role==='driver'?(local?16:46):(local?50:110)
+    clearTimeout(this.timer)
+    const delay=period-(performance.now()-this.start)
+    if(delay<=0&&this.pending)void this.loop()
+    else this.timer=window.setTimeout(()=>this.loop(),Math.max(3,delay))
   }
   private async loop(join=false,key?:string){
-    const start=performance.now()
+    this.start=performance.now()
+    this.sending=true;this.pending=this.urgent=false
     try{
       const r=await post(join?{...this.credentials,op:'join',key}:
         {...this.credentials,op:'tick',seq:++this.seq,input:this.input,command:this.actions[0]})
@@ -65,10 +85,13 @@ export class PhoneLink {
       if(join&&r.status==='offline'&&this.errors<2)throw Error('offline')
       this.errors=0
       if(r.ack&&this.actions[0]?.n<=r.ack)this.actions.shift()
+      this.online=r.status==='online'
       this.receive(r)
-      if(!this.closed)this.timer=window.setTimeout(()=>this.loop(),Math.max(12,(r.status==='online'?(isLAN()?33:100):(isLAN()?100:320))-(performance.now()-start)))
+      this.sending=false
+      if(!this.closed)this.schedule()
     }catch(error){
       if(this.closed)return
+      this.online=this.sending=false
       const status=error instanceof Error?error.message:'unavailable'
       if(!['blocked','missing'].includes(status)&&++this.errors<3){
         this.receive({status:'retry'})
@@ -129,7 +152,7 @@ export class HostLink {
       const track=this.seats.get(role)??{id:client,seq:0,ack:s.ack}
       this.seats.set(role,track)
       if(s.input&&s.age<440&&s.seq>track.seq)this.receive(role,s.input)
-      track.seq=s.seq
+      track.seq=Math.max(track.seq,s.seq)
       if(s.command&&Number.isSafeInteger(s.command.n)&&s.command.n>track.ack){
         track.ack=s.command.n
         if(s.age<1800)this.receive(role,s.command.data)
@@ -153,7 +176,7 @@ export class HostLink {
       }
       this.ready=true;this.failed=false;this.errors=0
       this.update(r.seats??[])
-      if(r.seats?.length)delay=this.seats.size?(isLAN()?33:100):(isLAN()?80:220)
+      if(r.seats?.length)delay=this.online('driver')?(isLAN()?16:46):this.seats.size?(isLAN()?50:110):(isLAN()?60:180)
     }catch{
       if(this.closed)return
       if(++this.errors<3){delay=500*this.errors;reopen=reopen||open}
@@ -164,7 +187,7 @@ export class HostLink {
     }
     const signature=[this.ready,this.failed,this.host.pending?.client,...this.seats.keys()].join('/')
     if(signature!==this.signature){this.signature=signature;this.changed()}
-    if(!this.closed)this.timer=window.setTimeout(()=>this.loop(reopen),Math.max(12,delay-(performance.now()-start)))
+    if(!this.closed)this.timer=window.setTimeout(()=>this.loop(reopen),Math.max(3,delay-(performance.now()-start)))
   }
   dispose(){
     if(this.closed)return

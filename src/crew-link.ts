@@ -10,7 +10,7 @@ export type Compound=typeof compounds[number]
 export type Call=typeof calls[number]
 type Pressure={gasLevel?:number,brakeLevel?:number}
 export type Telemetry=Pressure & {
- temperatures?:number[],wear?:number[],
+ echo?:number,frame?:number,temperatures?:number[],wear?:number[],
  speed:number,rpm:number,gear:number,steer:number,gas:boolean,brake:boolean,straight:boolean,
  call:Call|'',tyre:Compound,next:Compound,ack:boolean,service:number,car:string,stop?:StopStatus,releaseGas?:boolean
 }
@@ -35,8 +35,8 @@ export const roomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),
 export const normalizeCode=(text:string)=>text.replace(/[\s-]/g,'').toLowerCase()
 export const validCode=(code:string)=>code.length===10&&[...code].every(c=>alphabet.includes(c))
 export const address=(hash:string)=>/^#remote\/(driver|engineer)\/(pl-(?:[\da-f]{32}|[a-z0-9]{10}))\/([\da-f]{32})(?:\/(en|zh))?$/.exec(hash)
-export function transmit(c:DataConnection|undefined,data:unknown){
- if(c?.open&&c.dataChannel?.bufferedAmount<8192)c.send(data)
+export function transmit(c:DataConnection|undefined,data:unknown,latest=false){
+ if(c?.open&&c.dataChannel?.bufferedAmount<(latest?768:8192))c.send(data)
 }
 // Role keys remain in the invitation fragment. Ordinary scene links never include them.
 export class Room{
@@ -92,7 +92,16 @@ export class Room{
        const admit=()=>{
          if(busy()||!c.open){c.close();return}
          this.seats.set(role,c)
-         c.on('data',m=>{if(this.alive&&this.seats.get(role)===c)receive(role,m)})
+         let latest=-1
+         c.on('data',m=>{
+           if(!this.alive||this.seats.get(role)!==c)return
+           const seq=(m as {seq?:number})?.seq
+           if(role==='driver'&&typeof seq==='number'&&Number.isSafeInteger(seq)){
+             if(seq<=latest)return
+             latest=seq
+           }
+           receive(role,m)
+         })
          changed()
        }
        if(c.metadata?.key===this.keys[role]){admit();return}
@@ -113,9 +122,9 @@ export class Room{
    })
  }
  online(role:Role){return this.direct(role)||this.relayed(role)}
- send(state:Telemetry){if(this.fallback)this.fallback.state=state;for(const c of this.seats.values())transmit(c,state)}
+ send(state:Telemetry){if(this.fallback)this.fallback.state=state;for(const c of this.seats.values())transmit(c,state,true)}
  link(role:Role,lang:string,controller:string){
-   return controller+'?v=51#remote/'+role+'/'+this.id+'/'+this.keys[role]+'/'+lang
+   return controller+'?v=54#remote/'+role+'/'+this.id+'/'+this.keys[role]+'/'+lang
  }
  dispose(){
    this.alive=false

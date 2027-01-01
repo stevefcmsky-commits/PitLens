@@ -45,7 +45,7 @@ export class Bench {
   assisted(input:number){
     return input*(.083+.917/(1+(this.speed/73)**1.88))
   }
-  step(dt:number,pedal:boolean|number,stop:boolean|number,direction:number){
+  step(dt:number,pedal:boolean|number,stop:boolean|number,direction:number,analog=false){
     const gas=Math.max(0,Math.min(1,+pedal)),brake=Math.max(0,Math.min(1,+stop))
     const rack=Math.max(-1,Math.min(1,direction))
     const d=this.dynamics
@@ -55,12 +55,16 @@ export class Bench {
     const iterations=Math.ceil(dt*240),h=dt/iterations
     for(let i=0;i<iterations;i++){
       this.hold=Math.max(0,this.hold-h)
-      this.steer+=(rack-this.steer)*(1-Math.exp(-h*10))
+      this.steer+=(rack-this.steer)*(1-Math.exp(-h*(analog?24:10)))
       if(Math.abs(this.steer-rack)<.0005)this.steer=rack
       // Keyboard pressure ramps; analogue controls retain their exact endpoint.
       const target=brake?0:gas
-      this.throttle+=Math.max(-h*12,Math.min(h*5.4,target-this.throttle))
-      this.brake+=Math.max(-h*10,Math.min(h*8.5,brake-this.brake))
+      if(analog){
+        this.throttle=target;this.brake=brake
+      }else{
+        this.throttle+=Math.max(-h*12,Math.min(h*5.4,target-this.throttle))
+        this.brake+=Math.max(-h*10,Math.min(h*8.5,brake-this.brake))
+      }
       const prev=this.speed,u=prev/3.6
       const rate=this.rates[this.gear-1]
       const rim=d.ready?Math.max(0,d.drivenSpeed):u

@@ -27,6 +27,9 @@ export class Crew implements Experiment{
  private events=new AbortController()
  private remote=neutral()
  private last=-Infinity
+ private echo?:number
+ private frame=0
+ private warmup=0
  private elapsed=0
  private lastCall=-Infinity
  private next:Compound='medium'
@@ -117,10 +120,13 @@ export class Crew implements Experiment{
    }
  }
  private receive(role:Role,packet:unknown){
-   const data=packet as {action?:string,call:Call,tyre:Compound,manual?:boolean,station?:unknown}
+   const data=packet as {sent?:number,action?:string,call:Call,tyre:Compound,manual?:boolean,station?:unknown}
    if(role==='driver'){
      const v=controls(data)
-     if(v){this.last=performance.now();this.remote=v}
+     if(v){
+       this.last=performance.now();this.remote=v
+       this.echo=Number.isFinite(data.sent)?data.sent:undefined
+     }
      else if(data?.action&&['ack','pit','wing'].includes(data.action))this.act(data.action,'')
    }else if(data?.station){this.operate(data.station)}else if(calls.includes(data?.call)&&compounds.includes(data.tyre)&&!this.service&&performance.now()-this.lastCall>350){
      this.lastCall=performance.now()
@@ -144,6 +150,7 @@ export class Crew implements Experiment{
      else{
        this.stop()
        this.unavailable=false
+       this.warmup=4
        try{this.room=new Room(()=>{if(!this.room?.online('driver'))this.remote=neutral();this.panel()},(role,m)=>this.receive(role,m))}
        catch{this.unavailable=true}
      }
@@ -188,7 +195,7 @@ export class Crew implements Experiment{
  private update(gas:boolean,brake:boolean){
    const {hud,deck,s}=this.ui,b=this.carState
    const speed=Math.round(b.speed),rpm=Math.round(b.rpm),tyre=s.car.compound??'soft'
-   const state:Telemetry={speed,rpm,temperatures:b.dynamics.tyres.map(w=>Math.round(w.temperature)),
+   const state:Telemetry={frame:++this.frame,echo:this.echo,speed,rpm,temperatures:b.dynamics.tyres.map(w=>Math.round(w.temperature)),
      wear:b.dynamics.tyres.map(w=>Math.round(w.wear*100)),gear:b.gear,steer:Math.round(b.steer*100),gas,brake,gasLevel:b.throttle,brakeLevel:b.brake,straight:b.straight,call:this.call,tyre,next:this.next,ack:this.ack,stop:this.service?statusOf(this.service):undefined,releaseGas:this.pedal.waiting,service:this.service?Math.max(.1,this.service.seconds):0,car:s.car.team.car}
    this.room?.send(state)
    textAt(hud.querySelector('#crew-speed'),String(speed))
@@ -205,7 +212,9 @@ export class Crew implements Experiment{
  tick(dt:number){
    if(this.practice.choosing){this.pads.clear();this.pad.guard();sound.stopEngine();return false}
    const {s}=this.ui,b=this.carState,prev=b.speed,old=b.gear,angle=b.steer
-   const remote=performance.now()-this.last<450?this.remote:neutral(),local=this.pads.value()
+   if(this.warmup>0){this.warmup--;s.changed=true}
+   const live=performance.now()-this.last<450
+   const remote=live?this.remote:neutral(),local=this.pads.value()
    const pad=this.pad
    pad.poll(!!this.service)
    if(this.seat?.look.step(dt,pad.lookX,pad.lookY))s.changed=true
@@ -230,7 +239,9 @@ export class Crew implements Experiment{
    const throttle=this.pedal.step(!!pedal,!!this.service)
    const brake=!!this.service||!!pressure,gas=!brake&&throttle
    b.dynamics.compound=s.car.compound??'soft'
-   b.step(dt,gas?pedal:0,this.service?1:pressure,this.service?0:this.dial??b.assisted(local.steer||pad.steer||remote.steer))
+   const analog=live&&!this.service&&!local.steer&&!local.gas&&!local.brake&&!pad.steer&&!pad.gas&&!pad.brake&&this.dial==null
+   const steer=this.dial??b.assisted(local.steer||pad.steer||remote.steer)
+   b.step(dt,gas?pedal:0,this.service?1:pressure,this.service?0:steer,analog)
    this.practice.step(b,dt)
    this.instruments.update(b,false)
    const moving=this.chassis.moving,service=this.service
@@ -264,7 +275,7 @@ export class Crew implements Experiment{
    this.seat?.set(dt,b.speed,b.dynamics.ax,b.dynamics.ay)
    if(angle!==b.steer)s.car.steer(b.steer)
    this.elapsed+=dt
-   if(this.elapsed>=.06||old!==b.gear){
+   if(this.elapsed>=(this.room?.online('driver')?1/36:.06)||old!==b.gear){
      this.elapsed=0;this.update(gas,brake)
    }
    sound.engine(this.model?0:b.rpm,b.throttle,b.gear,!!this.seat,b.dynamics)

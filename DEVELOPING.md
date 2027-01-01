@@ -151,3 +151,11 @@ node tests/course.mjs dist/index.html webkit cache/road/webkit
 `src/launch-run.ts` 用试车台的车辆模型计算速度和挡位。长按时使用直道动力图，松开后自动完成剩余行程。为了在短片内展示升挡和制动，模拟时间有压缩。车轮和灯带使用画面时间积分的表速。相机由 `src/flyby.ts` 插值，末段的构图与展厅相机对齐。
 
 `pnpm test` 覆盖不同刷新率、松手滑行和横竖屏相机交接。构建后用 `node tests/cinematic.mjs` 检查发车、重播和跳过，用 `node tests/showroom.mjs` 逐队检查部件标记及拆解入口。两个脚本都支持在文件名后指定 `dist/index.html webkit` 测试手机布局。标记根据当前零件包围盒查找最近的表面顶点，背向镜头的结构仍可能被其他零件遮挡。
+
+### 入场、座舱与控制器回归
+
+运行 `pnpm build` 后，`node tests/entry-choice.mjs` 会检查 22 席选择、访客隔离和分享链接。`node tests/mirrors.mjs` 验证放大镜面开关与发车后图像变化。`node tests/gamepad.mjs` 使用虚拟手柄生成环顾和回正截图。`node tests/steady-audio.mjs` 固定八挡转速，用离线音频上下文测量引擎声的电平波动。
+
+`node tests/latency.mjs` 从屏幕读取二维码，用同机两个浏览器页面测量从指针事件到主机踏板显示经过 50% 的时间，包含客户端渐变，不含显示器扫描输出。可指定站点 URL、浏览器和截图目录。测试需连接信令服务。线上测试仅使用临时配对席位。
+
+后视镜按模型的玻璃网格重建 UV。两台相机的方向和视野为驾驶辅助近似值，渲染时隐藏本车。22 车模式中对手使用弯速规划和横向避让，双车模式中对手使用与玩家相同的动力学模块。

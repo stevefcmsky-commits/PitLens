@@ -68,6 +68,8 @@ try{
   if(process.argv.includes('--slow')){assert.equal(attempts,2);console.log('Recovered original seat after a delayed, lost POST response')}
   await check(p,'.crew-code',lan?'局域网':'备用通道')
   await check(q,'#remote header small',lan?'LAN':'HTTPS')
+  await q.waitForFunction(()=>document.querySelector('#remote header small').textContent.includes('ms'))
+  console.log('Phone, host application and response',await q.textContent('#remote header small'))
   const duplicate=await phone(base.href)
   await duplicate.tap(lan?'#join':'#backup')
   await check(duplicate,'#pair-state','席位')

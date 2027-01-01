@@ -73,15 +73,27 @@ export function remote(){
    textAt($('#pair-state'),t('局域网模式 · 请与电脑连接同一可信网络。使用滑杆转向。','LAN · Use the same trusted network. Drag to steer.'))
  }
  const send=(data:unknown)=>link?link.send(data):transmit(channel,data)
+ let seq=0,latestFrame=-1,lastEcho=-1,rtt=0,lastLabel=-Infinity
+ let steeringFrame=0,lastInput=0
+ const transport=()=>link?(isLAN()?'LAN':'HTTPS'):'P2P'
  const signal=new AbortController()
- const pads=new Pads(control,signal.signal,sendDrive)
- function sendDrive(){
+ const pads=new Pads(control,signal.signal,()=>sendDrive(true))
+ function sendDrive(urgent=false){
    if(!driver||!joined)return
-   const values=pads.value()
-   send(document.hidden?{gas:false,brake:false,steer:0}:{...values,steer:dial})
+   if(steeringFrame)cancelAnimationFrame(steeringFrame)
+   steeringFrame=0
+   const values=document.hidden?{gas:false,brake:false,steer:0}:{...pads.value(),steer:dial}
+   lastInput=performance.now()
+   const data={...values,sent:lastInput,seq:++seq}
+   if(link)link.send(data,urgent)
+   else transmit(channel,data,!urgent)
+ }
+ function steer(){
+   if(!steeringFrame)steeringFrame=requestAnimationFrame(()=>sendDrive())
  }
  function close(reason='closed'){
    link?.dispose();link=undefined;waiting=alternate.disabled=false
+   latestFrame=lastEcho=-1;lastLabel=-Infinity;rtt=0
    joined=false;window.clearTimeout(deadline)
    const old=peer;peer=channel=undefined
    old?.destroy()
@@ -94,10 +106,25 @@ export function remote(){
  }
  function dashboard(v:Telemetry){
    if(!v||![v.gear,v.speed,v.rpm,v.steer,v.service].every(Number.isFinite)||!compounds.includes(v.tyre)||!compounds.includes(v.next)||!calls.includes(v.call||'box')||typeof v.car!=='string')return
+   if(typeof v.frame==='number'&&Number.isSafeInteger(v.frame)){
+     if(v.frame<=latestFrame)return
+     latestFrame=v.frame
+   }
    last=performance.now()
    if(!joined){
      joined=true;clearTimeout(deadline);intro.hidden=true;exit.hidden=control.hidden=false
-     $('#remote header small').textContent=link?(isLAN()?'PITLENS  /  LAN':'PITLENS  /  HTTPS'):'PITLENS  /  P2P'
+     $('#remote header small').textContent='PITLENS  /  '+transport()
+     sendDrive(true)
+   }
+   // Echo is the phone's own clock, returned after the host applied input.
+   if(driver&&typeof v.echo==='number'&&v.echo>lastEcho&&v.echo<=last){
+     const delta=last-v.echo
+     lastEcho=v.echo
+     rtt=rtt?rtt*.75+delta*.25:delta
+     if(last-lastLabel>=450){
+       lastLabel=last
+       textAt($('#remote header small'),transport()+'  /  '+Math.round(rtt)+' ms')
+     }
    }
    for(const [id,value] of Object.entries({rig:v.car.slice(0,24),kmh:v.speed,rpm:v.rpm,gear:v.gear,tyre:v.tyre.toUpperCase(),turn:'↔ '+v.steer+'%'}))textAt($('#'+id),String(value))
    $('.rev i').style.transform='scaleX('+clamp(v.rpm/12000,0,1)+')'
@@ -194,7 +221,7 @@ export function remote(){
      p.on('open',()=>{
        if(peer!==p)return
        note(t('正在尝试直连，超时后自动切换备用通道…','Trying direct connection, with automatic relay fallback…'))
-       const c=channel=p.connect(room,{metadata:{role,key,request:!!typed},reliable:true})
+       const c=channel=p.connect(room,{metadata:{role,key,request:!!typed},reliable:!driver})
        c.on('close',failed);c.on('error',failed)
        c.on('data',m=>{
          if(peer!==p)return
@@ -210,7 +237,7 @@ export function remote(){
  window.addEventListener('pagehide',()=>close())
  window.setInterval(()=>{
    if(joined&&performance.now()-last>6000)close()
-   if(joined&&driver&&!document.hidden)sendDrive()
+   if(joined&&driver&&!document.hidden&&performance.now()-lastInput>=75)sendDrive()
  },50)
  control.onclick=e=>{
    const el=(e.target as Element).closest('button')
@@ -227,15 +254,15 @@ export function remote(){
    $('#tilt').textContent=t('启用倾斜','Enable tilt')
    $<HTMLButtonElement>('#zero').disabled=true
    $<HTMLInputElement>('#steering').value='0'
-   tilting=false;dial=0;sendDrive()
+   tilting=false;dial=0;sendDrive(true)
  }
  if(!driver)return
  document.addEventListener('visibilitychange',()=>{if(document.hidden)resetTilt()})
  const slider=$<HTMLInputElement>('#steering'),hint=$('#tilt-hint')
  slider.onpointerdown=()=>{if(tilting)resetTilt()}
- slider.oninput=()=>{dial=+slider.value/100;sendDrive()}
- slider.onchange=slider.onpointercancel=()=>{slider.value='0';dial=0;sendDrive()}
- $('#zero').onclick=()=>{base=lastAngle;dial=0;slider.value='0';sendDrive()}
+ slider.oninput=()=>{dial=+slider.value/100;steer()}
+ slider.onchange=slider.onpointercancel=()=>{slider.value='0';dial=0;sendDrive(true)}
+ $('#zero').onclick=()=>{base=lastAngle;dial=0;slider.value='0';sendDrive(true)}
  const fallback=()=>{resetTilt();textAt(hint,t('未读取到倾斜角度，可直接拖动滑杆。','Tilt unavailable. Drag the slider to steer.'))}
  $('#tilt').onclick=async()=>{
    if(tilting){resetTilt();return}
@@ -260,5 +287,6 @@ export function remote(){
    const offset=((a-base+540)%360)-180
    dial=clamp(Math.sign(offset)*Math.max(0,Math.abs(offset)-2)/32,-1,1)
    slider.value=String(Math.round(100*dial))
+   steer()
  })
 }
