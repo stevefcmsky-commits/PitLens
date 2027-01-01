@@ -124,3 +124,6 @@ body.launching #horizon.grid-light:before{display:none}
   #starting-grid header,#starting-grid footer{padding:8px 13px}
   .launch-title small span{padding:3px 7px;font-size:11px}
 }
+/* Let the factory occupy the screen; the finished hero controls appear only
+   as the last components seat themselves, without a separate scene/cut. */
+#opening[data-state=assembling] > *{opacity:var(--assembly-ui,0);pointer-events:none}

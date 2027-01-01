@@ -7,6 +7,7 @@ import {sound} from './sound'
 import {LaunchRun} from './launch-run'
 import {LaunchLights} from './launch-lights'
 import {Flyby} from './flyby'
+import {IntroAssembly,assemblyDuration} from './intro-assembly'
 
 const {smootherstep}=MathUtils
 
@@ -16,6 +17,9 @@ export class Opening {
   private horizon=document.querySelector<HTMLElement>('#horizon')!
   private events=new AbortController()
   private motion=new Flyby()
+  private assembly?:IntroAssembly
+  private assemblyStart=0
+  private assemblyProgress=0
   private lights:LaunchLights
   private run:LaunchRun
   private readout:HTMLElement
@@ -27,14 +31,16 @@ export class Opening {
   private late=0
   private look={x:0,y:0,tx:0,ty:0}
   private controls=document.querySelectorAll<HTMLElement>('#bar,#dock,#overlay')
-  constructor(private s:Studio,private end:()=>void,guide:()=>void,select:PickCar){
+  constructor(private s:Studio,private end:()=>void,guide:()=>void,select:PickCar,private onAssembly?:(progress:number)=>void){
     const team=s.car.team
+    if(onAssembly)this.assembly=new IntroAssembly(s)
     this.run=new LaunchRun(team.id)
     this.lights=new LaunchLights(s.scene,team.accent)
     this.wall.className='team-wall'
     this.horizon.append(this.wall)
     this.root.id='opening'
-    this.root.dataset.state='waiting'
+    this.root.dataset.state=this.assembly?'assembling':'waiting'
+    if(this.assembly){this.root.inert=true;this.root.style.setProperty('--assembly-ui','0');this.wall.style.opacity='0'}
     this.root.innerHTML=`<div class="brand">${logo}</div>
       <div class="launch-top">
         <button type="button" data-audio aria-label="${t('声音','Audio')}"><i></i><i></i><i></i><i></i><i></i></button>
@@ -62,7 +68,7 @@ export class Opening {
     guided.onclick=()=>{this.stop();guide()}
     const reduced=matchMedia('(prefers-reduced-motion: reduce)')
     this.root.addEventListener('pointermove',e=>{
-      if(this.running||reduced.matches||e.pointerType!=='mouse')return
+      if(this.assembly||this.running||reduced.matches||e.pointerType!=='mouse')return
       this.look.tx=2*e.clientX/innerWidth-1
       this.look.ty=1-2*e.clientY/innerHeight
     },{signal})
@@ -108,6 +114,7 @@ export class Opening {
     audio.onpointerdown=e=>e.stopPropagation()
     window.addEventListener('keydown',e=>{
       if(dialog.open||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+      if(this.assembly){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();this.finishAssembly()}return}
       if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();this.stop();return}
       if(e.target===choose||e.target===guided||e.target===skip||e.target===audio)return
       if(e.code==='Space'||e.key===' '||e.key==='Enter'){
@@ -125,15 +132,38 @@ export class Opening {
     s.changed=true
   }
   private launch=()=>{
-    if(this.running)return
+    if(this.assembly||this.running)return
     this.running=true
     this.root.querySelector<HTMLButtonElement>('[data-choose]')!.disabled=true
     this.root.dataset.state='running'
     sound.driving()
     sound.start()
   }
+  finishAssembly=()=>{
+    if(!this.assembly)return
+    this.assemblyProgress=1
+    this.assembly.dispose()
+    this.assembly=undefined
+    this.root.dataset.state='waiting'
+    this.root.inert=false
+    this.root.style.removeProperty('--assembly-ui')
+    this.wall.style.removeProperty('opacity')
+    this.onAssembly?.(1)
+    this.s.changed=true
+  }
   tick(dt:number){
     if(document.hidden)return false
+    if(this.assembly){
+      this.assemblyStart||=performance.now()
+      const p=Math.min(1,(performance.now()-this.assemblyStart)/assemblyDuration)
+      this.assemblyProgress=p
+      this.root.dataset.assembly=String(p.toFixed(3))
+      this.root.style.setProperty('--assembly-ui',String(smootherstep(p,.78,1)))
+      this.wall.style.opacity=String(smootherstep(p,.64,.96))
+      if(p>=1)this.finishAssembly()
+      else this.onAssembly?.(p)
+      return true
+    }
     if(!this.running){
       const a=this.look,k=1-Math.exp(-dt*7)
       if(Math.abs(a.tx-a.x)+Math.abs(a.ty-a.y)<.001)return false
@@ -171,6 +201,7 @@ export class Opening {
   }
   stop=()=>{
     if(this.events.signal.aborted)return
+    this.finishAssembly()
     this.events.abort()
     this.lights.dispose()
     if(!this.run.done)this.s.car.roll(0)
@@ -204,5 +235,9 @@ export class Opening {
     this.horizon.style.visibility=light<.001?'hidden':'visible'
     if(t>.835)document.body.style.setProperty('--return',String(smootherstep(t,.835,1)))
     this.motion.apply(this.s.camera,t,this.look.x,this.look.y)
+    if(this.assembly){
+      this.assembly.apply(this.s.camera,this.assemblyProgress)
+      this.s.shadow.material.opacity*=.25+.75*this.assemblyProgress
+    }
   }
 }
