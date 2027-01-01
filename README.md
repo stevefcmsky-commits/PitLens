@@ -20,6 +20,8 @@
 
 ## 实验工坊挑战
 
+- [22 车发车](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&test=driver&course=circuit&seed=12345&duel=sport&against=rbr&grid=1) 选择 P22 追击、P12 混战或 P1 防守。点「启动发车灯」，五盏红灯熄灭后踩油门。抢跑罚 3 秒，按 R 重新排位。玩家使用四轮模型，21 个电脑对手采用路径和速度规划，包含跟车和让线。起步与接触用于教学娱乐，未复现真实发车程序全部规则，场内低细节车模不区分同队的车号。
+
 - [一圈环道对决](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&test=driver&course=circuit&seed=12345&duel=sport&against=rbr) 在实验工坊的「双车追逐」选择前车，点「环道对决」。发车前可切换三档难度。W 加速、A / D 转向、空格制动，按 R 重新发车。青色圆点是对手，正车距表示落后。离开赛道中心超过 7 米，每次罚 3 秒，越出 18 米或直接跨越赛段则未完赛。切换到无限路线可以恢复单车练习。分享链接保留车型、难度和路线编号。
 - 对手与驾驶者使用同一套轮胎、转向、传动和气动计算。对手沿赛道前瞻目标转向，按弯道半径倒推减速区间。尾流影响和车身接触采用简化估算，转向失控的电脑车可以延迟回到赛道。没有结构破坏仿真或车队实测标定。
 

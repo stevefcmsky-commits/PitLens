@@ -44,7 +44,7 @@ export class TestStand{
   get level(){return this.duel?.game.level}
   private get stage(){return document.getElementById('stage')!}
   get mode():'car'|'wheel'|'driver'|'pit'{return this.pit?'pit':this.driver?'driver':this.wheel?'wheel':'car'}
-  constructor(private studio:Studio,private refresh:()=>void,level?:Level){
+  constructor(private studio:Studio,private refresh:()=>void,level?:Level,public grid=false){
     const {signal}=this.controller
     sound.driving()
     this.car=studio.car
@@ -100,7 +100,7 @@ export class TestStand{
       this.state.straight=false;this.studio.setWing(0,true)
       this.car.steer(0);this.car.roll(0)
       this.pad.guard()
-      this.duel=new DuelView(this.studio,this.practice,this.state,level,this.startDuel)
+      this.duel=new DuelView(this.studio,this.practice,this.state,level,this.startDuel,this.grid)
     }
     this.sync()
   }
@@ -423,6 +423,7 @@ export class TestStand{
     const b=this.state,last=b.gear,prev=b.steer,speed=b.speed
     const pedal=this.heldInput('gas')?1:Math.max(this.pad.gas,this.lights||this.pit?0:this.instruments.gas)
     const stop=this.pit||this.heldInput('brake')?1:Math.max(this.pad.brake,this.instruments.brake)
+    if(this.duel&&!this.duel.ready(pedal))return false
     b.dynamics.compound=this.car.compound??'soft'
     b.step(dt,pedal,stop,this.pit?0:this.dial??b.assisted(+this.heldInput('right')- +this.heldInput('left')||this.pad.steer))
     this.duel?.step(dt)

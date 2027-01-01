@@ -196,8 +196,8 @@ export class Practice {
     }
     ctx.strokeStyle=timer.valid?'#82f6d0':'#ff8359';ctx.stroke()
     ctx.fillStyle='#fff';ctx.fillRect(px(0)-2,py(0)-8,4,16)
-    if(this.duel){
-      const q=this.duel.rival.dynamics.path
+    for(const rival of this.duel?.others??[]){
+      const q=rival.dynamics.path
       ctx.beginPath();ctx.arc(px(q.x),py(q.z),8.5,0,Math.PI*2)
       ctx.lineWidth=4;ctx.strokeStyle='#060d17';ctx.stroke();ctx.fillStyle='#65e3ff';ctx.fill()
     }

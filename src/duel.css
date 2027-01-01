@@ -29,3 +29,14 @@
   #stage.driving:has(.duel-hud) #stand .instruments{position:absolute;top:auto;right:10px;bottom:calc(100% + 54px)}
 }
 @media(max-width:550px){.duel-hud:not([data-state=done]){left:auto;right:12px;transform:none}}
+
+[data-mode=lab] #panel button[data-act=grid].duel-launch{background:#f2273c;color:#fff}
+[data-mode=lab] #panel button[data-act=grid].duel-launch small{color:#fff}
+[data-mode=lab] #panel button[data-act=grid].duel-launch:hover{background:#d81931;color:#fff}
+.duel-hud .grid-lights{width:100%;margin-top:6px;background:#f2273c;color:white;font-weight:600}
+.duel-hud .grid-lights.armed{background:#090c11;color:#ff324a;font:700 19px Mono,monospace;text-shadow:0 0 9px #fc264477}
+.duel-hud .grid-lights[hidden]{display:none}
+
+@media(min-width:761px) and (min-height:561px){
+  .driving .duel-hud:not([data-state=done]){left:auto;right:var(--edge,18px);transform:none}
+}

@@ -71,3 +71,7 @@ FW48 进气口、背鳍与侧箱参考[威廉姆斯巴林测试照片](https://w
 [本田 RA626H 官方图片](https://global.honda/en/newsroom/news/2026/c260120aeng/image_download.html)用于核对外部双入口和侧面加强筋。RB22 的前部回弯、W17 的上弯入口和 MAC-26 的顶部管线参考上文拆罩照片。供应商的进气室、气门室盖分成五种教学造型。照片没有提供铸件图纸，连接尺寸与气门室盖纹路为近似表达。其余客户车没有套用厂队的中冷器。缸内机构和排气汇合路径仍为共同的原理示意。
 
 [FIA 技术规则第 21 版 C5.9.1–2](https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf#page=72)规定供油表压不超过 350 bar，每缸最多配一个喷油器。两列油轨、喷油器角度和管接头均为教学布置，未采用车队实测供油数据。
+
+## 发车阵列
+
+`assets/field.glb` 从上文列出的 11 台展厅模型派生，沿用各自署名及许可。使用 `node tools/grid.mjs` 进行网格简化、纹理缩小、网格压缩和合并，供远景赛车使用。

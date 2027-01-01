@@ -70,6 +70,7 @@ export class Duel{
   hint=0
   private cooldown=0
   private stranded=0
+  get others(){return [this.rival]}
   get gap(){return (this.other.number-this.timer.number)*this.line.course.lap+this.other.progress-this.timer.progress}
   constructor(player:Bench,rival:Bench,level:Level){
     this.player=player;this.rival=rival;this.level=level

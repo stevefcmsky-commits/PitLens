@@ -228,12 +228,12 @@ function camera(pose:Pose){
   s.setView(pose);freeView=false
   updateTools()
 }
-function startTest(view:'car'|'wheel'|'driver'|'pit'='car',duel?:Scene['duel']){
+function startTest(view:'car'|'wheel'|'driver'|'pit'='car',duel?:Scene['duel'],grid=false){
   if(stand||s.view!=='studio')return
   freeView=false
   s.explode=s.targetExplode=0
   s.setView('hero')
-  stand=new TestStand(s,()=>{freeView=false;updateTools()},duel)
+  stand=new TestStand(s,()=>{freeView=false;updateTools()},duel,grid)
   if(view==='wheel')stand.view(true)
   if(view==='driver')stand.seat()
   if(view==='pit')stand.enterPit()
@@ -496,7 +496,7 @@ function share(){
   const {view:mode}=s,team=car(),[second,...extra]=s.rivals
   const other=second&&sampleLap(second.team)
   const driver=sampleLap(team).number
-  const url=sceneLink({team:team.id,mode,tour:tour?.page,lab:lab?.snapshot(),test:stand?.mode,duel:stand?.level,route:stand?currentRoute():undefined,part:s.active,pose:s.currentPose,solo:s.solo,ghost:s.ghost,
+  const url=sceneLink({team:team.id,mode,tour:tour?.page,lab:lab?.snapshot(),test:stand?.mode,duel:stand?.level,grid:stand?.grid,route:stand?currentRoute():undefined,part:s.active,pose:s.currentPose,solo:s.solo,ghost:s.ghost,
     split:Math.round(100*s.targetSplit),layer:s.layer,only:s.only,
     language:document.documentElement.lang,round:round.slug,driver:driver===team.no?undefined:driver,
     extra:extra.map(c=>c.team.id),extraDrivers:extra.map(c=>sampleLap(c.team).number===c.team.no?undefined:sampleLap(c.team).number),
@@ -581,7 +581,7 @@ async function openScene(scene:Scene){
   if(scene.mode==='studio'&&scene.tour&&!scene.test){startTour(scene.tour);return}
   if(scene.mode==='studio'&&scene.test){
     if(scene.route)selectRoute(scene.route)
-    startTest(scene.test,scene.duel)
+    startTest(scene.test,scene.duel,scene.grid)
   }
   if(scene.pose&&scene.mode!=='lab'&&scene.mode!=='evo'&&scene.mode!=='compare')camera(scene.pose)
 }
