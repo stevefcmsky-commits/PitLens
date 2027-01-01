@@ -92,15 +92,6 @@ body:not([data-mode=studio]) #horizon:before{background:linear-gradient(#ffffff0
 .pin:hover i,.pin:focus-visible i{background:var(--red);transform:scale(1.25)}
 .pin:hover span{color:#fff;border-color:#fff}
 #dock{height:var(--garage);flex:none;background:#07080b;border-top:1px solid var(--line);display:flex;align-items:stretch;padding:0 calc(var(--edge)*.7)}
-.garage{display:flex;align-items:stretch;flex:1;min-width:0;gap:2px;overflow:auto;scrollbar-width:none;scroll-snap-type:x proximity}
-.garage button{position:relative;min-width:100px;flex:1 0 0;flex-direction:column;gap:clamp(6px,1.25vh,18px);color:#aab0b9;scroll-snap-align:center}
-.garage button:not(:last-child):before{content:"";position:absolute;height:44%;width:1px;background:#ffffff10;right:-1px}
-.garage button img{width:91%;max-width:220px;display:block;filter:drop-shadow(0 5px 4px #0009);opacity:.67;transition:transform .2s,opacity .2s}
-.garage button span{font-weight:600;font-size:clamp(12px,.94vw,16px);letter-spacing:.01em}
-.garage button[aria-pressed=true]{color:#fff;background:linear-gradient(to bottom,color-mix(in srgb,var(--accent) 13%,transparent),transparent 95%)}
-.garage button[aria-pressed=true]:after{content:"";background:var(--accent);position:absolute;inset:0 0 auto;height:3px}
-.garage button:hover{color:#fff;background-color:#ffffff06}
-.garage button[aria-pressed=true] img,.garage button:hover img{opacity:1;transform:translateY(-3px) scale(1.06)}
 .busy #stage:after{content:"";position:absolute;height:2px;top:0;width:56%;background:linear-gradient(90deg,transparent,var(--team),transparent);animation:slide 1s infinite ease-in-out}
 @keyframes slide{from{left:-50%}to{left:100%}}
 .busy #viewer,.busy button{cursor:progress}

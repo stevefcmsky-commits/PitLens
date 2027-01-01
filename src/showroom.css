@@ -4,7 +4,7 @@ body:not(.launching) #bar,#dock{background:#050608}
 #bar .brand b,#opening .brand b,#load-brand b{font-family:Barlow,sans-serif;font-weight:900;letter-spacing:.025em}
 #bar nav button{font-weight:500;letter-spacing:.055em;transition:color .2s}
 #bar nav button:after{content:"";height:2px;background:var(--team);position:absolute;left:0;bottom:0;right:0;transform:scaleX(0);transition:transform .3s cubic-bezier(.16,1,.3,1)}
-#bar nav button[aria-current=page]:after{transform:scaleX(1)}
+#bar nav [aria-current=page] i{position:absolute;left:0;bottom:0;right:0;height:2px;transform-origin:left;background:var(--team);box-shadow:0 -2px 13px color-mix(in srgb,var(--team) 55%,transparent)}
 #bar nav button:not([aria-current=page]):hover:after{transform:scaleX(.34)}
 #bar nav [data-mode=lab]:before{display:none}
 #bar .utility button{background:none;color:#c7cace}
@@ -28,14 +28,6 @@ body:not(.launching) #bar,#dock{background:#050608}
 }
 
 #dock{border-color:#ffffff14}
-.garage button{gap:clamp(6px,.94vh,13px);isolation:isolate;color:#a3a6ac}
-.garage button:not(:last-child):before{display:none}
-.garage button[aria-pressed=true]{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 8%,transparent),transparent 80%);color:#fff}
-.garage button[aria-pressed=true]:after{height:2px;left:14%;right:14%;box-shadow:0 2px 20px color-mix(in srgb,var(--accent) 55%,transparent)}
-.garage button span{font-weight:500;letter-spacing:.045em}
-.garage button img{opacity:.8;transition:transform .4s cubic-bezier(.2,1,.32,1),opacity .25s}
-.garage button[aria-pressed=true] img,.garage button:hover img{transform:translateY(-3px) scale(1.09)}
-.garage button:hover{background-color:#ffffff03}
 
 .hero h1,.small-head h2,.driver strong{font-family:Cond,sans-serif;transform:none;font-weight:700;letter-spacing:-.025em;color:#f7f7f5;background:none;-webkit-text-stroke:0}
 .hero .reel{background:none;color:#b4bac4;border:none;padding-left:0;gap:7px}
@@ -67,8 +59,6 @@ body[data-mode=studio] #horizon:before{background:linear-gradient(168deg,transpa
   .hero-action{gap:5px}
   .hero-action .primary{margin-right:7px;padding:0 clamp(20px,1.7vw,32px)}
   .hero-action .secondary{padding:0 14px;gap:8px}
-  .garage button img{width:84%}
-  .garage button span{font-size:clamp(12px,.94vw,16px)}
   body[data-mode=studio] #stage:not(.testing) .views{padding:0;right:var(--edge);bottom:calc(var(--pad) + 4px)}
   body[data-mode=studio] .tools{right:calc(var(--edge) - 5px);gap:6px}
 }
@@ -97,5 +87,5 @@ body[data-mode=studio] #horizon:before{background:linear-gradient(168deg,transpa
   #pins .pin span{padding:6px 9px;background:#08090ce6;font-weight:600;border-color:#ffffff8f}
 }
 @media(prefers-reduced-motion:reduce){
-  #bar nav button:after,#pins .pin span,#pins .pin:before,.garage button img,.hero .reel svg,.tools button:before{transition:none}
+  #bar nav button:after,#pins .pin span,#pins .pin:before,.hero .reel svg,.tools button:before{transition:none}
 }

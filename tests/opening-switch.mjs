@@ -117,4 +117,30 @@ try{
   assert.equal(await p.locator('.team-wall,#starting-grid,[inert]').count(),0)
   await shot('showroom')
   console.log('Space launch to chosen showroom passed')
+
+  // The same last-choice rule applies to the showroom rail after handoff.
+  const tile=id=>'.garage [data-car="'+id+'"]'
+  let release
+  const gate=new Promise(resolve=>{release=resolve})
+  const source='**/cars/aud.js'
+  await p.route(source,async route=>{await gate;await route.continue()},{times:1})
+  const request=p.waitForRequest(source)
+  await click(tile('aud'))
+  await request
+  assert.equal(await p.getAttribute(tile('aud'),'aria-busy'),'true')
+  await click(tile('amr'))
+  await p.waitForSelector(tile('amr')+'[aria-pressed=true]',{timeout:55000})
+  const drained=p.waitForEvent('requestfinished',{predicate:r=>r.url().endsWith('/cars/aud.js'),timeout:55000})
+  release()
+  await drained
+  await p.waitForTimeout(500)
+  assert.equal(await p.textContent('h1'),'AMR26')
+  assert.equal(await p.locator('.garage [aria-busy]').count(),0)
+  assert.equal(await p.locator('.garage [aria-pressed=true]').count(),1)
+  await click('.driver-swap')
+  const driver=await p.textContent('.driver strong')
+  assert.equal(await p.textContent('.garage [aria-pressed=true] b'),driver)
+  assert.deepEqual(await saved(),{team:'amr',number:Number(driver)})
+  await shot('rail')
+  console.log('Rapid showroom switch, active team and driver number passed')
 }finally{server?.close();await done()}

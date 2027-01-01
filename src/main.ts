@@ -23,8 +23,9 @@ import {Archive,sync,local} from './archive'
 import {Tunnel} from './wind'
 import {sound} from './sound'
 import {Replay,chooseRound,seasonGrid,round,sampleLap,setDriver,swapDriver,teammate} from './telemetry'
-import thumbs from '../data/thumbs.json'
-import {$,brand,logo,en,icon,keyButton,level,nameOf,t,teamName,toast} from './ui'
+import {renderGarage} from './team-rail'
+import {travel,reveal} from './motion'
+import {$,brand,logo,en,icon,keyButton,level,nameOf,t,toast} from './ui'
 
 const modes:Record<Mode,[string,string]>={
   studio:['赛车展厅','Showroom'],parts:['部件拆解','Components'],wind:['虚拟风洞','Wind tunnel'],
@@ -69,9 +70,21 @@ function playOpening(){
     rememberCar(next)
   })
 }
+let garageRequest:AbortController|undefined
 async function selectCar(next:Team,keepTest=false){
-  if(busy)return
-  await change(s.view,next,undefined,keepTest)
+  if(busy&&!garageRequest)return
+  const card=dock.querySelector<HTMLButtonElement>(`[data-car="${next.id}"]`)
+  if(card?.hasAttribute('aria-busy'))return
+  // Only the idle showroom can supersede an in-flight swap. Other modes
+  // have state such as a live drive or a comparison to tear down once.
+  garageRequest?.abort()
+  const request=garageRequest=s.view==='studio'&&!stand?new AbortController():undefined
+  dock.querySelector('[aria-busy]')?.removeAttribute('aria-busy')
+  card?.setAttribute('aria-busy','true')
+  await change(s.view,next,undefined,keepTest,undefined,undefined,request?.signal)
+  if(request?.signal.aborted)return
+  card?.removeAttribute('aria-busy')
+  garageRequest=undefined
   if(s.view==='studio'&&car()===next)rememberCar(next)
 }
 let s:Studio,replay:Replay|undefined,stand:TestStand|undefined
@@ -87,36 +100,24 @@ function audioButton(){
   return keyButton('sound',on?t('关闭音效','Mute audio'):t('开启音效','Enable audio'),on?'AudioOn':'AudioOff',on)
 }
 function navigation(){
+  const previous=document.querySelector<HTMLElement>('#bar nav [aria-current="page"]')?.getBoundingClientRect()
   const short=en()?['Cars','Parts','Flow','Updates','Compare','Laps','Lab']:['展厅','拆解','风洞','升级','对比','遥测','工坊']
-  const list=Object.entries(modes).map(([mode,names],i)=>`<button data-mode="${mode}" aria-label="${t(...names)}" aria-current="${mode===s.view?'page':'false'}"><span>${t(...names)}</span><span>${short[i]}</span></button>`)
+  const list=Object.entries(modes).map(([mode,names],i)=>`<button data-mode="${mode}" aria-label="${t(...names)}" aria-current="${mode===s.view?'page':'false'}"><span>${t(...names)}</span><span>${short[i]}</span>${mode===s.view?'<i aria-hidden="true"></i>':''}</button>`)
   $('#bar').innerHTML=`${brand()}<nav aria-label="${t('实验室','Lab')}">${list.join('')}</nav><div class="utility">
     <button data-do="lang" class="lang" aria-label="${t('Switch to English','切换中文')}">${t('EN','中文')}</button>
     ${audioButton()}
     ${keyButton('share',t('分享当前视图','Share view'),'ShareView')}
     ${keyButton('info',t('关于和资料来源','About & sources'),'Info')}</div>`
-  $('nav [aria-current="page"]').scrollIntoView({block:'nearest',inline:'nearest'})
-}
-function lineup(){
-  if(!dock.children.length){
-    dock.innerHTML=`<div class="garage"></div>`
-    for(const team of teams){
-      const card=document.createElement('button')
-      card.dataset.car=team.id;card.style.setProperty('--accent',team.accent)
-      card.innerHTML=`<img src="${thumbs[team.id]}" alt="" draggable="false"><span></span>`
-      $('.garage').append(card)
-    }
+  const active=$('nav [aria-current="page"]')
+  active.scrollIntoView({block:'nearest',inline:'nearest'})
+  if(previous){
+    const now=active.getBoundingClientRect()
+    travel(active.querySelector('i')!,previous.left-now.left,previous.width/now.width)
   }
-  buttons('car').forEach((button,i)=>{
-    const team=teams[i]
-    button.title=team.full+' · '+team.car
-    button.querySelector('span')!.textContent=teamName(team)
-    mark(button,car()===team)
-    if(car()===team)button.scrollIntoView({block:'nearest',inline:'nearest'})
-  })
 }
 function tools(){
   const full=document.fullscreenElement
-  const glass=s.view==='studio'&&!stand?' data-glass':''
+  const glass=!stand&&s.view!=='compare'?' data-glass':''
   const options=Object.entries(views).map(([key,names])=>`<button data-view="${key}" aria-pressed="${!freeView&&!tunnel?.wake&&s.currentPose===key}">${t(...names)}</button>`)
   overlay.insertAdjacentHTML('beforeend',`<div class="tools"${glass}>
     ${s.view==='studio'?keyButton('markers',t('部件标记','Part markers'),markers?'Markers':'EyeOff',markers):''}
@@ -128,8 +129,18 @@ function tools(){
 }
 function updateTools(){
   if(s.view==='lab'){s.resize();return}
+  const old=overlay.querySelector('.views[data-glass] [aria-pressed=true]')?.getBoundingClientRect()
   overlay.querySelector('.tools')?.remove();overlay.querySelector('.views')?.remove()
   tools();s.changed=true
+  const active=overlay.querySelector<HTMLElement>('.views[data-glass] [aria-pressed=true]')
+  if(old&&active){
+    const box=active.getBoundingClientRect()
+    if(Math.abs(old.left-box.left)>1&&box.width&&old.width){
+      const lens=document.createElement('i')
+      active.append(lens)
+      travel(lens,old.left-box.left,old.width/box.width)
+    }
+  }
 }
 const anchors=new WeakMap<HTMLElement,Vector3>()
 const visiblePins=(team:Team)=>team.id==='fer'?pins:pins.slice(0,-1)
@@ -181,12 +192,14 @@ function syncNumbers(){
 function render(){
   syncNumbers()
   const team=car()
+  const modeChanged=document.body.dataset.mode!==s.view
+  const teamChanged=dock.querySelector<HTMLElement>('[aria-pressed=true]')?.dataset.car!==team.id
   document.body.dataset.mode=s.view
   document.body.style.setProperty('--team',team.accent)
   document.title=`PitLens · ${team.car} · ${t(...modes[s.view])}`
   s.canvas.setAttribute('aria-label',team.full+' '+team.car+t(' 交互模型',' interactive model'))
   stage.classList.toggle('side-panel',['parts','wind','evo'].includes(s.view))
-  navigation();lineup()
+  navigation();renderGarage(dock,team,sampleLap(team).number)
   panel.innerHTML='';panel.scrollTop=0
   heading(team)
   switch(s.view){
@@ -200,6 +213,7 @@ function render(){
   }
   if(s.view!=='telemetry'&&s.view!=='lab')tools()
   s.resize();s.changed=true
+  if(modeChanged||teamChanged)reveal(modeChanged)
 }
 function selectLayer(id:string){
   if(!s.kit||!s.solo)return
@@ -265,8 +279,8 @@ function endTest(){
 function openLab(next:LabLaunch){
   void change('lab',car(),undefined,false,next)
 }
-async function change(mode:Mode,primary=car(),others?:Team[],keepTest=false,launch?:LabLaunch,duel?:Scene['duel']){
-  if(busy)return
+async function change(mode:Mode,primary=car(),others?:Team[],keepTest=false,launch?:LabLaunch,duel?:Scene['duel'],signal?:AbortSignal){
+  if(busy&&!signal)return
   closeTour()
   busy=true
   const again=keepTest&&!!stand&&mode==='studio'
@@ -284,7 +298,7 @@ async function change(mode:Mode,primary=car(),others?:Team[],keepTest=false,laun
     mode==='lab'&&launch?.name==='chase'?[primary,lead]:[primary]
   if(lineup.some((team,i)=>s.fleet[i]?.team!==team))document.body.classList.add('busy')
   try{
-    await s.setFleet(lineup)
+    await s.setFleet(lineup,signal)
     if(mode!=='telemetry')seasonGrid()
     if(different&&mode!=='compare')s.setWing(0,true)
     if(mode!=='telemetry'){replay=undefined;sound.stopRadio(true)}
@@ -301,9 +315,12 @@ async function change(mode:Mode,primary=car(),others?:Team[],keepTest=false,laun
     render()
     if(again)startTest(test)
   }catch(error){
+    if(signal?.aborted)return
     console.error(error)
     toast(t('未能装配赛车，请确认 cars 文件夹完整。','Model unavailable. Check the cars folder.'))
-  }finally{busy=false;document.body.classList.remove('busy')}
+  }finally{
+    if(!signal?.aborted){busy=false;document.body.classList.remove('busy')}
+  }
 }
 function setAero(value:number,immediate=false){
   s.setWing(value,immediate);syncWing(s)
@@ -413,7 +430,7 @@ function events(){
   document.addEventListener('keydown',resume)
   document.addEventListener('click',e=>{
     const b=(e.target as HTMLElement).closest('button')
-    if(!b||busy||b.dataset.hold||b.dataset.step)return
+    if(!b||(busy&&!(garageRequest&&b.dataset.car))||b.dataset.hold||b.dataset.step)return
     const d=b.dataset
     if(d.do==='sound'||d.radio){
       if(d.do==='sound'||!sound.enabled){sound.toggle();navigation()}

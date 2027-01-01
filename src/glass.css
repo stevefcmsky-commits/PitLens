@@ -71,10 +71,16 @@
 #overlay .driver-swap[data-glass] span{color:#e1e6ed}
 body[data-mode=studio] #stage:not(.testing) .views[data-glass]{padding:4px}
 #overlay :is(.tools,.views)[data-glass] button{color:#e1e6ed}
-#overlay .views[data-glass] button[aria-pressed=true]{
-  color:#101217;background:linear-gradient(177deg,#fff,#e0e5ec);
+#overlay .views[data-glass] button[aria-pressed=true]{position:relative;color:#101217;background:none}
+#overlay .views[data-glass]{isolation:isolate}
+#overlay .views[data-glass] button[aria-pressed=true]:not(:has(i))::before,
+#overlay .views[data-glass] button[aria-pressed=true] i{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:-1;transform-origin:left;
+  background:linear-gradient(177deg,#fff,#e0e5ec);
   box-shadow:inset 0 1px 1px #fffe,0 1px 4px #0004
 }
+/* Do not sample the live volume a second time in the tunnel. */
+body[data-mode=wind] #overlay [data-glass]{backdrop-filter:none;-webkit-backdrop-filter:none;background-color:#0f131adc}
 #overlay .tools[data-glass] button.on{background-color:#ffffff19;color:white}
 @media(max-width:700px){
   #opening [data-skip]{padding-inline:12px}

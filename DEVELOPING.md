@@ -152,6 +152,8 @@ node tests/course.mjs dist/index.html webkit cache/road/webkit
 
 `pnpm test` 覆盖不同刷新率、松手滑行和横竖屏相机交接。构建后用 `node tests/cinematic.mjs` 检查发车、重播和跳过，用 `node tests/showroom.mjs` 逐队检查部件标记及拆解入口。两个脚本都支持在文件名后指定 `dist/index.html webkit` 测试手机布局。标记根据当前零件包围盒查找最近的表面顶点，背向镜头的结构仍可能被其他零件遮挡。
 
+`node tests/opening-switch.mjs` 会延迟赛车资源，逐帧检查选车期间展厅是否提前出现，并覆盖取消、重试和抵达展厅后快速改选车队的情况。用 `node tests/opening-switch.mjs dist/index.html webkit` 可以复查触屏流程。
+
 ### 入场、座舱与控制器回归
 
 运行 `pnpm build` 后，`node tests/entry-choice.mjs` 会检查 22 席选择、访客隔离和分享链接。`node tests/mirrors.mjs` 验证放大镜面开关与发车后图像变化。`node tests/gamepad.mjs` 使用虚拟手柄生成环顾和回正截图。`node tests/steady-audio.mjs` 固定八挡转速，用离线音频上下文测量引擎声的电平波动。
