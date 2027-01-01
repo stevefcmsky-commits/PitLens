@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import {setup} from './lab-browser.mjs'
+const {p,go,click,done,shot,mobile}=await setup('fer/studio')
+const current=async n=>p.waitForSelector('[data-chapter="'+n+'"][aria-current=step]')
+async function bounds(){
+ const bad=await p.evaluate(()=>{
+   const box=s=>document.querySelector('#tour '+s).getBoundingClientRect()
+   const article=box('article'),panel=box('.tour-controls'),title=box('h2'),open=box('[data-tour=open]')
+   return [article.bottom>panel.top+1,article.top<box('header').bottom,open.top<title.bottom&&open.left<title.right&&open.bottom>title.top,title.right>innerWidth].some(Boolean)
+ })
+ assert.equal(bad,false,'Tour text must clear its controls')
+}
+try{
+  await shot('showroom')
+  await click('[data-do=tour]')
+  await current(0)
+  await shot('cover')
+  for(const i of [1,2,3,4,5]){
+    await click('[data-chapter="'+i+'"]')
+    await current(i)
+    await shot('step-'+i)
+    await bounds()
+  }
+  await p.keyboard.press('ArrowLeft')
+  await current(4)
+  await click('[data-tour=share]')
+  const url=await p.inputValue('#share-url')
+  assert.equal(new URLSearchParams(url.split('?').at(-1)).get('tour'),'5')
+  await click('[data-do=dismiss]')
+  await click('[data-tour=open]')
+  await p.waitForSelector('body[data-mode=parts] #panel')
+  await click('nav [data-mode=studio]')
+  await p.waitForSelector('#pins:not([hidden]) .lead:not([hidden])')
+  await go('haa/studio?tour=4')
+  await current(3)
+  await shot('engine-haas')
+  await click('[data-tour=open]')
+  await p.waitForSelector('body[data-mode=parts] #panel')
+  await shot('power')
+  await go('rbr/studio?lang=en&tour=5')
+  await current(4)
+  await shot('english')
+  await bounds()
+  if(!mobile){
+    await p.mouse.move(760,470)
+    await p.mouse.wheel(0,-114)
+    await current(3)
+    await p.mouse.down()
+    await p.mouse.move(380,470,{steps:8})
+    await p.mouse.up()
+    await current(4)
+  }
+  await click('[data-tour=play]')
+  await p.waitForSelector('[data-tour=play][aria-pressed=true]')
+  await click('[data-tour=play]')
+  await click('[data-tour=exit]')
+  await p.waitForSelector('body:not(.touring) .tour-link')
+  assert.equal(await p.locator('[inert]').count(),0)
+  await shot('exit')
+  console.log('Six tour stops, chapter links, inspection, input and clean exit passed')
+}finally{await done()}

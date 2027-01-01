@@ -23,8 +23,9 @@ export class Opening {
   private keyboard=false
   private pointer=false
   private late=0
+  private look={x:0,y:0,tx:0,ty:0}
   private controls=document.querySelectorAll<HTMLElement>('#bar,#dock,#overlay')
-  constructor(private s:Studio,private end:()=>void){
+  constructor(private s:Studio,private end:()=>void,guide:()=>void){
     const team=s.car.team,lap=sampleLap(team)
     this.run=new LaunchRun(team.id)
     this.lights=new LaunchLights(s.scene,team.accent)
@@ -37,6 +38,7 @@ export class Opening {
     this.root.innerHTML=`<div class="brand">${logo}</div>
       <div class="launch-top">
         <button type="button" data-audio aria-label="${t('声音','Audio')}"><i></i><i></i><i></i><i></i><i></i></button>
+        <button type="button" data-guide>${t('技术导览','Tour')}</button>
         <button type="button" data-skip>${t('进入展厅','Showroom')} ${icon('ArrowUpRight',16)}</button>
       </div>
       <div class="launch-title"><b>${lap.number}</b><div><small>${team.car}</small>
@@ -56,6 +58,15 @@ export class Opening {
     const syncAudio=()=>audio.setAttribute('aria-pressed',String(sound.enabled))
     syncAudio()
     audio.onclick=()=>{sound.toggle(false);syncAudio();sound.onState?.()}
+    const guided=this.root.querySelector<HTMLButtonElement>('[data-guide]')!
+    guided.onclick=()=>{this.stop();guide()}
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+    this.root.addEventListener('pointermove',e=>{
+      if(this.running||reduced.matches||e.pointerType!=='mouse')return
+      this.look.tx=2*e.clientX/innerWidth-1
+      this.look.ty=1-2*e.clientY/innerHeight
+    },{signal})
+    this.root.addEventListener('pointerleave',()=>{this.look.tx=this.look.ty=0},{signal})
     skip.onclick=this.stop
     button.onclick=e=>{if(e.detail===0&&!this.running)this.launch()}
     button.oncontextmenu=e=>e.preventDefault()
@@ -71,7 +82,7 @@ export class Opening {
     window.addEventListener('keydown',e=>{
       if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
       if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();this.stop();return}
-      if(e.target===skip||e.target===audio)return
+      if(e.target===guided||e.target===skip||e.target===audio)return
       if(e.code==='Space'||e.key===' '||e.key==='Enter'){
         e.preventDefault();e.stopImmediatePropagation()
         if(!e.repeat){this.keyboard=true;this.launch()}
@@ -94,7 +105,14 @@ export class Opening {
     sound.start()
   }
   tick(dt:number){
-    if(!this.running||document.hidden)return false
+    if(document.hidden)return false
+    if(!this.running){
+      const a=this.look,k=1-Math.exp(-dt*7)
+      if(Math.abs(a.tx-a.x)+Math.abs(a.ty-a.y)<.001)return false
+      a.x+=(a.tx-a.x)*k;a.y+=(a.ty-a.y)*k
+      this.wall.style.setProperty('--glint',`${50+46*a.x}%`)
+      return true
+    }
     // Lower the moving image resolution once on slower devices. The UI,
     // stationary car and subsequent showroom stay at full resolution.
     if(this.run.progress<.31&&dt>.032&&++this.late===8){
@@ -154,6 +172,6 @@ export class Opening {
     this.horizon.style.opacity=String(light)
     this.horizon.style.visibility=light<.001?'hidden':'visible'
     if(t>.835)document.body.style.setProperty('--return',String(smootherstep(t,.835,1)))
-    this.motion.apply(this.s.camera,t)
+    this.motion.apply(this.s.camera,t,this.look.x,this.look.y)
   }
 }

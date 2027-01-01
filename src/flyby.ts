@@ -51,7 +51,7 @@ export class Flyby {
   private target=new Vector3()
   private finalAim=new Vector3()
   // The studio supplies its current projection each frame, including resize.
-  apply(cam:PerspectiveCamera,progress:number){
+  apply(cam:PerspectiveCamera,progress:number,lookX=0,lookY=0){
     const t=clamp(progress,0,1),p=distance(t)
     const eye=path(p,this.eye),target=aim(p,this.target)
     const portrait=clamp((1.78-cam.aspect)/1.23,0,1)
@@ -60,6 +60,9 @@ export class Flyby {
     const wide=smootherstep(p,.64,.99)
     const fov=lerp(start,close,smootherstep(p,.025,.36))-wide*(13+portrait*3)
     const blend=smootherstep(t,.745,1)
+    const glance=1-smootherstep(t,0,.15)
+    eye.x+=lookX*.24*glance
+    eye.y+=lookY*.13*glance
     const radius=eye.distanceTo(target)
     cam.getWorldDirection(this.finalAim)
     const finalRadius=-this.finalAim.dot(cam.position)

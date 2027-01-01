@@ -1,5 +1,6 @@
 import {pins,surfacePoint} from './anchors'
 import {currentRoute,selectRoute} from './route-menu'
+import {Tour} from './tour'
 import {Opening} from './opening'
 import {remote} from './remote'
 import {Laboratory} from './lab'
@@ -30,10 +31,30 @@ const modes:Record<Mode,[string,string]>={
 const views:Record<Exclude<Pose,'plate'>,[string,string]>={hero:['透视','3/4'],side:['侧视','Side'],front:['正视','Front'],rear:['后视','Rear'],top:['俯视','Top'],under:['底视','Under']}
 let lab:Laboratory|undefined
 let opening:Opening|undefined
+let tour:Tour|undefined
+function closeTour(){
+  tour?.dispose()
+  tour=undefined
+}
+function startTour(page=1){
+  if(stand||opening||tour||s.view!=='studio')return
+  freeView=false
+  tour=new Tour(s,page,(action,key)=>{
+    if(action==='open'&&tour?.page===1){tour.next();return}
+    closeTour()
+    if(action==='open'){
+      if(!key)void change('parts')
+      else{
+        selectPart(key)
+        if(key==='v6')actions('engine')
+      }
+    }else camera('hero')
+  },share)
+}
 function playOpening(){
   if(s.view!=='studio'||stand||opening)return
   camera('hero')
-  opening=new Opening(s,()=>{opening=undefined})
+  opening=new Opening(s,()=>{opening=undefined},()=>startTour())
 }
 let s:Studio,replay:Replay|undefined,stand:TestStand|undefined
 let tunnel:Tunnel|undefined,archive:Archive|undefined
@@ -94,7 +115,7 @@ function updateTools(){
 const anchors=new WeakMap<HTMLElement,Vector3>()
 const visiblePins=(team:Team)=>team.id==='fer'?pins:pins.slice(0,-1)
 function markersPosition(){
-  if(s.view!=='studio'||opening)return
+  if(s.view!=='studio'||opening||tour)return
   const visible=!stand&&markers&&!s.rotating&&!freeView&&['side','hero'].includes(s.currentPose)&&s.rig.zoom<1.25&&!s.moving
   const container=$('#pins')
   if(!container)return
@@ -121,7 +142,7 @@ function hero(team:Team){
   const info=visiblePins(team).map(([key,,,,cls])=>`<button data-part="${key}" class="pin ${cls}" aria-label="${nameOf(key)}"><i></i><span>${key==='rear-wing'&&wing(team.id)?(team.id==='fer'?'Macarena':t('中央抬升','Central lift'))+' · ':''}${nameOf(key)}</span></button>`)
   overlay.innerHTML=`<div class="heading hero">${label(team)}
     <h1 class="${team.car.length>6?'wide':''}">${team.car}</h1>
-    <div class="facts"><span>${t('2026 赛季','Season 2026')}</span><i></i>${team.pu} &nbsp;V6 &nbsp;HYBRID</div><button class="reel" data-do="opening">${icon('Play',13)} ${t('重播发车','Play intro')}</button></div>
+    <div class="facts"><span>${t('2026 赛季','Season 2026')}</span><i></i>${team.pu} &nbsp;V6 &nbsp;HYBRID</div><div class="hero-tours"><button class="tour-link" data-do="tour">${icon('Layers',16)} ${t('技术导览','Tech tour')}</button><button class="reel" data-do="opening">${icon('Play',13)} ${t('重播发车','Play intro')}</button></div></div>
     <div class="driver"><strong>${lap.number}</strong><div>${lap.driver.split(' ')[0]}<b>${lap.driver.split(' ').slice(1).join(' ')}</b></div>
     <button class="driver-swap" data-switch="${team.id}" aria-label="${t('切换队友','Switch teammate')} ${other.driver} ${other.number}" title="${other.driver} · ${other.number}">${icon('ArrowLeftRight',14)}${other.abbr} <span>${other.number}</span></button></div>
     <div id="pins" hidden>${info.join('')}</div>
@@ -227,6 +248,7 @@ function openLab(next:LabLaunch){
 }
 async function change(mode:Mode,primary=car(),others?:Team[],keepTest=false,launch?:LabLaunch){
   if(busy)return
+  closeTour()
   busy=true
   const again=keepTest&&!!stand&&mode==='studio'
   const test=stand?.mode
@@ -277,6 +299,7 @@ function setExplode(value:number){
   action.innerHTML=icon('Boxes',17)+(value>.95?t('组装','Assemble'):t('完全拆开','Explode'))
 }
 function actions(key:string){
+  if(key==='tour'){startTour();return}
   if(key==='opening'){playOpening();return}
   if(key==='freeze'&&stand&&!stand.pit)openLab(stand.freeze())
   if(key==='test')startTest()
@@ -445,7 +468,7 @@ function events(){
   $('#dialog').onclick=e=>{if(e.target===$('#dialog'))$<HTMLDialogElement>('#dialog').close()}
   document.onfullscreenchange=()=>{if(s.view!=='telemetry')updateTools()}
   document.addEventListener('keydown',e=>{
-    if(opening||busy||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
+    if(opening||tour||busy||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
     if(stand&&e.key==='Escape'){actions('end-test');return}
     if(e.code==='KeyF'&&stand&&!stand.pit&&!e.repeat&&!(e.target as HTMLElement).matches('input,select,textarea')){
       e.preventDefault();actions('freeze');return
@@ -463,7 +486,7 @@ function events(){
     if(e.key==='-')s.zoom(1/1.2)
   })
   s.onMove=()=>{if(!freeView||$('.tools .on[data-do=rotate]')){freeView=true;if(s.view!=='telemetry')updateTools()}}
-  s.onFrame=(dt,elapsed)=>{if(opening)return opening.tick(Math.min(elapsed,.12));replay?.tick(dt);return lab?.tool.tick?.(dt)??stand?.tick(dt)??tunnel?.tick(dt)??false}
+  s.onFrame=(dt,elapsed)=>{if(opening)return opening.tick(Math.min(elapsed,.12));if(tour)return tour.tick(Math.min(elapsed,.09));replay?.tick(dt);return lab?.tool.tick?.(dt)??stand?.tick(dt)??tunnel?.tick(dt)??false}
   s.onDraw=()=>{lab?.tool.draw?.();markersPosition();if(s.view==='parts'&&s.active==='rear-wing')syncWing(s)}
 }
 
@@ -472,7 +495,7 @@ function share(){
   const {view:mode}=s,team=car(),[second,...extra]=s.rivals
   const other=second&&sampleLap(second.team)
   const driver=sampleLap(team).number
-  const url=sceneLink({team:team.id,mode,lab:lab?.snapshot(),test:stand?.mode,route:stand?currentRoute():undefined,part:s.active,pose:s.currentPose,solo:s.solo,ghost:s.ghost,
+  const url=sceneLink({team:team.id,mode,tour:tour?.page,lab:lab?.snapshot(),test:stand?.mode,route:stand?currentRoute():undefined,part:s.active,pose:s.currentPose,solo:s.solo,ghost:s.ghost,
     split:Math.round(100*s.targetSplit),layer:s.layer,only:s.only,
     language:document.documentElement.lang,round:round.slug,driver:driver===team.no?undefined:driver,
     extra:extra.map(c=>c.team.id),extraDrivers:extra.map(c=>sampleLap(c.team).number===c.team.no?undefined:sampleLap(c.team).number),
@@ -554,6 +577,7 @@ async function openScene(scene:Scene){
     Object.assign(comparison,{metric:scene.metric??'lap',collapsed:false,expanded:false})
     render()
   }
+  if(scene.mode==='studio'&&scene.tour&&!scene.test){startTour(scene.tour);return}
   if(scene.mode==='studio'&&scene.test){
     if(scene.route)selectRoute(scene.route)
     startTest(scene.test)
