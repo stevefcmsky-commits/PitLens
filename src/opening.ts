@@ -1,8 +1,7 @@
 import {MathUtils} from 'three'
 import type {Studio} from './studio'
 import {t,icon,logo} from './ui'
-import {picker} from './entry-choice'
-import type {Team} from './teams'
+import {picker,type PickCar} from './entry-choice'
 import {sampleLap} from './telemetry'
 import {sound} from './sound'
 import {LaunchRun} from './launch-run'
@@ -28,13 +27,11 @@ export class Opening {
   private late=0
   private look={x:0,y:0,tx:0,ty:0}
   private controls=document.querySelectorAll<HTMLElement>('#bar,#dock,#overlay')
-  constructor(private s:Studio,private end:()=>void,guide:()=>void,select:(team:Team,number:number)=>void){
-    const team=s.car.team,lap=sampleLap(team)
+  constructor(private s:Studio,private end:()=>void,guide:()=>void,select:PickCar){
+    const team=s.car.team
     this.run=new LaunchRun(team.id)
     this.lights=new LaunchLights(s.scene,team.accent)
     this.wall.className='team-wall'
-    this.wall.textContent=team.name.toUpperCase()
-    this.wall.style.setProperty('--size',Math.min(29,185/team.name.length)+'vw')
     this.horizon.append(this.wall)
     this.root.id='opening'
     this.root.dataset.state='waiting'
@@ -42,12 +39,11 @@ export class Opening {
       <div class="launch-top">
         <button type="button" data-audio aria-label="${t('声音','Audio')}"><i></i><i></i><i></i><i></i><i></i></button>
         <button type="button" data-guide>${t('技术导览','Tour')}</button>
-        <button type="button" data-skip>${t('进入展厅','Showroom')} ${icon('ArrowUpRight',16)}</button>
+        <button type="button" data-skip data-glass>${t('进入展厅','Showroom')} ${icon('ArrowUpRight',16)}</button>
       </div>
-      <button class="launch-title" data-choose aria-haspopup="dialog"><b>${lap.number}</b><div><small>${team.car}<span>${icon('ArrowLeftRight',14)} ${t('选车','Choose car')}</span></small>
-        <strong>${lap.driver}</strong></div></button>
+      <button type="button" class="launch-title" data-choose aria-haspopup="dialog"></button>
       <div class="launch-meter"><b>000</b><span><em>N</em>KM/H</span><i></i></div>
-      <button type="button" data-launch aria-keyshortcuts="Space">
+      <button type="button" data-launch data-glass aria-keyshortcuts="Space">
         <span class="pedal" aria-hidden="true"></span><span class="pedal-label">${t('按住加速','Hold throttle')}</span><kbd>${t('空格','SPACE')}</kbd><output aria-live="off">0%</output></button>`
     this.readout=this.root.querySelector('.launch-meter b')!
     this.gear=this.root.querySelector('em')!
@@ -72,9 +68,26 @@ export class Opening {
     },{signal})
     this.root.addEventListener('pointerleave',()=>{this.look.tx=this.look.ty=0},{signal})
     const choose=this.root.querySelector<HTMLButtonElement>('[data-choose]')!
-    const dialog=picker(team,select)
+    const label=()=>{
+      const team=s.car.team,lap=sampleLap(team)
+      this.wall.textContent=team.name.toUpperCase()
+      this.wall.style.setProperty('--size',Math.min(29,185/team.name.length)+'vw')
+      choose.innerHTML=`<b>${lap.number}</b><div><small>${team.car}<span data-glass>${icon('ArrowLeftRight',14)} ${t('选车','Choose car')}</span></small>
+        <strong>${lap.driver}</strong></div>`
+    }
+    label()
+    const dialog=picker(team,signal,async (next,no,request)=>{
+      const previous=s.car.team
+      await select(next,no,request)
+      if(previous!==next){
+        this.run=new LaunchRun(next.id)
+        this.lights.setAccent(next.accent)
+      }
+      label()
+      // Draw in the unchanged intro camera before uncovering the new car.
+      s.draw()
+    })
     document.body.append(dialog)
-    signal.addEventListener('abort',()=>dialog.remove(),{once:true})
     choose.onclick=()=>{
       if(this.running)return
       dialog.showModal()

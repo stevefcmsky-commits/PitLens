@@ -142,7 +142,7 @@ export class Studio{
     requestAnimationFrame(this.tick)
   }
   async changeCar(team:Team){await this.setFleet([team])}
-  async setFleet(teams:Team[]){
+  async setFleet(teams:Team[],signal?:AbortSignal){
     if(!teams.length||teams.length>maxCars||new Set(teams).size!==teams.length)throw Error('Invalid comparison')
     const current=this.fleet
     if(current.length===teams.length&&current.every((c,i)=>c.team===teams[i]))return
@@ -154,7 +154,10 @@ export class Studio{
         const cached=current.find(c=>c.team===team)
         const car=cached??new Car(team)
         next.push(car)
-        if(!cached)await car.init()
+        if(!cached)await car.init(undefined,signal)
+        // A canceled grid selection may have finished decoding after the
+        // next one. Dispose only its new assets, leaving the live car alone.
+        signal?.throwIfAborted()
       }
     }catch(e){
       for(const c of next)if(!current.includes(c))c.dispose()

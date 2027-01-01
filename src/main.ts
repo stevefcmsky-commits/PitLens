@@ -2,6 +2,7 @@ import {pins,surfacePoint} from './anchors'
 import {currentRoute,selectRoute} from './route-menu'
 import {Tour} from './tour'
 import {Opening} from './opening'
+import {setupGlass} from './glass'
 import {lastCar,rememberCar} from './entry-choice'
 import {remote} from './remote'
 import {Laboratory} from './lab'
@@ -55,11 +56,17 @@ function startTour(page=1){
 function playOpening(){
   if(s.view!=='studio'||stand||opening)return
   camera('hero')
-  opening=new Opening(s,()=>{opening=undefined},()=>startTour(),async (next,no)=>{
-    opening?.stop()
+  opening=new Opening(s,()=>{opening=undefined},()=>startTour(),async (next,no,signal)=>{
+    // A grid choice is a change of car within the intro. Never navigate
+    // through the showroom while waiting for a different team's model.
+    if(next!==car()){
+      await s.setFleet([next],signal)
+      s.setWing(0,true)
+      s.setMode('studio')
+    }
     setDriver(next,no)
-    await selectCar(next)
-    playOpening()
+    render()
+    rememberCar(next)
   })
 }
 async function selectCar(next:Team,keepTest=false){
@@ -109,14 +116,15 @@ function lineup(){
 }
 function tools(){
   const full=document.fullscreenElement
+  const glass=s.view==='studio'&&!stand?' data-glass':''
   const options=Object.entries(views).map(([key,names])=>`<button data-view="${key}" aria-pressed="${!freeView&&!tunnel?.wake&&s.currentPose===key}">${t(...names)}</button>`)
-  overlay.insertAdjacentHTML('beforeend',`<div class="tools">
+  overlay.insertAdjacentHTML('beforeend',`<div class="tools"${glass}>
     ${s.view==='studio'?keyButton('markers',t('部件标记','Part markers'),markers?'Markers':'EyeOff',markers):''}
     ${keyButton('rotate',t('自动旋转','Auto orbit'),s.rotating?'Pause':'Turntable',s.rotating)}
     <hr>${keyButton('in',t('放大','Zoom in'),'Plus')}${keyButton('out',t('缩小','Zoom out'),'Minus')}
     ${keyButton('home',t('重置视角','Reset view'),'RotateCcw')}
     ${document.fullscreenEnabled?keyButton('full',full?t('退出全屏','Exit fullscreen'):t('全屏','Fullscreen'),full?'Minimize':'Maximize'):''}
-    </div><div class="views">${options.join('')}</div>`)
+    </div><div class="views"${glass}>${options.join('')}</div>`)
 }
 function updateTools(){
   if(s.view==='lab'){s.resize();return}
@@ -155,7 +163,7 @@ function hero(team:Team){
     <h1 class="${team.car.length>6?'wide':''}">${team.car}</h1>
     <div class="facts"><span>${t('2026 赛季','Season 2026')}</span><i></i>${team.pu} &nbsp;V6 &nbsp;HYBRID</div><div class="hero-tours"><button class="tour-link" data-do="tour">${icon('Layers',16)} ${t('技术导览','Tech tour')}</button><button class="reel" data-do="opening">${icon('Play',13)} ${t('重播发车','Play intro')}</button></div></div>
     <div class="driver"><strong>${lap.number}</strong><div>${lap.driver.split(' ')[0]}<b>${lap.driver.split(' ').slice(1).join(' ')}</b></div>
-    <button class="driver-swap" data-switch="${team.id}" aria-label="${t('切换队友','Switch teammate')} ${other.driver} ${other.number}" title="${other.driver} · ${other.number}">${icon('ArrowLeftRight',14)}${other.abbr} <span>${other.number}</span></button></div>
+    <button class="driver-swap" data-glass data-switch="${team.id}" aria-label="${t('切换队友','Switch teammate')} ${other.driver} ${other.number}" title="${other.driver} · ${other.number}">${icon('ArrowLeftRight',14)}${other.abbr} <span>${other.number}</span></button></div>
     <div id="pins" hidden>${info.join('')}</div>
     <div class="hero-action"><button class="primary" data-mode="parts">${t('开始拆解','Explore parts')} ${icon('ArrowUpRight',17)}</button>
       <button class="secondary" data-do="test">${icon('Wheel',20)} ${t('试车台','Test rig')}</button>
@@ -620,6 +628,7 @@ async function main(){
   s=new Studio($('#viewer'),team)
   stage(2,t('读取赛车与流场','Loading car and flow'))
   await s.init(selectPart,()=>stage(3,t('装配零部件','Assembling components')))
+  setupGlass()
   events()
   if(scene)await openScene(scene)
   else render()

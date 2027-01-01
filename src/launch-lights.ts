@@ -65,6 +65,7 @@ export class LaunchLights {
     this.mesh=new T.Mesh(geo,mat);this.mesh.frustumCulled=false
     this.scene.add(this.mesh,this.key)
   }
+  setAccent(accent:string){this.mesh.material.uniforms.accent.value.set(accent)}
   update(distance:number,speed:number,opacity:number,dt:number){
     const strength=Math.min(1,speed/85)*opacity
     this.exposure+=(Math.min(.06,dt)-this.exposure)*(1-Math.exp(-dt*6))

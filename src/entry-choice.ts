@@ -21,13 +21,15 @@ export function rememberCar(team:Team){
   if(location.hash)history.replaceState(null,'',location.pathname+location.search)
 }
 
-export function picker(team:Team,pick:(next:Team,no:number)=>void){
+export type PickCar=(next:Team,no:number,signal:AbortSignal)=>Promise<void>
+
+export function picker(team:Team,lifetime:AbortSignal,pick:PickCar){
   const dialog=document.createElement('dialog')
   dialog.id='starting-grid'
   dialog.setAttribute('aria-labelledby','grid-heading')
   const current=sampleLap(team)
   dialog.innerHTML=`<header><h2 id="grid-heading">${t('选择赛车','Choose your car')}</h2>
-    <button aria-label="${t('关闭','Close')}" data-dismiss>${icon('X',20)}</button></header>
+    <button aria-label="${t('关闭','Close')}" data-dismiss data-glass>${icon('X',20)}</button></header>
     <div class="lineup">${teams.map(c=>{
       const pair=[sampleLap(c),teammate(c)]
       return `<div style="--stripe:${c.accent}"><span>${t(c.zh,c.name)}<small>${c.car}</small></span>
@@ -37,14 +39,43 @@ export function picker(team:Team,pick:(next:Team,no:number)=>void){
             <b>${no}</b><span>${lap.driver}</span>${lap===current?icon('Check',15):''}</button>`
         }).join('')}</div>`
     }).join('')}</div>
-    <footer>${t('下次用这辆车入场。展厅里换车也会记住。','Your last showroom selection will be used on this browser.')}</footer>`
-  dialog.onclick=e=>{
+    <footer role="status">${t('下次用这辆车入场。展厅里换车也会记住。','Your last showroom selection will be used on this browser.')}</footer>`
+  const status=dialog.querySelector('footer')!,hint=status.textContent
+  let pending:AbortController|undefined
+  const clear=()=>{
+    pending=undefined
+    dialog.querySelector('[aria-busy]')?.removeAttribute('aria-busy')
+    status.textContent=hint
+  }
+  const cancel=()=>{pending?.abort();clear()}
+  lifetime.addEventListener('abort',()=>{cancel();dialog.remove()},{once:true})
+  dialog.oncancel=cancel
+  dialog.onclick=async e=>{
     e.stopPropagation()
     const button=(e.target as HTMLElement).closest('button')
-    if(!button&&e.target!==dialog)return
-    dialog.close()
+    if((!button&&e.target!==dialog)||button?.hasAttribute('aria-busy'))return
+    cancel()
     const next=teams.find(c=>c.id===button?.dataset.entry)
-    if(next)pick(next,Number(button?.dataset.no))
+    if(!next||!button){dialog.close();return}
+    const no=Number(button.dataset.no)
+    const request=pending=new AbortController()
+    button.setAttribute('aria-busy','true')
+    status.textContent=t(`正在加载 ${next.car} · ${no} 号`,`Loading ${next.car} · #${no}`)
+    try{
+      await pick(next,no,request.signal)
+      if(request.signal.aborted)return
+      const old=dialog.querySelector('[aria-pressed=true]')!
+      old.setAttribute('aria-pressed','false')
+      button.setAttribute('aria-pressed','true')
+      button.append(old.querySelector('svg')!)
+      clear()
+      dialog.close()
+    }catch(error){
+      if(request.signal.aborted)return
+      clear()
+      console.warn('Opening car unavailable',next.id,error)
+      status.textContent=t(`${next.car} 加载失败，点车手重试或改选其他车。`,`${next.car} could not load. Tap to retry or choose another car.`)
+    }
   }
   return dialog
 }

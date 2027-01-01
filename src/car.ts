@@ -39,7 +39,7 @@ type Pieces={group:T.Group, side:number, axle:string, key:Part, center:T.Vector3
 // Local HTML cannot fetch sibling binary files. Each model is a separate
 // lazy-loaded data script so the offline viewer does not need a server.
 type ModelWindow=Window & {pitlensCars?:Record<string,string>}
-async function load(id:string){
+async function load(id:string,signal?:AbortSignal){
   const bank=(window as ModelWindow).pitlensCars??={}
   const embedded=document.getElementById('model-'+id)
   const script=document.createElement('script')
@@ -49,6 +49,8 @@ async function load(id:string){
       script.onload=()=>resolve();script.onerror=()=>reject(Error('cars/'+id+'.js'))
       document.head.append(script)
     })
+    // Skip heavy geometry and wind-field work for a superseded choice.
+    signal?.throwIfAborted()
     const [base64,flow]=(embedded?.textContent||bank[id]).split('.')
     const b64=(Uint8Array as unknown as {fromBase64?:(s:string)=>Uint8Array<ArrayBuffer>}).fromBase64
     const decode=(s:string)=>b64?b64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0))
@@ -115,8 +117,8 @@ export class Car {
     this.pieces.push({key,group,side,axle,center:new T.Vector3(),size:new T.Vector3(),distance:0})
     return group
   }
-  async init(onModel?:()=>void){
-    const {source,fields,grid}=await load(this.team.id)
+  async init(onModel?:()=>void,signal?:AbortSignal){
+    const {source,fields,grid}=await load(this.team.id,signal)
     onModel?.()
     this.fields=fields
     this.grid=grid

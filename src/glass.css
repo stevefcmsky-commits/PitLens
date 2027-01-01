@@ -1,0 +1,104 @@
+/* Put glass on the controls above the scene. The car, labels and instruments
+   stay in their own unfiltered layers. */
+:is(#opening,#starting-grid,#overlay) [data-glass]{
+  --shine:transparent;
+  --glass-blur:blur(5px) saturate(155%);
+  --bezel:url(#glass-pill);
+  color:#f8f9fb;border:0;border-radius:999px;
+  background:
+    radial-gradient(76px 54px at var(--shine-x,32%) var(--shine-y,0%),var(--shine),transparent),
+    radial-gradient(ellipse 67% 42% at 62% 110%,#c4dcff30,transparent),
+    linear-gradient(160deg,#ffffff14,#ffffff03 42%,#ffffff09),
+    #10141bac;
+  box-shadow:inset 0 1px 0 #ffffff50,inset 0 -1px 0 #ffffff26,
+    inset 1px 0 1px #ffffff1c,inset -1px 0 1px #ffffff14,
+    inset 0 0 9px #ffffff0b,0 3px 12px #0003;
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur)
+}
+#opening .launch-title small span,#opening [data-skip],#overlay .driver-swap[data-glass],#starting-grid [data-dismiss]{position:relative}
+/* A narrow reflection follows the outer lip without washing out the text. */
+@supports(mask-composite:exclude){
+  [data-glass]::after{
+    content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+    background:radial-gradient(64px 50px at var(--shine-x,16%) var(--shine-y,0%),#ffffff73,transparent),
+      linear-gradient(135deg,#ffffff41,transparent 28% 69%,#c7deff51 95%);
+    mask:linear-gradient(white 0 0) content-box,linear-gradient(white 0 0);mask-composite:exclude
+  }
+}
+@media(pointer:fine){
+  .lenses :is(#opening[data-state=waiting],#starting-grid,#overlay) [data-glass]{
+    backdrop-filter:var(--glass-blur) var(--bezel)
+  }
+  #overlay .views[data-glass]{--bezel:url(#glass-wide)}
+  #overlay .tools[data-glass]{--bezel:url(#glass-tall)}
+  @media(max-width:760px) and (min-height:551px){
+    #overlay .tools[data-glass]{--bezel:url(#glass-wide)}
+  }
+}
+:is(#opening,#starting-grid,#overlay) :is(button[data-glass],[data-glass] button,.launch-title small span){
+  transition:scale .25s cubic-bezier(.2,1.65,.5,1),background-color .17s,color .17s,box-shadow .19s
+}
+@media(hover:hover){
+  :is(#opening,#starting-grid) [data-glass]:hover,
+  #opening .launch-title:hover small span{--shine:#f2f8ff26;background-color:#383f499e}
+  #overlay [data-glass]:hover{--shine:#f2f8ff1c}
+  #overlay [data-glass] button:hover{background-color:#ffffff14;color:white}
+}
+:is(#opening,#starting-grid,#overlay) :is(button[data-glass]:not([data-launch]),[data-glass] button):active,
+#opening .launch-title:active small span{scale:.94;transition-duration:.07s}
+#opening [data-skip]{padding-inline:16px;gap:6px}
+#opening .launch-title small span{padding:6px 11px;letter-spacing:0}
+#opening [data-launch][data-glass]{
+  --bezel:url(#glass-wide);
+  padding-inline:19px;background-color:#313741b0;
+  transition:opacity .3s,transform .27s cubic-bezier(.22,1.65,.45,1),background-color .17s,box-shadow .2s
+}
+@media(min-width:701px) and (min-height:521px){
+  :lang(en) #opening [data-launch][data-glass]{min-width:222px}
+}
+#opening [data-launch]::before,#opening .pedal::after{bottom:5px;height:3px;border-radius:4px}
+#opening [data-launch]::before{left:17px;right:17px}
+#opening .pedal{inset:0 17px;background:none}
+#opening.pressed [data-launch][data-glass]{
+  transition-duration:.08s;
+  background-color:color-mix(in srgb,var(--team) 24%,#1b1e25);
+  box-shadow:inset 0 1px 0 #fff9,inset 0 0 0 1px color-mix(in srgb,var(--team) 60%,white),
+    inset 0 0 14px #fff2,0 3px 24px color-mix(in srgb,var(--team) 22%,transparent)
+}
+#opening[data-state=running] [data-glass]{backdrop-filter:none;-webkit-backdrop-filter:none}
+#overlay [data-glass]{background-color:#0b0f16c4}
+#overlay .driver-swap[data-glass] span{color:#e1e6ed}
+body[data-mode=studio] #stage:not(.testing) .views[data-glass]{padding:4px}
+#overlay :is(.tools,.views)[data-glass] button{color:#e1e6ed}
+#overlay .views[data-glass] button[aria-pressed=true]{
+  color:#101217;background:linear-gradient(177deg,#fff,#e0e5ec);
+  box-shadow:inset 0 1px 1px #fffe,0 1px 4px #0004
+}
+#overlay .tools[data-glass] button.on{background-color:#ffffff19;color:white}
+@media(max-width:700px){
+  #opening [data-skip]{padding-inline:12px}
+  #opening .launch-title small span{padding:5px 9px}
+  #opening [data-launch][data-glass]{padding-inline:14px}
+}
+@media(max-width:390px){
+  #opening .launch-top{gap:7px}
+  #opening [data-skip]{padding-inline:9px}
+  #overlay .views[data-glass] button{padding-inline:8px}
+  :lang(en) #overlay .views[data-glass] button{padding-inline:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  #opening.pressed [data-launch]{transform:translateX(-50%)}
+  :is(#opening,#starting-grid,#overlay) [data-glass],#overlay [data-glass] button{scale:none!important;transition:none!important}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+  :is(#opening,#starting-grid,#overlay) [data-glass]{
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    background:#1b1e24!important;outline:1px solid #aeb5bf;outline-offset:-1px
+  }
+  [data-glass]::after{display:none}
+  :is(#opening,#starting-grid,#overlay) [data-glass]:focus-visible{outline:2px solid white;outline-offset:1px}
+}
+@media(forced-colors:active){
+  #overlay .views[data-glass] button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
+}
