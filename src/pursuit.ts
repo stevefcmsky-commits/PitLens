@@ -28,6 +28,8 @@ export class Pursuit {
   z=0
   vy=0
   energy=1
+  rivalEnergy=1
+  rivalDeploy=false
   deploy=false
   time=0
   tow=0
@@ -38,14 +40,16 @@ export class Pursuit {
     this.span=span;this.separation=span+gap
     this.speed=this.rival=kmh/3.6
     if(mission==='defend'){
-      this.separation*=-1;this.rival+=2.5;this.ahead=this.cleared=true
+      this.separation*=-1;this.rival+=4.5;this.ahead=this.cleared=true
     }
   }
   get clearGap(){return Math.abs(this.separation)-this.span}
   get offset(){return this.z-this.rivalZ}
   get active(){return this.deploy&&this.energy>0}
   advance(dt:number,gas:number,brake:number,steer:number,pressure:number){
-    if(this.result||(!this.time&&!gas))return
+    if(this.result||dt<=0)return
+    if(brake>0)gas=0
+    if(!this.time&&!gas)return
     // Use the leading car's sampled dynamic pressure to estimate the
     // following car's drag relief. The effect decays as its nose pulls out.
     const deflection=clamp((1-pressure)*.46,0,.24)*clamp((this.separation-2)/3)
@@ -55,13 +59,14 @@ export class Pursuit {
     for(let i=0;i<steps&&!this.result;i++){
       const h=dt/steps
       this.time+=h
-      const boost=this.active&&gas>.1
-      if(boost)this.energy=Math.max(0,this.energy-h*gas/2.45)
+      const burstTime=this.active&&gas>.1?Math.min(h,this.energy*2.45/gas):0
+      const boost=burstTime/h
+      this.energy=Math.max(0,this.energy-burstTime*gas/2.45)
       const accel=(v:number,power:number,drag:number)=>(
         Math.min(15000,power/Math.max(8,v))-.6*v*v*drag-125)/mass
       const target=-steer*3.75
       const lateral=clamp((target-this.vy)*8,-14,14)
-      const dv=accel(this.speed,gas*(452000+(boost?124000:0)),(boost?.87:1.08)*(1-deflection))
+      const dv=accel(this.speed,gas*(452000+124000*boost),(1.08-.21*boost)*(1-deflection))
       const next=Math.max(0,this.speed+h*(dv-28*brake-.023*Math.abs(lateral)))
       // A chasing opponent drafts, commits to one passing lane before
       // overlap, then spends its reserve. Never track the player's lane
@@ -81,9 +86,15 @@ export class Pursuit {
       this.rivalVy=free?clamp((aim-this.rivalZ)*5,-3.8,3.8):0
       this.rivalZ+=h*this.rivalVy
       const slip=looking?.15*clamp(1-Math.abs(this.offset)/2.6)*clamp(1+this.separation/25):0
-      const rush=this.counter&&this.toLine>75&&this.separation<1
+      // Both competitors have 2.45 seconds of full deployment. The rival's
+      // stronger burst is a challenge balancing choice, not real ERS data.
+      // Save that limited deployment for the closing phase.
+      const rush=this.counter&&this.rivalEnergy>0&&this.toLine>75&&this.toLine<(this.mission==='duel'?750:390)&&this.separation<1
+      const burst=rush?Math.min(h,this.rivalEnergy*2.45):0
+      this.rivalEnergy=Math.max(0,this.rivalEnergy-burst/2.45)
+      this.rivalDeploy=burst>0
       const rivalBrake=this.mission==='braking'&&this.toLine-this.separation<(this.rival**2-34**2)/51+14
-      const lead=Math.max(0,this.rival+h*(accel(this.rival,rush?553000:467000,1.055-slip)-(rivalBrake?28:0)))
+      const lead=Math.max(0,this.rival+h*(accel(this.rival,467000+150000*burst/h,1.055-slip)-(rivalBrake?28:0)))
       const move=(this.speed+next)*h*.5,ahead=(this.rival+lead)*h*.5
       this.position+=move;this.opponent+=ahead
       this.speed=next;this.rival=lead

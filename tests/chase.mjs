@@ -16,12 +16,19 @@ try{
  await p.waitForSelector('body:not(.busy) #chase-map i')
  await shot('wide')
  assert.match(await share(),/lead=wil/)
+ await adjust('gap',1.8)
  for(const [mission,length] of [['duel',1200],['defend',950],['braking',900]]){
    await act('mission',mission)
    await act('challenge')
    assert.equal(+await p.textContent('[data-stat=remaining]'),length)
+   assert.equal(+await p.textContent('[data-stat=rivalBoost]'),2.45)
+   assert.ok(Number.isFinite(+await p.textContent('[data-stat=relative]')))
    await p.keyboard.down('w')
    await p.waitForFunction(()=>+document.querySelector('[data-stat=time]').textContent>.25)
+   if(mission==='defend'){
+     await p.keyboard.press('x')
+     await p.waitForFunction(()=>+document.querySelector('[data-stat=rivalBoost]').textContent<2.45,{},{timeout:40000})
+   }
    await p.keyboard.up('w')
    await shot(mission)
    await p.keyboard.press('Escape')

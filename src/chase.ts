@@ -110,7 +110,8 @@ export class Chase implements Experiment{
     panel.innerHTML=heading('03   /   ATTACK',this.missionLabel(r.mission),this.objective())+
       `<div class="lab-readout">${stat('gap',t('车头距离','Gap'),'m')}${stat('time',t('已用','Time'),'s')}
        ${stat('draft',t('减阻估算','Est. drag cut'),'%')}${stat('remaining',t('剩余','Remaining'),'m')}
-       ${stat('speed',this.leader.team.car,'km/h')}${stat('kmh',s.car.team.car,'km/h')}</div>
+       ${stat('speed',this.leader.team.car,'km/h')}${stat('kmh',s.car.team.car,'km/h')}
+       ${stat('rivalBoost',t('对手剩余部署','Rival boost left'),'s')}${stat('relative',t('相对速度','Relative speed'),'km/h')}</div>
        <div class="trial-bar"><i></i></div>
        <button class="lab-primary" data-act="boost"></button><div class="trial-detail"></div>`+
       note('W 油门，A / D 转向，空格 / S 制动，X 切换冲刺。手柄用方向、扳机和 A。冲刺可分次使用，共 2.45 秒。减阻根据前车尾流估算。','W throttle, A/D steer, Space/S brake, X deploy. Gamepad stick, triggers and A. Split the 2.45 s boost between runs of full throttle. Drag relief is an estimate.')
@@ -166,13 +167,14 @@ export class Chase implements Experiment{
     const state=(id:string,num:number,decimals=0)=>textAt(panel.querySelector('[data-stat='+id+']'),num.toFixed(decimals))
     state('gap',d,1);state('time',r.time,2);state('draft',r.tow*100,1)
     state('remaining',r.toLine);state('speed',r.rival*3.6);state('kmh',r.speed*3.6)
+    state('rivalBoost',r.rivalEnergy*2.45,2);state('relative',(r.speed-r.rival)*3.6,1)
     textAt(hud.querySelector('#race-kmh'),Math.round(r.speed*3.6)+'')
     textAt(hud.querySelector('#gap-text'),(d<0?t('领先 ','LEAD '):t('落后 ','GAP '))+Math.abs(d).toFixed(1)+' m')
     const danger=r.clearGap<Math.max(3.7,(r.speed-r.rival)*Math.sign(d)*1.1+1.35)&&Math.abs(r.offset)<2.1
     const call=hud.querySelector<HTMLElement>('.trial-call')!
     call.dataset.tone=danger||r.braking?'warn':''
     textAt(call,!r.time?t('按住油门开始','Hold gas to start'):r.braking?t('制动 · 145 以下','BRAKE · ≤ 145'):danger?(d<0?t('守住路线','Hold line'):t('立即变线','Pull out now')):
-      r.counter&&d<0?t('对手冲刺 · 守位','Counterattack · Defend'):d<0?t('保持领先','Protect the lead'):
+      r.rivalDeploy&&d<0?t('对手部署 · 防守','Rival boost · Defend'):r.counter&&d<0?t('对手冲刺 · 守位','Counterattack · Defend'):d<0?t('保持领先','Protect the lead'):
       d<this.span?t('保持车距 · 全力加速','Hold your lane · Push'):t('跟车吸尾流','Stay in the tow'))
     const boost=panel.querySelector<HTMLButtonElement>('[data-act=boost]')!
     textAt(boost,(r.active?t('停止冲刺','Cancel boost'):t('冲刺','Deploy'))+'　'+(r.energy*2.45).toFixed(2)+' s')

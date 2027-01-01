@@ -95,3 +95,24 @@ test('a safe stop can miss the target box or exceed the lock budget',()=>{
   const threshold=drive('release')
   assert.equal(threshold.result,threshold.lock>.45?'locked':'stopped')
 })
+
+test('pursuit budgets are finite, brake takes priority and opponents reveal deployment',()=>{
+  const run=new Pursuit(5.45,5.8,265,'defend')
+  let deployed=false
+  for(let i=0;i<4000&&!run.result;i++){
+    const before=run.rivalEnergy
+    if(run.time>.1)run.deploy=true
+    run.advance(1/120,1,0,0,.48)
+    assert.ok(run.rivalEnergy>=0&&run.rivalEnergy<=before+1e-9)
+    if(run.rivalDeploy)deployed=true
+  }
+  assert.ok(deployed&&run.rivalEnergy<1)
+  assert.ok(run.energy>=0&&run.energy<1)
+  const a=new Pursuit(5.45,5.8,265),b=new Pursuit(5.45,5.8,265)
+  a.advance(.05,1,1,0,1)
+  assert.equal(a.time,0)
+  for(const r of [a,b]){r.advance(.05,1,0,0,1);r.deploy=true}
+  a.advance(.25,1,1,0,1);b.advance(.25,0,1,0,1)
+  assert.equal(a.speed,b.speed)
+  assert.equal(a.energy,1)
+})
