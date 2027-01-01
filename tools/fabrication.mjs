@@ -202,7 +202,19 @@ export function workshop(doc,groups,paint,team){
     for(const [rad,depth,len,m,n] of [[.068,.05,.075,rim,48],[.048,.024,.024,hub,32],[.036,.011,.02,black,12],[.026,-.001,.022,metal,12],[.014,-.008,.014,black,18]]){
       shaft(part,m,[x,r,s*(outer-depth-len)],[x,r,s*(outer-depth)],rad,n)
     }
-    const nut=material('metal_lock',team==='haa'?0xcddc56:0xaca388)
+    if(team==='alp'){
+      // Launch specification: shallow disc face, recessed centre and small
+      // service openings instead of visibly open forged spokes.
+      const cover=material('a526_wheel_cover',0x30343b)
+      turn([[.031,u+.001],[.065,u+.001],[.078,u-.008],[.103,u-.013],
+        [.137,u-.009],[.185,u-.004],[.217,u-.001],[.225,u-.008]],cover)
+      for(let i=0;i<8;i++){
+        const a=tau*i/8+.21,ax=x+.113*Math.cos(a),ay=r+.113*Math.sin(a)
+        shaft(part,black,[ax,ay,s*(outer-.018)],[ax,ay,s*(outer-.007)],.007,16)
+        shaft(part,lip,[ax,ay,s*(outer-.007)],[ax,ay,s*(outer-.006)],.003,12)
+      }
+    }
+    const nut=material('metal_lock',team==='haa'?0xcddc56:team==='alp'?0x357d43:0xaca388)
     turn([[.024,u+.003],[.022,u+.008],[.016,u+.008],[.016,u+.002]],nut)
     for(let j=0;j<6;j++){
       const a=tau*j/6

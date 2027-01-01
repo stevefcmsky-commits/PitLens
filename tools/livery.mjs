@@ -105,22 +105,22 @@ function draw(team) {
       rect(pink,-1.55,.834,1.57,.27)
       rect(pink,-3.05,.09,.99,.318)
       poly(dark,-2.312,.39,-2.09,.39,-2.169,.086,-2.219,.086)
-      text('BWT',-2.322,.146,.18,.035,'#162041',0,'900')
-      rect(pink,1.782,.705,.735,.245)
+      text('Microsoft',-2.42,.24,.16,.029,'#25242d',0,'600');text('mntn',-2.40,.14,.115,.031,'#25242d',0,'900')
+      poly(pink,1.782,.706,2.34,.722,2.34,.895,2.14,.898,1.782,.855)
       rect(dark,-3.05,0,1.04,.104)
       rect(dark,-3.05,.61,.907,.12)
       poly(dark,-1.86,.442,-.72,.479,-.338,.437,.132,.197,-1.75,.17)
       poly('#093a70',-.436,.519,-.219,.571,.786,.371,.917,.346,.67,.429,-.339,.618)
       bwt(.378,.381,.812,.192,.002)
-      text('MSC',-.157+side*.046,.535,.191,.053,white)
+      text('MODO',-.157+side*.046,.535,.094,.024,white)
       text('✵',-.157-side*.096,.537,.058,.058)
       text('MODO',-.28,.713,.091,.019)
       text('CASINO',-.273,.692,.099,.014)
       // Lower nose flanks show the dark laminate, with narrow blue shoulders.
       poly('#11151c',-2.018,.45,-1.815,.484,-1.59,.536,-1.482,.49,-1.482,.34,-2.018,.29)
-      text('FIA',-1.815,.465,.05,.022,white)
-      text('eToro',-1.62,.515,.139,.03,white)
-      text('MOSER.WATCH',-1.223,.615,.373,.037)
+      text('FIA',-1.815,.465,.05,.022,white);text('INFINOX',-2.23,.275,.26,.046,white)
+      text('BINANCE',-1.62,.515,.139,.024,white)
+      text('MSC',-1.238,.484,.327,.083,white);text('MOSER.WATCH',-1.223,.615,.267,.027)
       text('Delphi',.118,.256,.112,.022)
       text('TRAKRACER     JAAQ',.351,.243,.256,.02)
       text('IndraMind',2.156,.642,.223,.028)
@@ -296,16 +296,18 @@ function draw(team) {
     rect('#16191e',-3.05,-1.06,.12,2.12)
     rect(pink,1.744,-1,.81,2)
     nose('#072576',[])
-    stamp(-2.673,0,.111,.069,()=>poly(white,0,.96,.46,.02,.56,.02,.85,.59,1,.59,.94,.742,.89,.742,1,.957,.797,.957,.68,.742,.377,.742,.437,.597,.605,.597,.491,.351,.196,.957),Math.PI/2)
+
     // Rounded pink crown with an exposed blue margin, not a rectangular stripe.
     g.fillStyle=pink
-    g.fill(new Path2D('M-2.568 0 Q-2.568 -.054 -2.49 -.065 L-2.068 -.104 L-1.01 -.17 L-1.01 .17 L-2.068 .104 L-2.49 .065 Q-2.568 .054 -2.568 0Z'))
-    for(const [label,x,w,h] of [['eni',-2.39,.105,.043],['MSC',-2.229,.112,.04],['BWT',-2.05,.163,.053],['10',-1.544,.153,.105]]){
+    g.fill(new Path2D('M-2.725 0 Q-2.725 -.048 -2.66 -.061 L-2.41 -.085 L-1.98 -.110 L-1.01 -.17 L-1.01 .17 L-1.98 .110 L-2.41 .085 L-2.66 .061 Q-2.725 .048 -2.725 0Z'))
+    stamp(-2.653,0,.111,.069,()=>poly(dark,0,.96,.46,.02,.56,.02,.85,.59,1,.59,.94,.742,.89,.742,1,.957,.797,.957,.68,.742,.377,.742,.437,.597,.605,.597,.491,.351,.196,.957),Math.PI/2)
+    text('A526',-2.707,0,.043,.013,dark,Math.PI/2,'900')
+    for(const [label,x,w,h] of [['eni',-2.51,.105,.038],['MSC',-2.394,.108,.038],['Microsoft',-2.29,.128,.025],['MOBILIZE',-2.19,.115,.019],['PIRELLI',-2.08,.108,.021],['BINANCE',-1.98,.12,.024],['BRB',-1.87,.105,.034],['BWT',-1.76,.136,.045],['10',-1.526,.15,.099]]){
       text(label,x,0,w,h,dark,Math.PI/2,'900')
     }
     rect(dark,-2.799,-.12,.08,.24)
     text('ALPINE',-1.255,0,.193,.025,dark,Math.PI/2,'600')
-    text('M O S E R',-2.304,0,.112,.016,dark,Math.PI/2,'900')
+    text('M O S E R',-1.388,0,.112,.015,dark,Math.PI/2,'900')
     text('BWT',-1.094,0,.091,.026,dark,Math.PI/2,'900')
     const wingLogo=(x,y,w,h,a)=>{
       text('BWT',x,y,w*1.038,h*1.13,white,a,'900')
@@ -319,11 +321,13 @@ function draw(team) {
     g.restore()
     rect(pink,.44,-1,1.11,2)
     for(const hand of [1,-1]){
-      text('M O S E R . W A T C H',-.618,hand*.391,.306,.025,white,Math.PI/2)
+      text('eni',-.618,hand*.83,.064,.025,white,Math.PI/2)
       rect('#151723',.576,hand*.36-.354,.025,.708)
       rect('#161b30',1.238,hand*.36-.354,.044,.708)
-      wingLogo(1.158,hand*.363,.431,.115,Math.PI/2)
+      wingLogo(1.195,hand*.386,.585,.255,Math.PI/2)
     }
+    rect('#111923',1.56,-.57,.27,1.14)
+    text('A L P I N E',1.68,0,.88,.088,white,Math.PI/2,'700')
     wingLogo(2.236,0,.853,.148,-Math.PI/2)
   }else if(team==='wil'){
     rect('#11141a',-3.05,-1.06,5.6,2.12)
@@ -520,7 +524,7 @@ function instruments([id,item]){
     g.fillStyle='#d3ceac';g.fillRect(-35,-432,72,16)
     for(let j=0;j<21;j++){g.fillStyle='#111';g.fillRect(-33+3*j,-430,1+j%2,12)}
     g.restore()
-    const wallInk=id==='alp'?'#ededed':'#f1d354'
+    const wallInk='#f1d354'
     g.strokeStyle=wallInk;g.lineWidth=5;g.beginPath();g.arc(0,0,358,0,Math.PI*2);g.stroke()
     for(let k=0;k<4;k++){
       const title=k%2?'P ZERO':'PIRELLI'

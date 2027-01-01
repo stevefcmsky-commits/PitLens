@@ -192,7 +192,7 @@ test('packed geometry retains the axle, halo and wing envelopes across the fleet
         const plate='front-plates_'+side
         const far=section(plate,2,(_x,y)=>y>.324)
         const near=section(plate,2,(_x,y)=>y<.17)
-        assert.ok(Math.abs(far)<.681&&Math.abs(near)>.56,id+' upright location '+side)
+        assert.ok((id==='alp'?Math.abs(far)>.84&&Math.abs(far)<.92:Math.abs(far)<.681)&&Math.abs(near)>.56,id+' upright location '+side)
         const edge=nodes.get(plate)!
         assert.ok(Math.max(-edge.min[2],edge.max[2])>.88,id+' outer footplate '+side)
       }

@@ -366,7 +366,7 @@ async function pack(id){
     if(id==='alp'&&n==='a526_nose_paint')m.setMetallicFactor(.16).setRoughnessFactor(.42)
     if(id==='alp'&&n==='a526_nose_rose_paint')m.setMetallicFactor(.16).setRoughnessFactor(.42)
     if(id==='alp'&&n==='a526_wing_paint')m.setMetallicFactor(.12).setRoughnessFactor(.47)
-    if(id==='alp'&&n==='a526_mainplane_paint')m.setMetallicFactor(.54).setRoughnessFactor(.54).setBaseColorFactor([.77,.77,.77,1])
+    if(id==='alp'&&n==='a526_mainplane_paint')m.setMetallicFactor(.35).setRoughnessFactor(.46).setBaseColorFactor([.50,.50,.50,1])
     if(id==='alp'&&n==='tread_rubber')m.setRoughnessFactor(.75)
     if(id==='wil'&&n==='paint-atlas')m.setRoughnessFactor(.34).setMetallicFactor(.246)
     if(id==='wil'&&n==='rim_dark')m.setBaseColorFactor([.003,.004,.005,1])

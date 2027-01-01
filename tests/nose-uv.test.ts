@@ -122,3 +122,20 @@ test('Alpine front surfaces retain separate painted and exposed carbon sections'
     assert.ok(materials.includes('carbon_weave'),part+' exposed carbon not preserved')
   }
 })
+
+test('A526 launch reference retains full-span wing planes and covered wheel faces',async()=>{
+  await MeshoptDecoder.ready
+  const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder})
+  const nodes=(await io.readBinary(readFileSync(new URL('../assets/cars/alp.glb',import.meta.url)))).getRoot().listNodes()
+  const get=(name:string)=>nodes.find(n=>n.getName()===name)!
+  const span=(node:Node)=>Math.max(...node.getMesh()!.listPrimitives().map(p=>
+    points(node,p).reduce((n,q)=>Math.max(n,Math.abs(q[2])),0)))
+  // Photo-derived shape regression, not a manufacturer dimension: the fixed
+  // mainplane reaches the outboard shoulder and the moving flaps are just inside it.
+  assert.ok(span(get('front-wing'))>.88)
+  assert.ok(span(get('front-wing_F'))>.82&&span(get('front-wing_F'))<span(get('front-wing')))
+  for(const end of ['front','rear'])for(const side of ['L','R']){
+    const n=get(end+'-wheels_'+side)
+    assert.ok(n.getMesh()!.listPrimitives().some(p=>p.getMaterial()?.getName()==='a526_wheel_cover'))
+  }
+})
