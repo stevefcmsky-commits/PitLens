@@ -1,55 +1,75 @@
 import {MathUtils} from 'three'
 import type {Part} from './car.ts'
 
-// Seconds. Use rendered steps, never a wall clock delta since model decoding.
-export const assemblyDuration=6
+// A manufacturing narrative in seven different camera setups. The initial
+// bay has no visible car at all; each subsystem arrives before body closure.
+export const assemblyDuration=18
 export function advanceAssembly(p:number,dt:number){
-  const next=p+Math.max(0,Math.min(dt,1/16))/assemblyDuration
+  const next=p+Math.max(0,Math.min(dt,.08))/assemblyDuration
   return next>=1-1e-10?1:next
 }
-export function assemblyPhase(p:number){
-  return p<.205?0:p<.396?1:p<.607?2:p<.865?3:4
+const cuts=[0,.15,.29,.45,.61,.76,.89,1]
+export function assemblyShot(p:number){
+  const progress=MathUtils.clamp(p,0,1)
+  let index=0
+  while(index<cuts.length-2&&progress>=cuts[index+1])index++
+  const local=(progress-cuts[index])/(cuts[index+1]-cuts[index])
+  return {index,local}
+}
+export function assemblyPhase(p:number){return assemblyShot(p).index}
+// Briefly dim each motivated cut, not a flash or a constant orbit.
+export function assemblyLightGate(p:number){
+  let gate=.16+.84*MathUtils.smootherstep(p,0,.035)
+  for(const cut of cuts.slice(1,-2)){
+    const distance=Math.abs(p-cut)
+    gate=Math.min(gate,.15+.85*MathUtils.smootherstep(distance,0,.018))
+  }
+  return gate
 }
 
 type Step=readonly [start:number,end:number,x:number,y:number,z:number]
-const shell:Step=[.035,.242,0,.92,0]
-const power:Step=[.12,.366,.28,1.12,0]
-const front:Step=[.292,.506,0,.08,.74]
-const rear:Step=[.27,.483,0,.08,.76]
-const pods:Step=[.382,.611,.03,.08,1.03]
-const frontWing:Step=[.58,.773,-.92,0,0]
-const rearWing:Step=[.687,.842,.78,.48,0]
+const front:Step=[.420,.562,-.22,.12,.90]
+const rear:Step=[.455,.587,.18,.12,.91]
+const frontBrake:Step=[.570,.650,0,.05,.88]
+const rearBrake:Step=[.595,.675,0,.05,.89]
+const pods:Step=[.590,.729,.03,.36,.98]
+const frontWing:Step=[.795,.879,-1.08,.10,0]
+const rearWing:Step=[.784,.879,.92,.54,0]
 const steps:Record<Part,Step>={
-  floor:[-.055,.123,0,.21,0],
-  chassis:shell,cockpit:shell,
-  battery:[.05,.205,0,.34,0],
-  v6:power,turbo:power,gearbox:power,electric:power,exhaust:power,
-  'front-suspension':front,'rear-suspension':rear,brakes:front,
+  floor:[.043,.148,0,.78,0],
+  battery:[.106,.225,-.03,.70,0],
+  chassis:[.153,.291,-.13,1.18,0],
+  electric:[.220,.346,.25,.62,.42],
+  v6:[.249,.385,.51,.93,0],
+  turbo:[.300,.422,.46,.65,0],
+  gearbox:[.348,.446,1.03,.36,0],
+  exhaust:[.430,.505,.61,.40,0],
+  'front-suspension':front,'rear-suspension':rear,brakes:frontBrake,
+  cockpit:[.510,.647,-.12,.75,0],
   sidepods:pods,boards:pods,
-  'engine-cover':[.452,.662,.03,1.02,0],
-  nose:[.234,.469,-.97,.12,0],
-  halo:[.316,.543,0,.85,0],
-  mirrors:[.496,.672,0,.52,.47],
+  'engine-cover':[.648,.775,.06,.99,0],
+  halo:[.652,.762,0,.81,0],
+  mirrors:[.744,.820,0,.51,.49],
+  nose:[.662,.787,-1.03,.19,0],
   'front-wing':frontWing,'front-plates':frontWing,
   'rear-wing':rearWing,'rear-plates':rearWing,
-  ftm:[.535,.733,.55,.17,0],'rain-light':[.526,.689,.63,.08,0],
-  'front-wheels':[.641,.863,0,0,1.11],
-  'rear-wheels':[.588,.813,0,0,1.12],
-  cameras:[.592,.695,0,.53,0]
+  ftm:[.749,.860,.55,.19,0],'rain-light':[.737,.847,.63,.11,0],
+  'front-wheels':[.789,.891,0,0,1.15],
+  'rear-wheels':[.768,.876,0,0,1.15],
+  cameras:[.731,.824,0,.58,0]
 }
-export const stroke=(key:Part)=>steps[key]
+export const stroke=(key:Part,axle='')=>key==='brakes'&&axle==='R'?rearBrake:steps[key]
 const internals=new Set<Part>(['v6','turbo','battery','electric','gearbox'])
 const {smootherstep}=MathUtils
 
 export function assemblyPose(key:Part,side:number,p:number,axle=''){
-  const [start,end,x,y,z]=key==='brakes'&&axle==='R'?rear:steps[key]
-  // The last 32 mm are a slow, straight seating stroke. No spring overshoot
-  // into neighbouring assemblies. Shoes, carriers and wing end plates travel
-  // as units. A wheel's centreline never drifts vertically off its hub.
+  const [start,end,x,y,z]=stroke(key,axle)
   const t=(p-start)/(end-start)
+  // Last 3.4% is a slow axial seating stroke. Parts never spring past
+  // their final mounting position. No assembled body at time zero.
   const left=.966*(1-smootherstep(t,0,.83))+.034*(1-smootherstep(t,.8,1))
-  const appear=start<.08?1:smootherstep(p,start-.035,start+.018)
-  const alpha=appear*(internals.has(key)?1-smootherstep(p,.615,.678):1)
+  const appear=smootherstep(p,start-.025,start+.048)
+  const alpha=appear*(internals.has(key)?1-smootherstep(p,.73,.795):1)
   return {x:left?x*left:0,y:y*left,z:left?z*side*left:0,alpha,visible:alpha>.001}
 }
 

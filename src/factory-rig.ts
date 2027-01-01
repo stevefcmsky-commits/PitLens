@@ -2,6 +2,7 @@ import * as T from 'three'
 import type {Studio} from './studio'
 import {RobotTools} from './robot-tools'
 import {Robot} from './factory-arm'
+import {assemblyShot,assemblyLightGate} from './assembly-motion.ts'
 
 const {smootherstep,lerp}=T.MathUtils
 // A single moving inspection light passes across the components. The two
@@ -19,14 +20,16 @@ export class FactoryRig {
     const car=studio.car,kit=this.tools=new RobotTools(model)
     car.root.updateWorldMatrix(true,true)
     this.arms=[
-      new Robot(car,kit,-1,0,[['nose',-2.05,0],['front-wing',-2.59,-.47]]),
-      new Robot(car,kit,1,0,[['v6',.91,0],['engine-cover',.89,0],['rear-wing',2.26,0]])
+      new Robot(car,kit,-1,0,[['battery',-.35,0],['nose',-2.05,0],['front-wing',-2.59,-.47]]),
+      new Robot(car,kit,1,0,[['v6',.91,0],['engine-cover',.89,0],['rear-wing',2.26,0]]),
+      new Robot(car,kit,-.72,-1,[['cockpit',-.58,.18],['halo',-.55,.18]]),
+      new Robot(car,kit,.72,1,[['battery',-.25,.12],['cameras',.43,.10]])
     ]
     for(const side of [-1,1]){
       this.arms.push(
-        new Robot(car,kit,-1.63,side,[['chassis',-1.077,.168],['front-suspension',-1.65,.52],['front-wheels',0,0]]),
-        new Robot(car,kit,.08,side,[['floor',.17,.69],['sidepods',-.04,.62]]),
-        new Robot(car,kit,1.7,side,[['rear-suspension',1.58,.47],['rear-wheels',0,0]])
+        new Robot(car,kit,-1.63,side,[['chassis',-1.077,.168],['front-suspension',-1.65,.52],['brakes',-1.65,.7,'F'],['front-wheels',0,0]]),
+        new Robot(car,kit,.08,side,[['floor',.17,.69],side<0?['electric',.62,.16]:['turbo',.82,.14],['exhaust',1.4,.12],['sidepods',-.04,.62],['mirrors',-.6,.43]]),
+        new Robot(car,kit,1.7,side,[['gearbox',1.47,.10],['rear-suspension',1.58,.47],['brakes',1.58,.69,'R'],['rear-wheels',0,0]])
       )
     }
     this.root.name='assembly-cell'
@@ -42,18 +45,22 @@ export class FactoryRig {
     for(const arm of this.arms)arm.update(p)
     const reveal=smootherstep(p,.80,.995)
     const travel=smootherstep(p,.10,.79)
-    const sweep=.5+.5*Math.sin(Math.PI*6*p-.7)
+    const {index,local}=assemblyShot(p)
+    const sweep=.5+.5*Math.sin(Math.PI*2*local-.7)
+    const gate=assemblyLightGate(p)
+    const focus=[-.1,-.3,.9,-1.45,.1,-1.85,-.28][index]
     const darkPaint=['rbr','mer','amr','wil','cad'].includes(this.studio.car.team.id)
     const {renderer,scene}=this.studio
-    this.strip.position.set(2.25-4.65*travel,2.8-.56*travel,-1.35-.36*sweep)
-    this.strip.target.position.set(1.75-4.20*travel,.48,-.18+.28*Math.sin(p*Math.PI*3))
-    this.strip.intensity=(1-reveal)*(6.5+9*sweep*sweep)
-    renderer.toneMappingExposure=this.exposure*lerp(.55+.22*sweep,1,reveal)
-    scene.environmentIntensity=this.env*lerp(.26+.20*sweep,1,reveal)
+    const side=index%2?-1:1
+    this.strip.position.set(focus+(local-.5)*2.5,2.7-.58*local,-side*(1.42+.34*sweep))
+    this.strip.target.position.set(focus+(local-.5)*1.6,.48,-.21)
+    this.strip.intensity=gate*(1-reveal)*(12+12*sweep*sweep)
+    renderer.toneMappingExposure=this.exposure*lerp(gate*(.86+.25*sweep),1,reveal)
+    scene.environmentIntensity=this.env*lerp(gate*(.48+.26*sweep),1,reveal)
     scene.environmentRotation.y=this.rotation+(.65-1.3*travel)*(1-reveal)
     this.lights.forEach(({light,intensity,position},i)=>{
       const k=i%2?1-sweep:sweep
-      light.intensity=intensity*lerp(.11+(.88+(darkPaint&&i%2?.16:0))*k,1,reveal)
+      light.intensity=intensity*lerp(gate*(.28+(1.04+(darkPaint&&i%2?.16:0))*k),1,reveal)
       light.position.set(position.x+(i%2?-1:1)*(travel*6-3)*(1-reveal),position.y+.7*(1-reveal),position.z)
     })
   }

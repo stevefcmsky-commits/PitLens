@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {advanceAssembly,assemblyDuration,assemblyPose,joints,solveShoulder} from '../src/assembly-motion.ts'
+import {advanceAssembly,assemblyDuration,assemblyPose,assemblyShot,assemblyLightGate,joints,solveShoulder} from '../src/assembly-motion.ts'
 import type {Part} from '../src/car.ts'
 const parts:Part[]=['floor','chassis','cockpit','battery','v6','turbo','gearbox','electric','exhaust','front-suspension','rear-suspension','brakes','sidepods','boards','engine-cover','nose','halo','mirrors','front-wing','front-plates','rear-wing','rear-plates','ftm','rain-light','front-wheels','rear-wheels','cameras']
-test('assembly never skips to the end after a stalled frame, and duration is six seconds at normal frame rate',()=>{
+test('assembly never skips to the end after a stalled frame, and duration is eighteen seconds at normal frame rate',()=>{
   let p=0
   p=advanceAssembly(p,4)
   assert.ok(p<.02)
@@ -35,5 +35,22 @@ test('six-axis robot solve is finite on typical working poses and at its reach l
     const pose=solveShoulder(radius,height,pitch)
     assert.ok(Object.values(pose).every(Number.isFinite))
     assert.ok(Math.abs(pose.shoulder+pose.elbow+pose.wrist-pitch)<1e-9)
+  }
+})
+
+test('starts with an empty cell and gradually exposes the mechanical build before bodywork',()=>{
+  assert.ok(parts.every(part=>!assemblyPose(part,0,0).visible))
+  assert.equal(assemblyPose('floor',0,.125).visible,true)
+  assert.equal(assemblyPose('v6',0,.30).visible,true)
+  assert.equal(assemblyPose('engine-cover',0,.30).visible,false)
+  assert.equal(assemblyPose('front-wheels',1,.61).visible,false)
+  assert.equal(assemblyPose('front-wheels',1,1).visible,true)
+})
+test('seven distinct camera setups are traversed in order and the match cuts are darker',()=>{
+  const seen=new Set(Array.from({length:201},(_,i)=>assemblyShot(i/200).index))
+  assert.deepEqual([...seen],[0,1,2,3,4,5,6])
+  for(const seam of [.15,.29,.45,.61,.76]){
+    assert.ok(assemblyLightGate(seam)<.2)
+    assert.ok(assemblyLightGate(seam+.04)>.95)
   }
 })

@@ -4,7 +4,7 @@ import {baseHeight,bedHeight,toolDepth,type RobotTools} from './robot-tools'
 import type {Car,Part} from './car'
 
 type v3=T.Vector3
-type Job=[part:Part,x:number,z:number]
+type Job=[part:Part,x:number,z:number,axle?:string]
 type Pickup={part:Car['pieces'][number],point:T.Vector3,from:number,to:number,axial:boolean}
 const half=Math.PI/2,up=new T.Vector3(0,1,0)
 const {lerp,clamp,smootherstep}=T.MathUtils
@@ -12,16 +12,21 @@ const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 
 // Probe the actual top skin or the outboard hub. Centres of bounding boxes
 // are often in empty space, especially on suspension, floor and wing meshes.
-function locate(car:Car,[key,x,z]:Job,side:number):Pickup|undefined{
-  const part=car.pieces.find(p=>p.key===key&&p.side===side)??car.pieces.find(p=>p.key===key&&p.side===0)
+function locate(car:Car,[key,x,z,axle]:Job,side:number):Pickup|undefined{
+  const matches=(p:Car['pieces'][number])=>p.key===key&&(!axle||p.axle===axle)
+  const part=car.pieces.find(p=>matches(p)&&p.side===side)??car.pieces.find(p=>matches(p)&&p.side===0)
   if(!part)return
   const axial=key==='front-wheels'||key==='rear-wheels'
-  const [from,to]=stroke(key)
+  const [from,to]=stroke(key,part.axle)
   const sign=side||1
   const dir=axial?v(0,0,-sign):v(0,-1,0)
   const ray=new T.Raycaster()
-  const origin=axial?v(part.center.x,part.center.y,3*sign):v(x,3,z*sign)
-  for(const distance of [0,.023,.052,.106,.17,.24]){
+  const origins=axial?[v(part.center.x,part.center.y,3*sign)]:[
+    v(x,3,z*sign),v(part.center.x,3,part.center.z),
+    v(part.center.x+part.size.x*.22,3,part.center.z),
+    v(part.center.x-part.size.x*.22,3,part.center.z)
+  ]
+  for(const origin of origins)for(const distance of [0,.023,.052,.106,.17,.24]){
     for(const [a,b] of [[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,-1]]){
       ray.set(origin.clone().add(axial?v(a*distance,b*distance,0):v(a*distance,0,b*distance)),dir)
       const hit=ray.intersectObject(part.group,true)[0]
@@ -63,7 +68,7 @@ export class Robot {
     const wheel=firstWheel&&car.pieces.find(p=>p.key===firstWheel[0]&&p.side===side)
     this.outward=side?v(0,0,side):v(Math.sign(along),0,0)
     this.guide=side?v(wheel?.center.x??along,0,0):v()
-    this.work=jobs.flatMap(job=>locate(car,job,side)??[])
+    this.work=jobs.flatMap(job=>locate(car,job,side)??[]).sort((a,b)=>a.from-b.from)
     this.parked=this.guide.clone().addScaledVector(this.outward,side?1.42:3.12)
     this.parked.y=.98
     this.root.name='station-'+jobs.at(-1)![0]+'-'+side

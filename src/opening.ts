@@ -8,7 +8,7 @@ import {LaunchRun} from './launch-run'
 import {LaunchLights} from './launch-lights'
 import {Flyby} from './flyby'
 import {IntroAssembly} from './intro-assembly'
-import {advanceAssembly} from './assembly-motion.ts'
+import {advanceAssembly,assemblyShot} from './assembly-motion.ts'
 import type {Group} from 'three'
 
 const {smootherstep}=MathUtils
@@ -160,6 +160,7 @@ export class Opening {
       const p=advanceAssembly(this.assemblyProgress,dt)
       this.assemblyProgress=p
       this.root.dataset.assembly=String(p.toFixed(3))
+      this.root.dataset.assemblyShot=String(assemblyShot(p).index)
       this.root.style.setProperty('--assembly-ui',String(smootherstep(p,.88,1)))
       this.wall.style.opacity=String(smootherstep(p,.79,.985))
       if(p>=1)this.finishAssembly()
@@ -239,7 +240,7 @@ export class Opening {
     this.motion.apply(this.s.camera,t,this.look.x,this.look.y)
     if(this.assembly){
       this.assembly.apply(this.s.camera,this.assemblyProgress)
-      this.s.shadow.material.opacity*=.25+.75*this.assemblyProgress
+      this.s.shadow.material.opacity*=smootherstep(this.assemblyProgress,.05,.29)
     }
   }
 }
