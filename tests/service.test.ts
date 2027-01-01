@@ -70,7 +70,7 @@ test('damped pitch, roll and aerodynamic compression decay and stay consistent a
   slow.forEach((n,i)=>assert.ok(Math.abs(n-fast[i])<.00001))
 })
 test('links open the pit or seat only in the showroom',()=>{
-  for(const test of ['pit','driver'] as const){
+  for(const test of ['pit','driver','tcam'] as const){
     const link=sceneLink({mode:'studio',team:'wil',test})
     assert.equal(readScene(new URL(link).hash,['wil'],[])?.test,test)
     assert.equal(readScene('#wil/parts?test='+test,['wil'],[])?.test,undefined)

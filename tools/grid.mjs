@@ -1,5 +1,5 @@
 // Bake small, textured race-distance copies from the eleven credited cars.
-import {NodeIO,Document,Logger} from '@gltf-transform/core'
+import {NodeIO,Document,Logger,getBounds} from '@gltf-transform/core'
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions'
 import {dedup,prune,meshopt,weld,simplify,mergeDocuments,dequantize,join,unpartition} from '@gltf-transform/functions'
 import {MeshoptEncoder,MeshoptDecoder,MeshoptSimplifier} from 'meshoptimizer'
@@ -12,6 +12,7 @@ out.setLogger(log)
 for(const f of readdirSync('assets/cars').filter(n=>n.endsWith('.glb'))){
   const doc=await io.read('assets/cars/'+f)
   doc.setLogger(log)
+  const origins=new Map(doc.getRoot().listScenes()[0].listChildren().filter(n=>/^(front|rear)-wheels_[LR]$/.test(n.getName())).map(n=>[n.getName(),getBounds(n)]))
   const group=out.createNode(f.slice(0,3))
   scene.addChild(group)
   for(const m of doc.getRoot().listMaterials()){
@@ -23,12 +24,21 @@ for(const f of readdirSync('assets/cars').filter(n=>n.endsWith('.glb'))){
     t.setImage(await sharp(t.getImage()).resize({width:256,height:256,fit:'inside',withoutEnlargement:true}).webp({quality:76}).toBuffer()).setMimeType('image/webp')
   }
   const src=doc.getRoot().listScenes()[0]
-  for(const name of ['body','wheels']){
-    const nodes=src.listChildren().filter(n=>/wheels/.test(n.getName())===(name==='wheels'))
-    if(!nodes.length)continue
-    const holder=doc.createNode(name)
-    src.addChild(holder)
-    for(const n of nodes)holder.addChild(n)
+  const staticBody=doc.createNode('body')
+  const wheels=src.listChildren().filter(n=>/^(front|rear)-wheels_[LR]$/.test(n.getName()))
+  if(wheels.length!==4)throw Error(f+' requires four individually named wheel meshes')
+  for(const n of src.listChildren())if(!wheels.includes(n))staticBody.addChild(n)
+  src.addChild(staticBody)
+  // A grid car has one low-poly body and four true wheel-centre pivots. Keep
+  // each tyre/rim under its own spin node; never join the four axles together.
+  for(const n of wheels){
+    const name=n.getName(),{min,max}=origins.get(name)
+    const center=min.map((v,i)=>(v+max[i])/2),radius=(max[1]-min[1])/2
+    const index=(name.startsWith('front')?0:2)+(name.endsWith('_L')?0:1)
+    const pivot=doc.createNode(name).setTranslation(center).setExtras({radius,wheelIndex:index})
+    const spin=doc.createNode('axle-spin')
+    n.setName('wheel-shell').setTranslation(n.getTranslation().map((v,i)=>v-center[i]))
+    spin.addChild(n);pivot.addChild(spin);src.addChild(pivot)
   }
   await doc.transform(join({keepNamed:false}),prune())
   const map=mergeDocuments(out,doc)

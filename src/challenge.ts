@@ -16,6 +16,7 @@ export class Controls {
   private abort=new AbortController()
   private held=new Map<string|number,Key>()
   private pad=new DrivingPad()
+  pointerDriving=false
   gas=0
   brake=0
   steer=0
@@ -26,6 +27,7 @@ export class Controls {
       if(!b||e.button!==0)return
       e.preventDefault()
       b.setPointerCapture(e.pointerId)
+      this.pointerDriving=true
       this.held.set(e.pointerId,b.dataset.hold as Key)
     },{signal})
     for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)
@@ -38,7 +40,7 @@ export class Controls {
   key(e:KeyboardEvent){
     const k=keys[e.code]
     if(!k)return false
-    if(!e.repeat)this.held.set(e.code,k)
+    if(!e.repeat){this.pointerDriving=false;this.held.set(e.code,k)}
     return true
   }
   get deploy(){return this.pad.pressed(0)}
@@ -49,6 +51,7 @@ export class Controls {
   sample(){
     if(document.hidden||document.querySelector('dialog[open]')){this.clear();return false}
     this.pad.poll()
+    if(this.pad.gas||this.pad.brake||this.pad.steer)this.pointerDriving=false
     let left=false,right=false
     this.brake=this.pad.brake;this.gas=this.pad.gas
     for(const k of this.held.values()){

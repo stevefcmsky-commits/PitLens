@@ -183,3 +183,21 @@
 
 .course-map i{position:absolute;top:16%;left:0;right:0;color:#f5f8fc;font:600 clamp(10px,1.05vw,15px) Barlow,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.025em;pointer-events:none;text-shadow:0 1px 3px #03050a}
 @media(max-width:520px),(max-height:560px){.course-map i{font-size:9px;top:15%}}
+
+/* Keep the race HUD and camera/exit controls; the selection rail shrinks
+   smoothly to give the road that space. Pointer and touch pedals stay live. */
+body[data-mode=studio] #dock{transition:height .42s cubic-bezier(.22,.61,.36,1),opacity .30s ease,visibility .42s;overflow:hidden}
+#stage.testing.drive-clean + #dock{height:0;opacity:0;visibility:hidden;border-top-width:0;pointer-events:none}
+#stand .bench-controls>div,#stand .bench-mode button:not([data-rig=seat],[data-do=end-test]){
+  transition:opacity .28s ease,transform .35s ease,visibility .33s;
+}
+@media(hover:hover) and (pointer:fine){
+  #stage.drive-keyboard #stand .bench-controls>div,
+  #stage.drive-keyboard #stand .bench-mode button:not([data-rig=seat],[data-do=end-test]){
+    opacity:0;transform:translateY(8px);visibility:hidden;pointer-events:none;
+  }
+  #stage.drive-keyboard #stand .bench-mode button[data-rig=seat]{margin-left:0}
+}
+@media(prefers-reduced-motion:reduce){
+  body[data-mode=studio] #dock,#stand .bench-controls>div,#stand .bench-mode button{transition-duration:.01s!important}
+}

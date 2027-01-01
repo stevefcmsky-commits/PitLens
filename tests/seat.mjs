@@ -18,6 +18,8 @@ try{
   await shot('adjust')
   await click('.seat-trim summary')
   await click('[data-rig=seat]')
+  assert.equal(await p.getAttribute('#stage','data-drive-view'),'tcam')
+  await click('[data-rig=seat]')
   await click('[data-rig=seat]')
   assert.equal(await p.inputValue('#seat-forward'),'45')
   await click('.seat-trim summary')

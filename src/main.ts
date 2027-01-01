@@ -261,14 +261,14 @@ function camera(pose:Pose){
   s.setView(pose);freeView=false
   updateTools()
 }
-function startTest(view:'car'|'wheel'|'driver'|'pit'='car',duel?:Scene['duel'],grid=false,slot=12){
+function startTest(view:'car'|'wheel'|'driver'|'tcam'|'pit'='car',duel?:Scene['duel'],grid=false,slot=12){
   if(stand||s.view!=='studio')return
   freeView=false
   s.explode=s.targetExplode=0
   s.setView('hero')
   stand=new TestStand(s,()=>{freeView=false;updateTools()},duel,grid,slot)
   if(view==='wheel')stand.view(true)
-  if(view==='driver')stand.seat()
+  if(view==='driver'||view==='tcam')stand.seat(view==='tcam')
   if(view==='pit')stand.enterPit()
   updateTools()
 }

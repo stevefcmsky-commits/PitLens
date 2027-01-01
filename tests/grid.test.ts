@@ -66,3 +66,34 @@ test('the pack commits to passes and leaves lateral space on different circuits'
     assert.ok(passes&&Number.isFinite(g.playerTime))
   }
 })
+
+test('the same start distinguishes race-craft and true pace without a rubber-band bonus',()=>{
+  const stats=[]
+  for(const level of ['club','sport','pro'] as const){
+    const b=new Bench('fer'),p=b.dynamics.path
+    p.course=new Course({profile:'circuit',seed:93374})
+    const g=new GridRace(b,new Bench('rbr'),level,'fer',22)
+    g.green=g.started=true
+    let t100=Infinity,maxSpeed=0,attack=false,defend=false,energySpent=false
+    for(let i=0;i<700&&!g.result;i++){
+      // Identical reference driver, course and slot at all difficulty levels.
+      // Leave the player parked at P22 to measure the pack, not a handicap.
+      g.step(.05)
+      if(g.drivers.some(d=>d.speed*3.6>=100)&&!Number.isFinite(t100))t100=g.time
+      maxSpeed=Math.max(maxSpeed,...g.drivers.map(d=>d.speed))
+      if(g.drivers.some(d=>d.intent==='attack'))attack=true
+      if(g.drivers.some(d=>d.intent==='defend'))defend=true
+      if(g.drivers.some(d=>d.deploy))energySpent=true
+    }
+    assert.ok(attack&&energySpent,level+' pass and limited deployment')
+    assert.equal(defend,level!=='club')
+    assert.ok(maxSpeed<=g.difficulty.cap+.12,level+' no above-cap speed bonus')
+    assert.ok(g.drivers.every(d=>d.reserve>=0&&d.reserve<=g.difficulty.energy))
+    assert.ok(g.drivers.every(d=>d.travel>50&&d.wheelTravel.every(t=>t>0)))
+    assert.ok(g.drivers.some(d=>Math.abs(d.wheelTravel[0]-d.wheelTravel[1])>.05),'inside/outside distance differs in corners')
+    stats.push({t100,progress:g.drivers.map(d=>d.at).sort((a,b)=>a-b)[10],maxSpeed})
+  }
+  assert.ok(stats[0].t100>stats[1].t100&&stats[1].t100>stats[2].t100)
+  assert.ok(stats[2].progress>stats[1].progress+35&&stats[1].progress>stats[0].progress+35)
+  assert.ok(stats[0].maxSpeed<stats[1].maxSpeed&&stats[1].maxSpeed<stats[2].maxSpeed)
+})

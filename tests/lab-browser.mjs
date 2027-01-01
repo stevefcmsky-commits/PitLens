@@ -8,7 +8,8 @@ export async function setup(launch,args=process.argv.slice(2)){
  const [target='dist/index.html',channel='msedge',dir='cache/lab/'+channel]=args
  const url=/^https?:/.test(target)?new URL(target):pathToFileURL(target)
  const mobile=channel==='webkit'
- const browser=mobile?await webkit.launch():await chromium.launch({channel})
+ const executablePath=process.env.PITLENS_CHROMIUM
+ const browser=mobile?await webkit.launch():await chromium.launch(executablePath?{executablePath,args:['--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']}:{channel})
  const p=await browser.newPage({...mobile?devices['iPhone 14 Pro']:{viewport:{width:1440,height:883}},reducedMotion:'reduce',acceptDownloads:true})
  p.setDefaultTimeout(24000)
  const errors=[]

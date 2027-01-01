@@ -281,3 +281,18 @@ body[data-mode=lab] #stage[data-experiment=photo] #horizon{background:#040508}
 #panel .lab-options:has([data-act="weather"]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 #panel .lab-options button:is([data-act=weather],[data-act=task]){padding-inline:2px;min-width:0}
 @media(min-width:761px) and (max-width:1100px){#panel .lab-options:has([data-act="weather"]){grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Race cockpit looks onto a bright sky rather than the dark lab backdrop.
+   Keep both telemetry corners readable without obscuring the forward road. */
+#stage.pursuit-driving #overlay :is(.lab-stamp,.lab-scope){
+  background:#0a111bda;box-shadow:0 0 0 7px #0a111bda;border-radius:2px
+}
+#stage.pursuit-driving #overlay :is(.lab-state,.lab-scope){color:#ccdae7}
+
+#stage.pursuit-driving #lab-deck .trial-pad{transition:opacity .28s ease,transform .35s ease,visibility .33s}
+@media(hover:hover) and (pointer:fine){
+  #stage.pursuit-clean #lab-deck .trial-pad{opacity:0;transform:translateY(8px);visibility:hidden;pointer-events:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #stage.pursuit-driving #lab-deck .trial-pad{transition-duration:.01s}
+}

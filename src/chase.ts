@@ -4,7 +4,13 @@ import {missions,Pursuit,raceLength,type Mission} from './pursuit'
 import {Controls,TrialEngine,challengeDeck,startButton,record} from './challenge'
 import {sound} from './sound'
 import {Tracers,MovingGround} from './lab-air'
-import {choice,textAt,action,buttons,dial,field,heading,note,numeric,params,stat,type Experiment,type LabShell} from './lab-view'
+import {DriverView} from './chassis'
+import {TCamera} from './t-camera'
+import {PursuitRoad} from './pursuit-road'
+import {PursuitDash} from './pursuit-dash'
+import {modelFootprint} from './pursuit-footprint'
+import {Vector3} from 'three'
+import {choice,textAt,action,buttons,dial,field,heading,note,numeric,params,stat,setPressed,type Experiment,type LabShell} from './lab-view'
 import {t,teamName} from './ui'
 import {teams} from './teams'
 import {tandem} from './tandem'
@@ -80,25 +86,65 @@ export class Chase implements Experiment{
     s.changed=true
   }
   private race?:Pursuit
+  private raceView:'cockpit'|'tcam'|'follow'='cockpit'
+  private driver?:DriverView|TCamera
+  private road?:PursuitRoad
+  private dash?:PursuitDash
   private engine=new TrialEngine()
   private controls?:Controls
   private pressure=1
+  private clearRaceCamera(){
+    this.driver?.dispose();this.driver=undefined
+    this.ui.s.fixedCamera=this.ui.s.onLook=undefined
+    this.ui.stage.classList.remove('pursuit-driving','pursuit-clean')
+    delete this.ui.stage.dataset.pursuitView
+  }
   private raceCamera(){
-    const s=this.ui.s
+    const {s,stage}=this.ui
+    this.clearRaceCamera()
     s.setView('rear')
-    Object.assign(s.desired,{yaw:Math.PI/2,elevation:.94,zoom:.32,y:.3,x:0,z:0})
     Object.assign(s.rig,s.desired)
+    stage.classList.add('pursuit-driving')
+    stage.dataset.pursuitView=this.raceView
+    if(this.raceView!=='follow'){
+      const driver=this.driver=this.raceView==='tcam'?new TCamera(s.car):new DriverView(s.car,s,()=>{s.changed=true})
+      s.fixedCamera=(camera,aspect)=>{
+        camera.far=600
+        driver.camera(camera,aspect)
+      }
+      s.onLook=driver.look.drag
+    }else{
+      // A low chase camera follows the player's car, not the midpoint
+      // between competitors. It stays aligned with the straight road.
+      const eye=new Vector3(),target=new Vector3()
+      s.fixedCamera=(camera,aspect)=>{
+        const p=s.car.root.position
+        eye.set(p.x+6.3,1.95,p.z)
+        target.set(p.x-15,.65,p.z)
+        camera.position.copy(eye);camera.lookAt(target)
+        camera.near=.035;camera.far=600
+        camera.fov=Math.max(48,Math.min(67,46/aspect))
+      }
+    }
+    s.changed=true
   }
   private start(){
     const {s,deck}=this.ui
-    this.controls?.dispose()
-    this.race=new Pursuit(this.span,Math.min(10,Math.max(5,this.gap+4)),Math.min(275,Math.max(185,this.speed)),this.mission)
+    this.controls?.dispose();this.clearRaceCamera();this.dash?.dispose()
+    s.setWing(0,true)
+    s.car.steer(0);this.leader.steer(0)
+    s.car.root.rotation.y=this.leader.root.rotation.y=0
+    s.car.pose(0,0);this.leader.pose(0,0)
+    const shapes=[modelFootprint(s.car),modelFootprint(this.leader)] as const
+    this.race=new Pursuit(this.span,Math.min(10,Math.max(5,this.gap+4)),Math.min(275,Math.max(185,this.speed)),this.mission,shapes)
     this.controls=new Controls(deck)
     this.clock=1;this.pressure=1
-    this.air.update(0,0,false)
-    this.base.width(2.22)
+    this.air.update(0,0,false);this.base.update(0,false)
+    this.road??=new PursuitRoad(s.scene)
+    this.road.show(true)
+    this.dash=new PursuitDash(s.car)
+    this.raceView='cockpit'
     this.raceCamera()
-    s.setWing(0,true)
     sound.start()
     this.render()
     this.racing(0)
@@ -108,13 +154,14 @@ export class Chase implements Experiment{
     hud.innerHTML=`<div class="lab-stamp"><span class="lab-state">${this.missionLabel(r.mission)}　/　${r.length} M</span><b id="gap-text"></b></div>
       <div class="lab-scope"><strong id="race-kmh"></strong>KM/H</div><div class="trial-call"></div>`
     panel.innerHTML=heading('03   /   ATTACK',this.missionLabel(r.mission),this.objective())+
-      `<div class="lab-readout">${stat('gap',t('车头距离','Gap'),'m')}${stat('time',t('已用','Time'),'s')}
+      buttons('race-camera',[['cockpit',t('车手视角','Cockpit')],['tcam','T-Cam'],['follow',t('低位跟拍','Follow')]],this.raceView)+
+      `<div class="lab-readout">${stat('gap',t('纵向净距','Clear gap'),'m')}${stat('time',t('已用','Time'),'s')}
        ${stat('draft',t('减阻估算','Est. drag cut'),'%')}${stat('remaining',t('剩余','Remaining'),'m')}
        ${stat('speed',this.leader.team.car,'km/h')}${stat('kmh',s.car.team.car,'km/h')}
        ${stat('rivalBoost',t('对手剩余部署','Rival boost left'),'s')}${stat('relative',t('相对速度','Relative speed'),'km/h')}</div>
        <div class="trial-bar"><i></i></div>
        <button class="lab-primary" data-act="boost"></button><div class="trial-detail"></div>`+
-      note('W 油门，A / D 转向，空格 / S 制动，X 切换冲刺。手柄用方向、扳机和 A。冲刺可分次使用，共 2.45 秒。减阻根据前车尾流估算。','W throttle, A/D steer, Space/S brake, X deploy. Gamepad stick, triggers and A. Split the 2.45 s boost between runs of full throttle. Drag relief is an estimate.')
+      note('W 油门，A / D 转向，空格 / S 制动，X 切换冲刺，C 切换视角。拖动观察侧方，松手回正。手柄用方向、扳机和 A。冲刺共 2.45 秒。碰撞按车型外部几何估算。','W throttle, A/D steer, Space/S brake, X deploy, C camera. Drag to look sideways, release to face ahead. Gamepad stick, triggers and A. Boost lasts 2.45 s. Contact uses model-specific exterior geometry proxies.')
     panel.scrollTop=0
     deck.innerHTML=challengeDeck()
     deck.insertAdjacentHTML('beforeend',action('burst',t('冲刺','Boost')))
@@ -122,6 +169,7 @@ export class Chase implements Experiment{
   }
   private endRace(){
     const {panel,hud,deck}=this.ui,r=this.race!
+    this.ui.stage.classList.remove('pursuit-clean')
     const win=r.result==='pass'
     const label=win?(r.mission==='sprint'?t('超车完成','Clean pass'):t('领先冲线','Victory')):r.result==='wide'?t('入弯超速','Too fast'):r.result==='caught'?t('被反超','Overtaken'):r.result==='edge'?t('超出赛道','Track limits'):
       r.result==='contact'?t('发生接触','Contact'):r.result==='lost'?t('被甩开','Lost the tow'):t('未完成超车','Finish line')
@@ -132,7 +180,7 @@ export class Chase implements Experiment{
       r.result==='wide'?t('过线 ','Entry ')+Math.round(r.speed*3.6)+' km/h · '+t('提前制动','Brake earlier'):
       r.result==='caught'?t('最后一段留电，守住外侧。','Save energy for the final sprint.'):
       r.result==='edge'?t('横向移动有惯性，提前松开方向。','Release steering earlier to catch the drift.'):
-      r.result==='contact'?t('不要贴到车尾才变线，至少横移 2.1 米。','Pull out sooner. Leave at least 2.1 m laterally.'):
+      r.result==='contact'?t('提前变线，并留出足够的车身和轮胎间距。','Pull out sooner and leave room between the bodies and tyres.'):
       t('先利用尾流缩短距离，再打开冲刺。','Close in using the tow first, then deploy.'))
     panel.querySelector<HTMLButtonElement>('[data-act=boost]')!.disabled=true
     deck.innerHTML=`<div class="trial-result"><strong>${r.time.toFixed(2)} s</strong>${action('quit',t('退出','Exit'))}${startButton(t('再来','Retry'))}</div>`
@@ -141,19 +189,27 @@ export class Chase implements Experiment{
   }
   private racing(dt:number){
     const {s,hud,panel}=this.ui,r=this.race!,c=this.controls!
-    if(r.result||!c.sample())return false
+    if(r.result)return this.driver?.look.step(dt,0,0)??false
+    if(!c.sample())return false
     if(c.deploy)this.act('boost','')
+    // Before throttle, the track and both racers are stationary. Do not
+    // continuously redraw the cockpit and its rear-view passes while idle.
+    if(dt>0&&!r.time&&!c.gas)return this.driver?.look.step(dt,0,0)??false
     this.clock+=dt
     if(this.clock>.08){
       this.clock=0
       this.pressure=r.separation>this.span-1?tandem(this.leader.grid![0],s.car.grid![0],r.separation,r.offset).pressure:1
     }
+    const before=r.speed,side=r.vy
     r.advance(dt,c.gas,c.brake,c.steer,this.pressure)
+    this.ui.stage.classList.toggle('pursuit-clean',!!r.time&&!r.result&&!c.pointerDriving)
+    this.driver?.look.step(dt,0,0)
+    this.driver?.set(dt,r.speed*3.6,dt?(r.speed-before)/dt:0,dt?(r.vy-side)/dt:0)
+    this.dash?.update(dt,r,c.gas,c.brake)
     if(r.time)this.engine.update(r.speed,c.gas)
     const d=r.separation
-    s.desired.zoom=4.7/(Math.max(7,Math.abs(d))+this.span+1.7)
     s.car.root.position.set(d/2,0,r.z)
-    s.car.root.rotation.y=Math.atan2(r.vy,Math.max(1,r.speed))
+    s.car.root.rotation.y=r.heading
     s.car.steer(c.steer*.17)
     s.car.roll(r.position)
     s.shadow.position.set(d/2,-.005,r.z)
@@ -161,15 +217,17 @@ export class Chase implements Experiment{
     this.leader.root.rotation.y=r.rivalHeading
     this.shadow.position.set(-d/2,-.005,r.rivalZ)
     this.leader.pose(0,0)
+    this.leader.steer(-r.rivalHeading*.6)
     this.leader.roll(r.opponent)
-    this.base.update((r.position+r.opponent)*.5)
+    this.shadow.rotation.z=r.rivalHeading
+    this.road?.update(r.position+d/2,r.length)
     if(!r.active&&s.targetAero)s.setWing(0)
     const state=(id:string,num:number,decimals=0)=>textAt(panel.querySelector('[data-stat='+id+']'),num.toFixed(decimals))
-    state('gap',d,1);state('time',r.time,2);state('draft',r.tow*100,1)
+    state('gap',r.result==='contact'?0:Math.max(0,r.clearGap),2);state('time',r.time,2);state('draft',r.tow*100,1)
     state('remaining',r.toLine);state('speed',r.rival*3.6);state('kmh',r.speed*3.6)
     state('rivalBoost',r.rivalEnergy*2.45,2);state('relative',(r.speed-r.rival)*3.6,1)
     textAt(hud.querySelector('#race-kmh'),Math.round(r.speed*3.6)+'')
-    textAt(hud.querySelector('#gap-text'),(d<0?t('领先 ','LEAD '):t('落后 ','GAP '))+Math.abs(d).toFixed(1)+' m')
+    textAt(hud.querySelector('#gap-text'),r.result==='contact'?t('车身接触','CONTACT'):r.clearGap<0?t('并排行驶','SIDE BY SIDE'):(d<0?t('领先净距 ','LEAD '):t('首尾净距 ','GAP '))+r.clearGap.toFixed(2)+' m')
     const danger=r.clearGap<Math.max(3.7,(r.speed-r.rival)*Math.sign(d)*1.1+1.35)&&Math.abs(r.offset)<2.1
     const call=hud.querySelector<HTMLElement>('.trial-call')!
     call.dataset.tone=danger||r.braking?'warn':''
@@ -182,7 +240,7 @@ export class Chase implements Experiment{
     const quick=this.ui.deck.querySelector<HTMLButtonElement>('[data-act=burst]')!
     quick.disabled=!r.energy
     quick.setAttribute('aria-pressed',String(r.active))
-    textAt(panel.querySelector('.trial-detail'),t('横向间距 ','Lateral gap ')+Math.abs(r.offset).toFixed(2)+' m　·　'+t('尾流 ','Tow ')+r.draftTime.toFixed(1)+' s')
+    textAt(panel.querySelector('.trial-detail'),t('横向中心距 ','Lateral centres ')+Math.abs(r.offset).toFixed(2)+' m　·　'+t('尾流 ','Tow ')+r.draftTime.toFixed(1)+' s')
     panel.querySelector<HTMLElement>('.trial-bar i')!.style.transform='scaleX('+r.energy+')'
     if(r.result)this.endRace()
     return true
@@ -191,6 +249,7 @@ export class Chase implements Experiment{
     if(!this.race)return false
     if(e.code==='Escape'){this.act('quit','');return true}
     if(e.code==='KeyX'){if(!e.repeat)this.act('boost','');return true}
+    if(e.code==='KeyC'){if(!e.repeat)this.act('race-camera',this.raceView==='cockpit'?'tcam':this.raceView==='tcam'?'follow':'cockpit');return true}
     return this.controls!.key(e)
   }
   render(){
@@ -244,16 +303,21 @@ export class Chase implements Experiment{
     if(id==='mission'&&!this.race&&missions.includes(value as Mission)){this.mission=value as Mission;this.render();return}
     if(id==='challenge'){this.start();return}
     if(this.race){
+      if(id==='race-camera'&&(value==='cockpit'||value==='tcam'||value==='follow')){
+        this.raceView=value;this.raceCamera();setPressed(this.ui.panel,id,value)
+      }
       if((id==='boost'||id==='burst')&&!this.race.result){
         this.race.deploy=!this.race.deploy
         this.ui.s.setWing(+this.race.active)
       }
       if(id==='quit'){
-        this.controls?.dispose()
+        this.controls?.dispose();this.clearRaceCamera();this.dash?.dispose();this.dash=undefined
+        this.road?.show(false)
         sound.stopEngine()
         this.race=undefined;this.leader.root.rotation.y=0
         this.ui.s.setWing(this.wing,true)
         this.ui.s.car.steer(0);this.ui.s.car.root.rotation.y=0
+        this.leader.steer(0);this.shadow.rotation.z=0
         this.base.width(1)
         this.reset();this.render()
       }
@@ -292,11 +356,11 @@ export class Chase implements Experiment{
   dispose(){
     const {s}=this.ui
     if(this.race)sound.stopEngine()
-    this.controls?.dispose()
+    this.controls?.dispose();this.clearRaceCamera();this.road?.dispose();this.dash?.dispose()
     s.car.root.rotation.y=0
     this.air.dispose();this.base.dispose()
     this.shadow.removeFromParent();this.leader.root.removeFromParent()
-    this.leader.root.rotation.y=0;this.leader.roll(0);this.leader.root.position.set(0,0,0)
+    this.leader.root.rotation.y=0;this.leader.roll(0);this.leader.steer(0);this.leader.root.position.set(0,0,0)
     s.shadow.position.set(0,-.005,0);s.car.root.position.set(0,0,0)
   }
 }

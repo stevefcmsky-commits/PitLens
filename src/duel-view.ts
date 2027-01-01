@@ -3,6 +3,7 @@ import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type {Group} from 'three'
 import models from '../assets/field.glb'
 import {GridRace} from './grid-race'
+import {gridModel,rollGrid,type GridModel} from './grid-visual'
 import {Bench} from './bench'
 import {DrivePath} from './drive-path'
 import {Duel} from './duel'
@@ -13,11 +14,12 @@ import {t} from './ui'
 import {sound} from './sound'
 
 const names=(level:Level)=>level==='club'?t('入门','Club'):level==='sport'?t('竞技','Sport'):t('专业','Pro')
+const description=(level:Level)=>level==='club'?t('宽松制动与较慢起步','Wider braking margin & slower reactions'):level==='sport'?t('主动超车与防守','Active passing & defending'):t('快速起步、晚刹与反击','Fast starts, late braking & counterattacks')
 const clock=(s:number)=>Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')
 
 let field:Promise<Group>|undefined
 export class DuelView{
-  private pack:Group[]=[]
+  private pack:GridModel[]=[]
   private grid?:GridRace
   private countdown?:HTMLButtonElement
   private frames=0
@@ -48,7 +50,7 @@ export class DuelView{
     this.root.dataset.state='grid'
     this.root.innerHTML=`<div class="duel-row"><strong></strong><span>${grid?' / 22':car.team.car}</span><b></b></div>
       <div class="duel-progress"><i></i></div><div class="duel-call"></div>
-      <div class="duel-select">${levels.map(l=>`<button data-level="${l}" aria-pressed="${l===level}">${names(l)}</button>`).join('')}</div>
+      <div class="duel-select">${levels.map(l=>`<button data-level="${l}" aria-pressed="${l===level}" title="${description(l)}">${names(l)}</button>`).join('')}</div>
       <button class="duel-retry">${t('再跑一圈','Race again')}　↻</button>`
     if(game instanceof GridRace){
       const select=document.createElement('select')
@@ -68,12 +70,13 @@ export class DuelView{
           const shade=s.shadow.clone()
           shade.position.set(0,-.005,0)
           group.add(shade)
-          this.pack.push(group);s.scene.add(group)
+          this.pack.push(gridModel(group));s.scene.add(group)
         }
         this.position()
         button.disabled=false
         button.textContent=t('启动发车灯','Start lights')
         this.root.dataset.cars=String(this.pack.length+1)
+        this.root.dataset.wheels=String(this.pack.reduce((count,m)=>count+m.wheels.length,0))
         s.changed=true
       }).catch(()=>{button.textContent=t('加载失败 · 重新发车','Load failed · Restart');field=undefined})
     }
@@ -137,12 +140,15 @@ export class DuelView{
   private position(){
     if(this.grid){
       const p=this.practice.path
+      let rolling=0
       for(let i=0;i<this.pack.length;i++){
-        const group=this.pack[i],d=this.grid.drivers[i],q=d.car.dynamics.path
+        const model=this.pack[i],group=model.root,d=this.grid.drivers[i],q=d.car.dynamics.path
         group.position.set(q.x-p.x,0,q.z-p.z)
         group.rotation.y=q.heading
         group.visible=group.position.lengthSq()<320**2
+        rolling+=rollGrid(model,d)
       }
+      this.root.dataset.rollingWheels=String(rolling)
       return
     }
     const b=this.game.rival,p=this.practice.path,q=b.dynamics.path
@@ -176,7 +182,7 @@ export class DuelView{
     this.root.remove()
     this.practice.duel=undefined
     this.disposed=true
-    for(const group of this.pack)group.removeFromParent()
+    for(const model of this.pack)model.root.removeFromParent()
     this.shadow.removeFromParent()
     const c=this.car
     c.root.removeFromParent();c.root.visible=true

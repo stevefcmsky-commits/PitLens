@@ -2,11 +2,23 @@ import {Duel,contact} from './duel.ts'
 import {Bench,StartLights} from './bench.ts'
 import {teams,type TeamID} from './teams.ts'
 import {clamp} from './contact.ts'
-import type {Level} from './race-line.ts'
+import {RaceLine,type Level} from './race-line.ts'
+import {gridPace,gridAcceleration,newDriverPace} from './grid-driver.ts'
 
-type Driver={car:Bench,id:TeamID,at:number,lane:number,across:number,passing:number,until:number,speed:number,pace:number,reaction:number,finish:number}
+const carLength=5.55, sideGap=2.06
+const angle=(a:number,b:number)=>Math.atan2(Math.sin(a-b),Math.cos(a-b))
+export type GridDriver={car:Bench,id:TeamID,at:number,lane:number,across:number,
+  intent:'line'|'attack'|'defend',target:number,until:number,defenceLock:number,speed:number,pace:number,reaction:number,
+  aggression:number,reserve:number,deploy:boolean,finish:number,travel:number,wheelTravel:[number,number,number,number],steer:number}
+type Traffic={driver?:GridDriver,at:number,lane:number,speed:number}
+type Plan={d:GridDriver,at:number,lane:number,across:number,speed:number,step:number,curve:number,oldHeading:number,oldLane:number,oldAt:number,oldSpeed:number}
 export class GridRace extends Duel{
-  drivers:Driver[]=[]
+  readonly drivers:GridDriver[]=[]
+  readonly packLine:RaceLine
+  // Player advice is based on a conservative steering/braking envelope that
+  // completes the same routes, not the computer pack's difficulty handicap.
+  readonly guidance:RaceLine
+  readonly difficulty
   start:number
   rank:number
   lights?:StartLights
@@ -21,12 +33,17 @@ export class GridRace extends Duel{
   constructor(a:Bench,b:Bench,level:Level,id:TeamID,slot=12){
     super(a,b,level)
     this.start=this.rank=clamp(Math.round(slot),1,22)
+    this.difficulty=gridPace[level]
+    this.packLine=new RaceLine(this.line.course,level,this.difficulty)
+    this.guidance=new RaceLine(this.line.course,'pro',{lateral:11.4,aero:.00045,braking:10.1,brakeAero:.0006,cap:90})
     const order=teams.flatMap(t=>[t.id,t.id]).filter((v,i,all)=>v!==id||i!==all.indexOf(id))
     for(let i=1;i<=22;i++){
       if(i===this.start)continue
       const code=order.splice((i*7+this.line.course.route.seed)%order.length,1)[0]
-      const d={car:new Bench(code),id:code,at:(this.start-i)*8,lane:i%2?2.35:-2.35,across:0,passing:0,until:0,
-        pace:.86+(i*17%13)*.014,reaction:.19+(i*7%11)*.025,speed:0,finish:Infinity}
+      const skill=newDriverPace(i,this.line.course.route.seed,this.difficulty)
+      const lane=i%2?2.35:-2.35
+      const d:GridDriver={car:new Bench(code),id:code,at:(this.start-i)*8,lane,across:0,intent:'line',target:lane,
+        until:0,defenceLock:0,speed:0,...skill,deploy:false,finish:Infinity,travel:0,wheelTravel:[0,0,0,0],steer:0}
       this.place(d);this.drivers.push(d)
     }
     a.dynamics.path.z=this.start%2?2.35:-2.35
@@ -41,13 +58,107 @@ export class GridRace extends Duel{
     if(gas>.08&&!this.penaltyStart){this.penalty+=3;this.penaltyStart=true}
     return false
   }
-  private place(d:Driver){
-    const h=this.line.sample(d.at),p=d.car.dynamics.path
+  private place(d:GridDriver){
+    const h=this.packLine.sample(d.at),p=d.car.dynamics.path
     p.x=h.x+d.lane*Math.sin(h.heading);p.z=h.z+d.lane*Math.cos(h.heading)
     p.heading=h.heading+Math.atan2(d.across,Math.max(10,d.speed))
     d.car.speed=3.6*d.speed
-    d.car.dynamics.longitudinal=d.speed
-    d.car.dynamics.sideSpeed=d.car.dynamics.yaw=0
+    d.car.dynamics.longitudinal=Math.hypot(d.speed,d.across)
+    d.car.dynamics.sideSpeed=0
+  }
+  // Route target choice considers other cars equally, including the player.
+  // A single legal defensive move is committed *before* overlap, never a
+  // reactive swerve out of the way or into an attacker already alongside.
+  private plan(d:GridDriver,traffic:Traffic[],dt:number):Plan{
+    const p=this.difficulty,step=clamp(this.time-d.reaction,0,dt)
+    const here=this.packLine.sample(d.at),near=this.packLine.sample(d.at+10+.32*d.speed)
+    const far=this.packLine.sample(d.at+29+1.1*d.speed)
+    const turn=Math.sin(near.heading-here.heading),entry=Math.sin(far.heading-near.heading)
+    const apex=clamp(13*turn-5*entry,-2.85,2.85)
+    const trafficLane=apex+Math.sign(d.lane)*1.3*(1-Math.abs(apex)/2.85)
+    const blend=clamp((this.time-1.15)/2.7)
+    let target=d.lane*(1-blend)+trafficLane*blend
+    const start=d.at,lane=d.lane,speed=d.speed,oldHeading=d.car.dynamics.path.heading
+    const others=traffic.filter(o=>o.driver!==d)
+    const front=others.filter(o=>o.at>start&&o.at-start<Math.max(60,p.anticipate)&&Math.abs(o.lane-lane)<2.28).sort((a,b)=>a.at-b.at)[0]
+    const rear=others.filter(o=>o.at<start&&start-o.at<32&&Math.abs(o.lane-lane)<3.9).sort((a,b)=>b.at-a.at)[0]
+    const ahead=front?front.at-start:Infinity
+    const tow=front?clamp((43-ahead)/33)*clamp(1-Math.abs(front.lane-lane)/2.3)*clamp((speed-15)/35):0
+    const brakingMargin=2+(1-d.aggression)*4
+    let cap=Math.min(p.cap,this.packLine.sample(d.at+Math.max(3,speed*.16+brakingMargin)).limit*d.pace)
+    // A dirty-air correction slows an immediately following car in a turn,
+    // while the same tow helps acceleration in the straight.
+    cap*=1-.055*tow*clamp(Math.abs(turn)*4)
+    const straight=Math.abs(here.curve)<.0008&&Math.abs(turn)<.12&&Math.abs(entry)<.15
+    const headway=carLength+1.4+speed*p.headway
+    const blocked=!!front&&ahead<p.anticipate&&(cap>front.speed+1||speed-front.speed>1.25)
+    const clear=(wanted:number)=>{
+      const shift=.34+Math.abs(wanted-lane)/p.slew
+      for(const o of others){
+        const delta=o.at-start,projected=delta+(o.speed-speed)*shift
+        // If we might cross their lane, consider both present and predicted
+        // longitudinal separation. Do not swap across a door-to-door car.
+        const crosses=o.lane>=Math.min(lane,wanted)-1.96&&o.lane<=Math.max(lane,wanted)+1.96
+        const margin=carLength+1.1+Math.min(6,Math.max(0,(speed-o.speed)*Math.sign(delta))*.32)
+        if(crosses&&((Math.abs(delta)<margin)||(Math.abs(projected)<margin)||(delta*projected<0)))return false
+        if(Math.abs(o.lane-wanted)<2.25&&delta<0&&projected> -(carLength+2.4))return false
+      }
+      return true
+    }
+    const score=(wanted:number)=>{
+      if(!clear(wanted))return -Infinity
+      let room=70
+      for(const o of others){
+        const delta=o.at-start
+        if(delta>0&&Math.abs(o.lane-wanted)<2.25)room=Math.min(room,delta+(o.speed-speed)*.85)
+      }
+      return room-Math.abs(wanted-lane)*1.2-Math.abs(wanted-apex)*(straight?.1:1.1)
+    }
+    if(d.intent!=='line'&&this.time>=d.until)d.intent='line'
+    if(d.intent==='line'&&blend>.48&&blocked){
+      // Select the best open lane. Do not wait until the front wings touch.
+      const lanes=[-3.65,0,3.65].filter(v=>Math.abs(v-lane)>2.22)
+      lanes.sort((a,b)=>score(b)-score(a))
+      const best=lanes[0]
+      if(best!==undefined&&score(best)>Math.max(ahead+2,10)){
+        d.intent='attack';d.target=best;d.until=this.time+2.6+d.aggression*1.3
+      }
+    }
+    if(d.intent==='line'&&p.defend&&blend>.6&&rear&&this.time>d.defenceLock&&start-rear.at>8&&start-rear.at<p.anticipate*.58&&rear.speed>speed+1.4){
+      const wanted=clamp(straight?rear.lane:Math.sign(entry||turn||rear.lane)*2.65,-3.45,3.45)
+      if(Math.abs(wanted-lane)>.48&&clear(wanted)){
+        d.intent='defend';d.target=wanted;d.until=this.time+2.2;d.defenceLock=this.time+7
+      }
+    }
+    if(d.intent!=='line')target=d.target
+    if(step<=0)return {d,at:start,lane,across:0,speed:0,step:0,curve:here.curve,oldHeading,oldLane:lane,oldAt:start,oldSpeed:speed}
+    // If the car in front is still in our lane, respect a braking-distance
+    // envelope; accelerate once there is genuinely room in the other lane.
+    const drag=gridAcceleration(speed,p,d.pace,0,tow)
+    const braking=p.braking+Math.min(8,p.brakeAero*speed*speed)
+    if(front){
+      const follow=Math.max(0,front.speed+(ahead-headway)*(blocked?.7:.89))
+      const stopping=Math.sqrt(Math.max(0,front.speed**2+2*braking*Math.max(0,ahead-carLength-.2)))
+      cap=Math.min(cap,Math.min(follow,stopping))
+    }
+    d.deploy=straight&&speed>43&&d.reserve>.002&&cap>speed+.65&&(d.intent!=='line'||(ahead>carLength+1&&ahead<24&&tow>.15))
+    const burst=d.deploy?Math.min(1,d.reserve*5/step):0
+    d.reserve=clamp(d.reserve-burst*step/5+(cap<speed-3?step*.027:0),0,p.energy)
+    const acceleration=burst?gridAcceleration(speed,p,d.pace,burst,tow):drag
+    const desiredAccel=clamp((cap-speed)*3.1,-braking,acceleration)
+    const nextSpeed=Math.max(0,speed+step*desiredAccel)
+    let slew=clamp(2.3*(target-lane),-p.slew,p.slew)
+    // No lateral snapping at zero speed or in the first metres after lights out.
+    slew*=clamp(speed/12)
+    let across=d.across+clamp(slew-d.across,-step*6.2,step*6.2)
+    let nextLane=clamp(lane+across*step,-3.95,3.95)
+    for(const o of others){
+      const delta=o.at-start
+      if(Math.abs(delta)>carLength+1.7+Math.min(7,Math.max(0,(speed-o.speed)*Math.sign(delta))*.62))continue
+      if(Math.abs(o.lane-nextLane)<Math.min(2.32,Math.abs(o.lane-lane))){nextLane=lane;across=0;break}
+    }
+    const metres=(speed+nextSpeed)*.5*step,arc=metres/clamp(1-here.curve*(lane+nextLane)*.5,.87,1.13)
+    return {d,at:start+arc,lane:nextLane,across,speed:nextSpeed,step,curve:here.curve,oldHeading,oldLane:lane,oldAt:start,oldSpeed:speed}
   }
   step(dt:number){
     if(!this.green||this.result||dt<=0)return
@@ -64,83 +175,39 @@ export class GridRace extends Duel{
     if(crossed)this.playerTime=this.time-this.timer.elapsed+this.penalty
     const s=this.timer.progress+(this.timer.number-1)*lap
     const lateral=(p.x-h.x)*Math.sin(h.heading)+(p.z-h.z)*Math.cos(h.heading)
-    this.hint=this.line.sample(s+Math.max(10,a.speed*.14)).limit*3.6
+    this.hint=this.guidance.sample(s+Math.max(10,a.speed*.14)).limit*3.6
     this.passingSide=0;a.dynamics.draft=0
     let nearest=Infinity
-    // Keep the array in grid order so each mesh stays with its driver.
-    for(const d of this.drivers){
-      if(this.time<d.reaction)continue
-      const gap=d.at-s
-      const here=this.line.sample(d.at),near=this.line.sample(d.at+10+.3*d.speed)
-      const far=this.line.sample(d.at+29+1.2*d.speed)
-      // Open the corner on entry and cross towards the apex. Use the
-      // difference of tangents so the line remains continuous at lap zero.
-      const turn=Math.sin(near.heading-here.heading)
-      const entry=Math.sin(far.heading-near.heading)
-      const apex=clamp(13*turn-5*entry,-2.7,2.7)
-      const line=apex+Math.sign(d.lane)*1.75*(1-Math.abs(apex)/2.7)
-      const blend=clamp((this.time-1.4)/2.8)
-      let target=d.lane*(1-blend)+line*blend
-      let v=d.pace*this.line.sample(d.at+d.speed*.35).limit
-      const playerAhead=gap<0&&gap> -32
-      if(this.time>d.until)d.passing=0
-      if(Math.abs(gap)<8)target=d.lane
-      // Pick the inside before turn-in only if the attacker is still
-      // behind. Keep the player's current lane free when side by side.
-      else if(gap>8&&gap<25&&a.speed/3.6>d.speed+1&&Math.abs(entry)>.22)
-        target=Math.sign(entry)*2.5
-      if(playerAhead&&Math.abs(d.lane-lateral)<2.55){
-        target=lateral>0?-3:3
-        v=Math.min(v,a.speed/3.6+Math.max(0,-gap-8)*1.3)
-      }
-      if(Math.abs(gap)<5.5)this.passingSide=Math.sign(d.lane-lateral)
-      if(gap>5&&gap<40)a.dynamics.draft=Math.max(a.dynamics.draft,clamp(1-Math.abs(lateral-d.lane)/2.6)*clamp((40-gap)/35))
-      // Follow slower traffic with a speed-dependent margin. Check both
-      // lanes before moving out to pass, keeping a full car length clear.
-      let nearestCar=Infinity,pass=0
-      for(const o of this.drivers){
-        if(o===d)continue
-        const delta=o.at-d.at
-        if(delta>0&&delta<36&&Math.abs(o.lane-d.lane)<2.42){
-          const cap=o.speed+(delta-7-.18*d.speed)*.85
-          if(delta<nearestCar&&cap<v&&Math.abs(gap)>14){
-            nearestCar=delta
-            pass=o.lane>0?-3.15:3.15
-          }
-          v=Math.min(v,Math.max(0,cap))
+    const traffic:Traffic[]=[{at:s,lane:lateral,speed:a.speed/3.6},...this.drivers.map(d=>({driver:d,at:d.at,lane:d.lane,speed:d.speed}))]
+    const plans=this.drivers.map(d=>this.plan(d,traffic,dt))
+    // Simultaneous AI decisions from the same snapshot, then nose-to-tail
+    // separation in track order. This removes the old grid-index update bias.
+    const placed:Plan[]=[]
+    for(const n of [...plans].sort((a,b)=>b.at-a.at)){
+      for(const o of placed){
+        if(Math.abs(o.lane-n.lane)<sideGap&&o.at-n.at<carLength){
+          n.at=Math.max(n.oldAt,Math.min(n.at,o.at-carLength))
+          // A tiny pre-existing overlap can be resolved backwards instead of
+          // allowing a train of cars to occupy the same track coordinate.
+          if(o.at-n.at<carLength)n.at=o.at-carLength
+          n.speed=Math.min(n.speed,o.speed)
         }
       }
-      if(!d.passing&&pass){
-        d.passing=pass
-        d.until=this.time+2.4
-      }
-      if(d.passing&&Math.abs(gap)>24)target=d.passing
-      if(Math.abs(gap)<24&&Math.abs(d.lane-lateral)<2.7){
-        const side=Math.abs(d.lane-lateral)>.45?Math.sign(d.lane-lateral):lateral>0?-1:1
-        target=clamp(lateral+side*3.1,-3.9,3.9)
-      }
-      const slew=clamp(2.1*(target-d.lane),-3.05,3.05)
-      d.across+=clamp(slew-d.across,-dt*7.5,dt*7.5)
-      let next=clamp(d.lane+d.across*dt,-4,4)
-      // Reserve room for closing speed as well as body length. A driver
-      // may always move away from an existing overlap after contact.
-      const hold=(lane:number,delta:number,speed:number)=>{
-        if(Math.abs(delta)>8+Math.min(8,Math.max(0,(d.speed-speed)*Math.sign(delta))*.6))return
-        const space=Math.abs(lane-d.lane)
-        if(Math.abs(lane-next)<Math.min(2.65,space))next=d.lane
-      }
-      hold(lateral,-gap,a.speed/3.6)
-      for(const o of this.drivers)if(o!==d)hold(o.lane,o.at-d.at,o.speed)
-      if(next===d.lane)d.across=0
-      d.lane=next
-      d.speed=Math.max(0,d.speed+clamp(v-d.speed,-dt*15,dt*(10.6-.087*d.speed)*d.pace))
-      const before=d.at
-      d.at+=d.speed*dt
-      for(const o of this.drivers)if(o!==d&&o.at>before&&Math.abs(o.lane-d.lane)<2.06&&o.at-d.at<5.55){
-        d.at=o.at-5.55;d.speed=Math.min(d.speed,o.speed)
-      }
+      placed.push(n)
+    }
+    for(const plan of plans){
+      const {d,step,oldHeading,oldLane,oldAt}=plan
+      d.at=plan.at;d.lane=plan.lane;d.across=plan.across;d.speed=plan.speed
       this.place(d)
-      if(Math.abs(gap)<9){
+      const turn=angle(d.car.dynamics.path.heading,oldHeading)
+      d.car.dynamics.yaw=step>0?turn/step:0
+      const travelled=Math.hypot(Math.max(0,d.at-oldAt)*clamp(1-plan.curve*(oldLane+d.lane)*.5,.87,1.13),d.lane-oldLane)
+      d.travel+=travelled
+      for(let i=0;i<4;i++)d.wheelTravel[i]+=Math.max(0,travelled-turn*(i%2?-1:1)*.77)
+      const steer=travelled>.002?-Math.atan(d.car.dynamics.path.wheelbase*turn/travelled)/.30:0
+      d.steer+=clamp(clamp(steer,-1,1)-d.steer,-dt*6,dt*6)
+      const gap=d.at-s
+      if(Math.abs(gap)<7.25){
         const q=d.car.dynamics.path,x=q.x,z=q.z
         const hit=contact(a,d.car)
         d.at+=-(q.x-x)*Math.cos(q.heading)+(q.z-z)*Math.sin(q.heading)
@@ -148,6 +215,8 @@ export class GridRace extends Duel{
         d.speed=Math.max(0,d.car.dynamics.longitudinal)
         if(hit>1.2&&this.time>this.nextContact){this.hits++;this.nextContact=this.time+.6}
       }
+      if(Math.abs(gap)<5.5&&Math.abs(d.lane-lateral)<4.3)this.passingSide=Math.sign(d.lane-lateral)
+      if(gap>5.55&&gap<43)a.dynamics.draft=Math.max(a.dynamics.draft,clamp(1-Math.abs(lateral-d.lane)/2.6)*clamp((43-gap)/37.5)*clamp((a.speed-30)/90))
       if(d.at>=lap&&!Number.isFinite(d.finish))d.finish=this.time-(d.at-lap)/Math.max(1,d.speed)
       if(Math.abs(d.at-s)<Math.abs(nearest))nearest=d.at-s
     }

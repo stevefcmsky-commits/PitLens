@@ -6,6 +6,7 @@ import {Bench,StartLights,limit,lock,type Input} from './bench'
 import {icon,t} from './ui'
 import {sound} from './sound'
 import {DriverView,Chassis} from './chassis'
+import {TCamera} from './t-camera'
 import {Pit} from './pit'
 import {DuelView} from './duel-view'
 import type {Level} from './race-line'
@@ -36,14 +37,17 @@ export class TestStand{
   private oldWing:number
   private car
   wheel=false
-  driver?:DriverView
+  driver?:DriverView|TCamera
+  private clean=false
+  private slowSince=0
+  private pointerDriving=false
   pit?:Pit
   private chassis:Chassis
   private practice:Practice
   private duel?:DuelView
   get level(){return this.duel?.game.level}
   private get stage(){return document.getElementById('stage')!}
-  get mode():'car'|'wheel'|'driver'|'pit'{return this.pit?'pit':this.driver?'driver':this.wheel?'wheel':'car'}
+  get mode():'car'|'wheel'|'driver'|'tcam'|'pit'{return this.pit?'pit':this.driver instanceof TCamera?'tcam':this.driver?'driver':this.wheel?'wheel':'car'}
   constructor(private studio:Studio,private refresh:()=>void,level?:Level,public grid=false,public slot=12){
     const {signal}=this.controller
     sound.driving()
@@ -57,6 +61,7 @@ export class TestStand{
     studio.setWing(0,true)
     const stage=document.getElementById('stage')!
     this.root.id='stand'
+    stage.dataset.driveView='car'
     stage.classList.add('testing')
     stage.append(this.root)
     this.attachLCD()
@@ -82,7 +87,7 @@ export class TestStand{
       if(button.dataset.rig==='launch')this.launch()
       if(button.dataset.rig==='auto'){this.state.auto=!this.state.auto;this.sync()}
       if(button.dataset.rig==='wing')this.wing()
-      if(button.dataset.rig==='seat')this.seat()
+      if(button.dataset.rig==='seat')this.cycleCamera()
       if(button.dataset.rig==='pit')this.enterPit()
       if(button.dataset.rig==='wheel')this.view(!this.wheel)
     }
@@ -205,17 +210,38 @@ export class TestStand{
     this.studio.fixedCamera=undefined
     this.studio.onLook=undefined
     this.stage.classList.remove('driving')
+    this.stage.dataset.driveView='car'
   }
-  seat(){
+  seat(tcam=false){
     if(this.pit)return
-    if(this.driver){this.view(false);return}
     this.view(false)
-    this.driver=new DriverView(this.car,this.studio,()=>{this.studio.changed=true})
+    this.driver=tcam?new TCamera(this.car):new DriverView(this.car,this.studio,()=>{this.studio.changed=true})
     this.studio.fixedCamera=this.driver.camera
     this.studio.onLook=this.driver.look.drag
     this.studio.onDial=this.turnDial
     this.stage.classList.add('driving')
+    this.stage.dataset.driveView=tcam?'tcam':'cockpit'
     this.sync()
+  }
+  cycleCamera(){
+    if(this.driver instanceof TCamera)this.view(false)
+    else this.seat(!!this.driver)
+  }
+  private drivingUI(){
+    const active=!this.pit&&!this.wheel&&!this.lights&&(!this.duel||this.duel.game.started&&!this.duel.game.result)&&!this.practice.choosing
+    const speed=this.state.speed
+    if(!active){this.clean=false;this.slowSince=0}
+    else if(speed>=5){this.clean=true;this.slowSince=0}
+    else if(speed<2.5&&this.clean){
+      const now=performance.now()
+      this.slowSince||=now
+      if(now-this.slowSince>=650)this.clean=false
+    }else this.slowSince=0
+    const hidden=this.clean
+    this.stage.classList.toggle('drive-clean',hidden)
+    this.stage.classList.toggle('drive-keyboard',hidden&&!this.pointerDriving)
+    const dock=document.getElementById('dock')!
+    dock.inert=hidden
   }
   enterPit(){
     if(this.pit||this.duel)return
@@ -253,6 +279,7 @@ export class TestStand{
     if(wheel&&this.duel)return
     this.leaveSeat()
     this.wheel=wheel
+    this.stage.dataset.driveView=wheel?'wheel':'car'
     this.practice.show(!wheel)
     this.dial=undefined
     this.studio.onDial=wheel?this.turnDial:undefined
@@ -300,10 +327,10 @@ export class TestStand{
     if(e.repeat)return true
     if(pedal)this.press(code,pedal)
     else if(code==='KeyR')this.launch()
-    else if(code==='KeyV')this.seat()
+    else if(code==='KeyV')this.cycleCamera()
     else if(code==='KeyP')this.enterPit()
     else if(code==='KeyX')this.wing()
-    else if(code==='KeyC')this.view(!this.wheel)
+    else if(code==='KeyC')this.duel?this.cycleCamera():this.view(!this.wheel)
     else this.shift(code==='KeyE'?1:-1)
     return true
   }
@@ -312,6 +339,7 @@ export class TestStand{
     return this.pulses.has(key)
   }
   private press(id:string|number,input:Input){
+    this.pointerDriving=typeof id==='number'
     if(input==='gas'&&this.lights){
       this.result=this.lights.reaction(performance.now())
       this.lights=undefined
@@ -362,7 +390,8 @@ export class TestStand{
       this.wheel?
       t('拖动方向盘转向 · 松手回正 · 模拟仪表','Drag the wheel to steer · Release to centre · Simulated dash'):
       t('长按油门加速 · A / D 转向','Hold throttle · A / D to steer')
-    query('[data-rig=seat] span').textContent=this.driver?t('整车','Car'):t('驾驶','Driver')
+    query('[data-rig=seat] span').textContent=this.driver instanceof TCamera?t('整车','Car'):this.driver?'T-Cam':t('驾驶','Driver')
+    query('[data-rig=seat]').title=t('切换座舱、T-Cam、整车视角 · V','Cycle cockpit, T-Cam, full car · V')
     query('[data-rig=seat]').setAttribute('aria-pressed',String(!!this.driver))
     query('[data-rig=wheel] span').textContent=this.wheel?t('整车','Full car'):t('方向盘','Wheel')
     this.last=''
@@ -410,7 +439,8 @@ export class TestStand{
     if(!this.driver)pad.orbit(this.studio,dt,this.pit?.15:.035)
     if(this.pit){this.pit.gamepad(pad);return}
     if(pad.pressed(1)){this.enterPit();return}
-    if(pad.pressed(3))this.seat()
+    if(pad.pressed(3))this.cycleCamera()
+    if(pad.gas||pad.brake||pad.steer)this.pointerDriving=false
     if(pad.pressed(0))this.wing()
     if(pad.pressed(4))this.shift(-1)
     if(pad.pressed(5))this.shift(1)
@@ -422,17 +452,18 @@ export class TestStand{
     }
   }
   tick(dt:number){
-    if(this.practice.choosing){this.releaseAll();this.pad.guard();sound.stopEngine();return false}
+    if(this.practice.choosing){this.drivingUI();this.releaseAll();this.pad.guard();sound.stopEngine();return false}
     this.gamepad(dt)
-    if(this.duel?.game.result)return false
+    if(this.duel?.game.result){this.drivingUI();return false}
     if(this.lights)this.signal()
     const b=this.state,last=b.gear,prev=b.steer,speed=b.speed
     const pedal=this.heldInput('gas')?1:Math.max(this.pad.gas,this.lights||this.pit?0:this.instruments.gas)
     const stop=this.pit||this.heldInput('brake')?1:Math.max(this.pad.brake,this.instruments.brake)
-    if(this.duel&&!this.duel.ready(pedal))return false
+    if(this.duel&&!this.duel.ready(pedal)){this.drivingUI();return false}
     b.dynamics.compound=this.car.compound??'soft'
     b.step(dt,pedal,stop,this.pit?0:this.dial??b.assisted(+this.heldInput('right')- +this.heldInput('left')||this.pad.steer))
     this.duel?.step(dt)
+    this.drivingUI()
     this.instruments.update(b,!this.pit&&!this.lights)
     if(!this.pit)this.practice.step(b,dt)
     this.practice.show(!this.pit&&!this.wheel)
@@ -476,7 +507,9 @@ export class TestStand{
     this.studio.onDial=undefined
     this.controller.abort()
     this.root.remove()
-    document.getElementById('stage')!.classList.remove('testing')
+    this.stage.classList.remove('testing','drive-clean','drive-keyboard')
+    delete this.stage.dataset.driveView
+    document.getElementById('dock')!.inert=false
     if(this.screen){
       this.screen.removeFromParent()
       this.screen.material.map?.dispose()

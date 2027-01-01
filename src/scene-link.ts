@@ -24,7 +24,7 @@ export type Scene={
   extra?:string[],extraDrivers?:(number|undefined)[],metric?:Metric,
   split?:number,layer?:string,only?:boolean,pose?:Pose,solo?:boolean,ghost?:boolean,explode?:number,aero?:number,conventional?:boolean,
   airspeed?:number,pace?:number,density?:number,band?:number,colours?:boolean,fan?:boolean,fog?:boolean,thin?:boolean,wake?:boolean,
-  tour?:number,route?:Route,duel?:Level,grid?:boolean,slot?:number,test?:'car'|'wheel'|'driver'|'pit',round?:string,pair?:boolean,time?:number,date?:string,row?:number
+  tour?:number,route?:Route,duel?:Level,grid?:boolean,slot?:number,test?:'car'|'wheel'|'driver'|'tcam'|'pit',round?:string,pair?:boolean,time?:number,date?:string,row?:number
 }
 
 const modes:Mode[]=['studio','parts','wind','evo','compare','telemetry','lab']
@@ -53,12 +53,12 @@ export function readScene(hash:string,teams:readonly TeamID[],parts:readonly Par
   const sheet=p.get('sheet')
   const test=p.get('test')
   const profile=p.get('course') as Profile,seed=p.get('seed')
-  const route=mode==='studio'&&(test==='driver'||test==='car'||test==='wheel')&&profiles.includes(profile)&&seed&&/^[1-9]\d{4}$/.test(seed)
+  const route=mode==='studio'&&(test==='driver'||test==='tcam'||test==='car'||test==='wheel')&&profiles.includes(profile)&&seed&&/^[1-9]\d{4}$/.test(seed)
     ?{profile,seed:Number(seed)}:undefined
   const pace=p.get('duel') as Level
   const duel=route?.profile==='circuit'&&validSecond&&levels.includes(pace)?pace:undefined
   const lab=mode==='lab'?{name:part??'freeze',values:p}:undefined
-  return {team,mode:mode as Mode,lab,route,duel,slot:number(p,'slot',1,22),grid:!!duel&&p.get('grid')==='1',tour:mode==='studio'&&!test?number(p,'tour',1,6):undefined,test:mode==='studio'&&(test==='car'||test==='wheel'||test==='driver'||test==='pit')?test:undefined,language:p.get('lang')==='en'?'en':'zh-CN',
+  return {team,mode:mode as Mode,lab,route,duel,slot:number(p,'slot',1,22),grid:!!duel&&p.get('grid')==='1',tour:mode==='studio'&&!test?number(p,'tour',1,6):undefined,test:mode==='studio'&&(test==='car'||test==='wheel'||test==='driver'||test==='tcam'||test==='pit')?test:undefined,language:p.get('lang')==='en'?'en':'zh-CN',
     part:parts.includes(part as Part)?part:undefined,
     secondary:validSecond,extra,extraDrivers,metric:sheet==='model'||sheet==='files'?sheet:'lap',
     pose:poses.includes(pose as Pose)&&(pose!=='plate'||mode==='studio')?pose as Pose:undefined,
