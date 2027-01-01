@@ -19,6 +19,7 @@ export class Opening {
   private run:LaunchRun
   private readout:HTMLElement
   private gear:HTMLElement
+  private percent:HTMLElement
   private running=false
   private keyboard=false
   private pointer=false
@@ -45,9 +46,10 @@ export class Opening {
         <strong>${lap.driver}</strong></div></div>
       <div class="launch-meter"><b>000</b><span><em>N</em>KM/H</span><i></i></div>
       <button type="button" data-launch aria-keyshortcuts="Space">
-        <span class="pedal" aria-hidden="true"></span><span class="pedal-label">${t('按住加速','Hold throttle')}</span><kbd>${t('空格','SPACE')}</kbd></button>`
+        <span class="pedal" aria-hidden="true"></span><span class="pedal-label">${t('按住加速','Hold throttle')}</span><kbd>${t('空格','SPACE')}</kbd><output aria-live="off">0%</output></button>`
     this.readout=this.root.querySelector('.launch-meter b')!
     this.gear=this.root.querySelector('em')!
+    this.percent=this.root.querySelector('[data-launch] output')!
     document.body.classList.add('launching')
     document.querySelector('#stage')!.append(this.root)
     this.controls.forEach(el=>el.inert=true)
@@ -121,13 +123,16 @@ export class Opening {
       this.s.resize()
     }
     const holding=this.pointer||this.keyboard
-    if(!holding&&!this.run.arriving&&!this.run.car.speed&&!this.run.pedal)return false
+    if(!holding&&!this.run.arriving&&!this.run.car.speed&&!this.run.charge&&!this.run.pedal)return false
     this.run.tick(dt,holding)
     if(this.run.done){this.stop();return true}
-    const {progress:t,car:b,pedal,travel}=this.run
-    this.root.classList.toggle('pressed',holding)
-    this.root.classList.toggle('coasting',this.run.arriving)
-    this.root.style.setProperty('--boost',String(pedal))
+    const {progress:t,car:b,charge,travel}=this.run
+    this.root.classList.toggle('pressed',holding&&!this.run.arriving)
+    this.root.classList.toggle('charged',charge>0)
+    this.root.classList.toggle('coasting',this.run.arriving&&charge===0)
+    this.root.style.setProperty('--boost',String(charge))
+    const value=Math.round(charge*100)+'%'
+    if(this.percent.textContent!==value)this.percent.textContent=value
     this.root.style.setProperty('--rpm',String(Math.max(0,(b.rpm-3500)/8500)))
     this.s.car.roll(travel)
     this.lights.update(travel,b.speed,1-smootherstep(t,.68,.92),dt)

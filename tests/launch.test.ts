@@ -38,6 +38,25 @@ test('lift off immediately cuts power, coasts to rest, then waits for another pr
   run.tick(.2,true)
   assert.ok(run.progress>pos)
 })
+test('charge fills, falls independently of tractive power and resumes mid-bar',()=>{
+  for(const fps of [15,30,60,144]){
+    const run=new LaunchRun('fer')
+    const hold=(gas:boolean,n:number)=>{for(let i=0;i<n;i++)run.tick(1/fps,gas)}
+    hold(true,Math.round(.55*fps))
+    assert.ok(Math.abs(run.charge-.5)<.04)
+    hold(true,fps)
+    assert.equal(run.charge,1)
+    const speed=run.car.speed
+    hold(false,Math.round(.69*fps))
+    assert.equal(run.pedal,0)
+    assert.ok(run.charge>.54&&run.charge<.62&&run.car.speed<speed)
+    const before=run.charge
+    hold(true,Math.round(.2*fps))
+    assert.ok(run.charge>before&&run.charge<.9)
+    hold(false,2*fps)
+    assert.equal(run.charge,0)
+  }
+})
 test('full run and lift-off work across teams and refresh rates',()=>{
   for(const {id} of teams)assert.ok(drive(id,false,60).peak>300)
   const ref=drive('fer',true,60)
