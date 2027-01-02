@@ -9,6 +9,12 @@ const rubber={
   medium:{mu:.975,optimum:96, life:7.2e6},
   hard:  {mu:.95, optimum:100,life:9.4e6}
 }
+/** Open-loop compound/condition coefficient, before load, slip or surface effects. */
+export function rubberCondition(compound:Compound,temperature:number,wear:number){
+  const r=rubber[compound],diff=temperature-r.optimum
+  const window=1-Math.min(.32,(diff>0?.000093:.00006)*diff**2)
+  return r.mu*window*(1-.09*wear-.20*clamp((wear-.7)/.3)**2)
+}
 export class Contact {
   // Rim speed = angular velocity times rolling radius, in m/s. This lets
   // the solver use equivalent translational inertia J/r² and forces in N.
@@ -58,11 +64,9 @@ export class Contact {
     const road=1-.27*this.runoff-.135*this.kerb
     const rubberType=rubber[compound]
     const diff=this.temperature-rubberType.optimum
-    const window=1-Math.min(.32,(diff>0?.000093:.00006)*diff**2)
-    const condition=1-.09*this.wear-.20*clamp((this.wear-.7)/.3)**2
     // Vertical load sensitivity and a lower sliding coefficient beyond peak.
     const grip=this.grip=normal*(this.front?1.78:2.14)*Math.pow(Math.max(450,normal)/2000,-.115)*
-      road*surfaceGrip*rubberType.mu*window*condition*(1-.24*this.sliding)*(1-.76*flat)
+      road*surfaceGrip*rubberCondition(compound,this.temperature,this.wear)*(1-.24*this.sliding)*(1-.76*flat)
     const denom=Math.max(3,Math.abs(speed))
     this.angle=Math.atan2(sideways,denom)
     // Relax lateral deformation over a travelled length, with a finite

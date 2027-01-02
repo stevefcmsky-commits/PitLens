@@ -1,4 +1,5 @@
 import {Dynamics} from './dynamics.ts'
+import {clamp,rubberCondition} from './contact.ts'
 import type {DrivePath} from './drive-path.ts'
 import ratios from '../data/transmission.json' with {type:'json'}
 
@@ -13,15 +14,25 @@ export const gearLabel=(gear:number)=>gear<0?'R':gear===0?'N':String(gear)
 // their own Ackermann geometry (roadAngle), independent of handwheel travel.
 export const lock=Math.PI
 
-// Driver aid, upstream of the wheel dynamics. A driver eases pressure as
-// downforce falls and as steering takes up grip. Never sample wheel speed
-// or cancel a lock. Wet roads, bias, damage and excessive turn-in still matter.
-export function releaseCurve(pedal:number,kmh:number,rack:number){
+// Explicit driver aid, upstream of wheel dynamics. Open-loop pressure
+// scheduling imitates a progressive squeeze, falling aero load, and
+// brake release before turn-in, with coarse known tyre condition.
+// It never reads slip, lock flags, rotational speeds or friction feedback,
+// changes bias or pulses pressure. Disabling it retains a raw brake pedal.
+const smooth=(x:number)=>x*x*(3-2*x)
+export function releaseCurve(pedal:number,kmh:number,rack:number,condition=1){
   if(pedal<=.42)return pedal
-  const t=Math.min(1,Math.max(0,(kmh-55)/165))
-  const straight=.773+.227*t*t*(3-2*t)
-  const turn=Math.min(1,Math.abs(rack)*Math.min(1,kmh/65)*7)
-  const peak=straight-.23*turn*turn*(3-2*turn)
+  const t=clamp((kmh-50)/170)
+  const straight=.755+.245*smooth(t)
+  // Lateral acceleration demand rises with speed squared. Estimate the
+  // fraction of a generic dry car's lateral capacity used by the command.
+  // Use the rack, not the wheel-speed/tyre-force state.
+  const speed=kmh/3.6
+  const lateral=speed*speed*Math.abs(Math.tan(rack*.30))/(3.4*9.81)
+  const turn=clamp(lateral/(1.25+.00043*speed*speed))
+  // Extra fixed margin on badly degraded rubber accounts for uncertain grip.
+  const available=clamp(condition-.055*clamp((.90-condition)/.15),.56,1)
+  const peak=Math.max(.46,(straight-.32*smooth(turn))*available)
   return .42+(pedal-.42)*(peak-.42)/.58
 }
 export type Input='gas'|'brake'|'left'|'right'
@@ -116,7 +127,20 @@ export class Bench {
       // Keyboard pressure ramps; analogue controls retain their exact endpoint.
       const limiter=this.pitLimiter&&!reversing&&!neutral?Math.max(0,Math.min(1,(pitSpeedLimit-this.speed)/4)):1
       const target=reverseDrive?brake:stopPressure?0:gas*limiter
-      const pressure=taper?releaseCurve(stopPressure,this.speed,this.steer):stopPressure
+      // Average static condition per axle, keeping the more conservative
+      // axle. The limited runway/kerb allowance is imperfect intentionally:
+      // split-grip and excessive pressure still produce an actual lock.
+      let condition=1
+      if(taper&&stopPressure>.42){
+        const tyres=d.tyres,base=rubberCondition('soft',75,0)
+        const tyreFactor=(i:number)=>{
+          const w=tyres[i]
+          return rubberCondition(d.compound,w.temperature,w.wear)/base*(1-.18*w.runoff-.06*w.kerb)
+        }
+        condition=Math.min(1,(tyreFactor(0)+tyreFactor(1))*.5,(tyreFactor(2)+tyreFactor(3))*.5)
+      }
+      const anticipate=Math.abs(rack)>Math.abs(this.steer)?rack:this.steer
+      const pressure=taper?releaseCurve(stopPressure,this.speed,anticipate,condition):stopPressure
       if(analog){
         this.throttle=target;this.brake=pressure
       }else{
