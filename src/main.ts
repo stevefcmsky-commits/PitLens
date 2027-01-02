@@ -5,7 +5,7 @@ import {Opening} from './opening'
 import {IntroFilm} from './intro-film'
 import {loadFixtures} from './intro-assembly'
 import {setupGlass} from './glass'
-import {lastCar,rememberCar} from './entry-choice'
+import {lastCar,rememberCar,type PickCar} from './entry-choice'
 import {remote} from './remote'
 import {Laboratory} from './lab'
 import type {LabLaunch} from './lab-view'
@@ -41,6 +41,18 @@ function closeTour(){
   tour?.dispose()
   tour=undefined
 }
+// Use the same garage selection transaction in both immersive views.
+const pickShowroomCar:PickCar=async (next,no,signal)=>{
+  if(next!==car()){
+    await s.setFleet([next],signal)
+    s.setWing(0,true)
+    s.setMode('studio')
+  }
+  signal.throwIfAborted()
+  setDriver(next,no)
+  render()
+  rememberCar(next)
+}
 function startTour(page=1){
   if(stand||opening||tour||s.view!=='studio')return
   freeView=false
@@ -54,7 +66,7 @@ function startTour(page=1){
         if(key==='v6')actions('engine')
       }
     }else camera('hero')
-  },share)
+  },share,pickShowroomCar)
 }
 function switchLanguage(){
   document.documentElement.lang=en()?'zh-CN':'en'
@@ -64,18 +76,7 @@ function switchLanguage(){
 function playOpening(intro?:ConstructorParameters<typeof Opening>[5]){
   if(s.view!=='studio'||stand||opening)return
   camera('hero')
-  opening=new Opening(s,()=>{opening=undefined},()=>startTour(),switchLanguage,async (next,no,signal)=>{
-    // A grid choice is a change of car within the intro. Never navigate
-    // through the showroom while waiting for a different team's model.
-    if(next!==car()){
-      await s.setFleet([next],signal)
-      s.setWing(0,true)
-      s.setMode('studio')
-    }
-    setDriver(next,no)
-    render()
-    rememberCar(next)
-  },intro)
+  opening=new Opening(s,()=>{opening=undefined},()=>startTour(),switchLanguage,pickShowroomCar,intro)
 }
 let garageRequest:AbortController|undefined
 async function selectCar(next:Team,keepTest=false){

@@ -4,6 +4,7 @@ import type {Car,Part} from './car'
 import {icon,t,pad,logo,teamName} from './ui'
 import {sampleLap} from './telemetry'
 import {sound} from './sound'
+import {picker,type PickCar} from './entry-choice'
 
 type Chapter={
   key:string,name:string,kicker:string,title:string,text:string,caption:string,datum:string,
@@ -57,6 +58,8 @@ export class Tour{
   private target=0
   private index=-1
   private playing=false
+  private grid?:AbortController
+  private carButton:HTMLButtonElement
   private reduced=matchMedia('(prefers-reduced-motion: reduce)')
   private aim=new Vector3()
   private direction=new Vector3()
@@ -70,16 +73,15 @@ export class Tour{
   get page(){return this.index+1}
   private get end(){return this.pages.length-1}
 
-  constructor(private s:Studio,initial:number,private leave:(action:'exit'|'open',key?:Part)=>void,private share:()=>void){
+  constructor(private s:Studio,initial:number,private leave:(action:'exit'|'open',key?:Part)=>void,private share:()=>void,private pick:PickCar){
     this.pages=chapters(s.car)
     this.target=this.progress=clamp(initial-1,0,this.end)
-    const team=s.car.team
     this.root.id='tour'
     this.root.setAttribute('aria-label',t('技术导览','Technical tour'))
     this.backdrop.className='tour-print'
     this.backdrop.setAttribute('aria-hidden','true')
     this.root.innerHTML=`<header><div class="brand">${logo}</div>
-      <span>${teamName(team)}<i></i>${team.car}</span>
+      <button data-tour="choose" aria-haspopup="dialog" class="tour-car"></button>
       <button data-tour="share" aria-label="${t('分享本章','Share chapter')}">${icon('ShareView')}</button>
       <button data-tour="exit">${t('返回展厅','Showroom')} ${icon('X')}</button></header>
       <article aria-live="polite" aria-atomic="true"></article>
@@ -94,6 +96,8 @@ export class Tour{
         <div class="tour-track"><div></div><input aria-label="${t('导览进度','Tour progress')}" type="range" min="0" max="${this.end}" step=".001"></div>
         <div class="tour-nav">${this.pages.map((p,i)=>`<button data-chapter="${i}">${p.name}</button>`).join('')}</div>
       </div>`
+    this.carButton=this.root.querySelector('[data-tour=choose]')!
+    this.carLabel()
     this.range=this.root.querySelector('input')!
     this.paper=this.root.querySelector('article')!
     this.controls=Array.from(this.root.querySelectorAll('[data-chapter]'))
@@ -108,6 +112,36 @@ export class Tour{
     this.seek(this.target)
     s.resize()
     this.root.querySelector<HTMLButtonElement>('[data-tour=exit]')!.focus({preventScroll:true})
+  }
+  private carLabel(){
+    const team=this.s.car.team,lap=sampleLap(team)
+    this.carButton.innerHTML=`<span class="tour-car-identity"><span class="tour-car-team">${teamName(team)}<i></i></span><span class="tour-car-model">${team.car}</span><b>#${lap.number}</b></span><span class="tour-car-action">${icon('ArrowLeftRight',16)}<span>${t('选车','Choose car')}</span></span>`
+    this.carButton.setAttribute('aria-label',t('选择赛车','Choose car')+' · '+team.full+' #'+lap.number+' '+lap.driver)
+    this.carButton.title=lap.driver
+  }
+  private chooseCar(){
+    // Freeze the active shot rather than restart or advance the tour behind the modal.
+    this.move(this.progress,true)
+    this.grid?.abort()
+    const lifetime=this.grid=new AbortController()
+    const dialog=picker(this.s.car.team,lifetime.signal,async(next,no,signal)=>{
+      await this.pick(next,no,signal)
+      signal.throwIfAborted()
+      // Metres, camera framing and driver/PU captions depend on the new car.
+      this.pages=chapters(this.s.car)
+      this.index=-1
+      this.carLabel()
+      this.seek(this.progress)
+      this.s.draw()
+    })
+    document.body.append(dialog)
+    dialog.onclose=()=>{
+      if(this.grid!==lifetime)return
+      lifetime.abort();this.grid=undefined
+      this.carButton.focus({preventScroll:true})
+    }
+    dialog.showModal()
+    dialog.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus()
   }
   private play(on:boolean){
     this.playing=on
@@ -130,6 +164,7 @@ export class Tour{
       const action=b.dataset.tour
       if(action==='exit'||action==='open'){this.leave(action,this.pages[this.index].part);return}
       if(action==='share'){this.share();return}
+      if(action==='choose'){this.chooseCar();return}
       if(action==='play'){
         clearTimeout(this.snap)
         if(this.progress>=this.end-.001)this.move(0,true)
@@ -234,6 +269,7 @@ export class Tour{
   }
   next(){this.move(this.index+1)}
   dispose(){
+    this.grid?.abort();this.grid=undefined
     this.events.abort()
     clearTimeout(this.snap)
     this.root.remove();this.backdrop.remove()
