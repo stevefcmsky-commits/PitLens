@@ -17,7 +17,7 @@
 
 ### Opening assembly Foley
 
-The five-second opening mixes continuous real machine recordings with short damped tool contacts. The motor load envelopes follow the current 30 Hz part-motion timeline. These are CC0 field recordings, not actual F1 factory recordings; no music or broadcast audio is used.
+The five-second opening progresses from restrained carrier movement to hydraulic seating, panel closure and wheel-tool locks, then briefly reveals the finished car with a historical racing engine sound. The mechanical and vehicle field recordings are edited to match the current 30 Hz assembly timeline. They are not current team-specific factory or engine recordings; no music or broadcast audio is used.
 
 - [scissor lifts machines up down hydraulic movements2.flac](https://freesound.org/people/kyles/sounds/637811/) by kyles ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): hydraulic lifting machinery.
 - [Motors_Linear_Actuator_Table_Lifter](https://freesound.org/people/SoundsofTheMachine/sounds/754342/) by SoundsofTheMachine ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): electric actuator.
@@ -30,7 +30,10 @@ The five-second opening mixes continuous real machine recordings with short damp
 - [Metal Latch](https://freesound.org/people/mm4wood/sounds/760626/) by mm4wood ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): damped individual locking contacts.
 - [Ratchet Wrench Fast Multiple](https://freesound.org/people/Rudmer_Rotteveel/sounds/591529/) by Rudmer_Rotteveel ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): short fastening clicks.
 
-The high-quality public previews were decoded to 48 kHz, 16-bit PCM and edited with tools/intro-foley.py. Use the WAV filenames hydraulic, lift, motor, piston, heavy, air, pneumatic, latch and ratchet respectively. Export the resulting WAV as AAC at 160 kbps with a -0.9 dB output trim. The operating sound preference, autoplay policy and Escape behaviour are unchanged.
+- [ServoMotor.wav](https://freesound.org/people/derjuli/sounds/824121/) by derjuli ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): recorded servo motion.
+- [F1 BR 06 Engine Starts 3.wav](https://freesound.org/people/rfhache/sounds/44764/) by rfhache ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): historical 2006 Brazil Formula 1 engine start, used as a short trimmed, slowed, filtered, mixed stylistic reveal; not a recording of the 2026 SF-26, or any other current car.
+
+The high-quality public previews were decoded to 48 kHz, 16-bit PCM and edited with tools/intro-foley.py. Use the WAV filenames hydraulic, lift, motor, piston, heavy, air, pneumatic, latch, ratchet, servo and f1start respectively. Export the resulting WAV as AAC at 160 kbps with a -1.5 dB output trim. The operating sound preference, autoplay policy and Escape behaviour are unchanged.
 ## 展厅模型
 
 PitLens 参考 [Alpine A526 图集](https://www.formula1.com/en/latest/article/gallery-see-all-the-angles-of-alpines-2026-f1-car.29Ovl5O6FJcTNQgwE4Fuwx)、[F1 技术解析](https://www.formula1.com/en/latest/article/the-fascinating-tech-secrets-of-the-2026-regulations-revealed-by-ferrari-and.3cMuqQXJ7RTqHvGkyV1H8t.3cMuqQXJ7RTqHvGkyV1H8t)、[Haas VF-26 车队资料](https://www.haasf1team.com/season/machine/vf-26)和[哈斯技术分析](https://www.gpblog.com/en/tech/f1-tech-inside-the-technical-solutions-shaping-the-new-haas-vf-26)独立绘制这两辆车。侧面轮廓、公开技术特征用于定位，未公开的截面与内部尺度为近似值。轮胎、管件、紧固件、座椅和操控件使用通用建模工具。方向盘的按钮与屏幕为示意。
