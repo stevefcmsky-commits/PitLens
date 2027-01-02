@@ -142,15 +142,29 @@ export function platform(){
             base+=vec3(.015,.022,.029)*shore*brightness;
             base=mix(base,base*.66,sheen*.56);
             base=mix(base,wet,pool);
-            // Snow grows over the ground, gradually filling the exposed area.
-            // It masks the mirror rather than resembling white water.
-            float drift=.58*terrain(p*1.1+7.)+.3*terrain(p*2.9+11.)+.12*terrain(p*9.4);
-            float snow=smoothstep(drift-.065,drift+.04,studioSnow*1.05)*smoothstep(.01,.10,studioSnow);
-            float powder=terrain(p*38.)*.06+terrain(p*103.)*.055;
-            float windDrift=terrain(p*3.6)*.16+terrain(p*15.)*.045;
-            vec3 snowColor=vec3(.41,.48,.55)+powder+windDrift;
-            snowColor*=mix(.41,1.,brightness)+sweep*.16;
-            base=mix(base,snowColor,snow*.97);
+            // Snow grows as a continuous thin dusting first, then becomes an
+            // opaque blanket. Multi-scale grain and diffuse height shading
+            // prevent stark white islands or glossy black gaps in fresh snow.
+            float drift=.55*terrain(p*.72+7.)+.30*terrain(p*2.25+11.)+.15*terrain(p*6.5);
+            float mass=studioSnow*(.79+.42*drift);
+            float fine=terrain(p*64.);
+            float micro=terrain(p*145.);
+            float footprint=min(1.,max(length(dFdx(p)),length(dFdy(p)))*130.);
+            float frost=mix(fine*.62+micro*.38,.5,footprint);
+            float dust=smoothstep(.015,.45,mass)*.32;
+            float blanket=smoothstep(.20,.77,mass)*.72;
+            float snow=clamp(dust+blanket,0.,1.);
+            // Thin cover still exposes underlying ground, but the ice/black
+            // surface loses most of its mirror response as crystals arrive.
+            float snowTexture=(frost-.5)*.17;
+            float xSlope=terrain((p+vec2(.029,0.))*6.5)-terrain((p-vec2(.029,0.))*6.5);
+            float ySlope=terrain((p+vec2(0.,.029))*6.5)-terrain((p-vec2(0.,.029))*6.5);
+            float reliefShade=clamp(.97+xSlope*.085-ySlope*.075,.88,1.06);
+            float lightLevel=mix(.48,1.02,brightness)+sweep*.14;
+            vec3 snowColor=(vec3(.63,.65,.665)+(drift-.5)*.045+snowTexture)*reliefShade*lightLevel;
+            float grainCover=smoothstep(.02,.42,mass)*(.83+.17*frost);
+            vec3 frostBase=mix(base,base*.50+vec3(.046,.054,.059),grainCover);
+            base=mix(frostBase,snowColor,snow);
           }
           float fade=1.-smoothstep(2.7,8.,radius);
           gl_FragColor=vec4(base,fade);

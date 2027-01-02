@@ -132,14 +132,18 @@ export class BodyWeather{
               // recedes from those same patches as it melts. Steep, shaded
               // and downward-facing panels cannot grow the powder layer.
               if(bodySnow>0.){
-                float grain=bodySample(p,n,13.).a;
-                float cloud=bodySample(p,n,1.2).a;
-                float driftThreshold=.25+.57*cloud+.18*bodySample(p,n,3.2).a;
-                float holding=smoothstep(.28,.86,up)*sky;
-                snowLayer=smoothstep(driftThreshold-.11,driftThreshold+.09,bodySnow*holding*1.24)*smoothstep(.38,.8,up);
-                vec3 snowColor=vec3(.63,.70,.78)+vec3((grain-.5)*.15+(cloud-.5)*.035);
-                diffuseColor.rgb=mix(diffuseColor.rgb,snowColor,snowLayer*.97);
-                bodyHeight=mix(bodyHeight,(.0008+.0027*cloud+.00145*grain)*snowLayer,snowLayer);
+                float grain=bodySample(p,n,19.).a;
+                float cloud=bodySample(p,n,2.8).a;
+                float holding=smoothstep(.23,.87,up)*sky;
+                float deposition=bodySnow*holding*(.78+.44*cloud);
+                float dust=smoothstep(.025,.43,deposition)*.28;
+                float cover=smoothstep(.26,.82,deposition)*.76;
+                snowLayer=clamp(dust+cover,0.,1.)*(.86+.14*grain);
+                vec3 snowColor=vec3(.71,.73,.76)+vec3((grain-.5)*.105+(cloud-.5)*.025);
+                diffuseColor.rgb=mix(diffuseColor.rgb,snowColor,snowLayer);
+                // Relief is shallow on a dusted panel; deeper deposited
+                // crystals accentuate folds and the wind-exposed edges.
+                bodyHeight=mix(bodyHeight,(.00035+.0042*deposition+.0013*grain)*snowLayer,snowLayer);
               }
             }`)
           .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
