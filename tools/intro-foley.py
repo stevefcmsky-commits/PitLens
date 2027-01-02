@@ -88,6 +88,25 @@ def cut(name,start,dur,rate=1.):
     return samples
 
 
+# Only existing heavy frame/bulkhead/gearbox seating thuds and actual
+# metal closure recordings are raised. Carbon trim, screw clicks, wheel
+# tools, movement, air releases, workshop and engine are not raised.
+metal_boost={
+    "survival cell seat / latch":("hydraulic",2.2),
+    "support table raises seat / latch":("latch",1.9),
+    "V6 cam covers illustrative internal seat":("latch",1.9),
+    "power unit / electric module seat / latch":("hydraulic",2.2),
+    "gearbox input shaft illustrative internal seat":("latch",1.9),
+    "gearbox rear casing illustrative internal seat":("hydraulic",2.2),
+    "gearbox seat / latch":("hydraulic",2.2),
+    "floor sustained fitting":("latch",1.9),
+    "floor seat / latch":("hydraulic",2.2),
+    "rear cell structure seat / latch":("hydraulic",2.2),
+    "rear brake - far seat / latch":("latch",1.9),
+    "engine cover / exhaust seat / latch":("hydraulic",2.2),
+}
+
+
 def mix(label,kind,keys,name,t,start,dur,rms,pan=0,lp=1850,body=.25,fi=.014,fo=.06,rate=1.,env=None,hp=45):
     a=list(filtered(cut(name,start,dur,rate),hp,lp,body))
     if not a:
@@ -107,7 +126,11 @@ def mix(label,kind,keys,name,t,start,dur,rms,pan=0,lp=1850,body=.25,fi=.014,fo=.
         trim_db=-4.
     elif foreground and "wheel/hub" in label and name in ("heavy","airlow"):
         trim_db=-3.
-    trim=10**(trim_db/20)
+    boost_db=0.
+    if foreground and label in metal_boost:
+        source_name,boost_db=metal_boost[label]
+        assert source_name==name and trim_db==0.,label
+    trim=10**((trim_db+boost_db)/20)
     l,r=math.sqrt((1-pan)/2),math.sqrt((1+pan)/2)
     for i,x in enumerate(a):
         k=round(t*SR)+i
@@ -121,7 +144,7 @@ def mix(label,kind,keys,name,t,start,dur,rms,pan=0,lp=1850,body=.25,fi=.014,fo=.
         dest_r[k]+=r*y
     cues.append({"label":label,"kind":kind,"tracks":keys,"source":name,
                  "start":round(t,4),"duration":round(min(AUDIO_SECONDS-t,dur),4),
-                 "pan":pan,"sourceStart":start,"trimDb":trim_db})
+                 "pan":pan,"sourceStart":start,"trimDb":trim_db,"metalSeatBoostDb":boost_db})
 
 
 def stereo_mix(label,kind,name,t,start,dur,rms,lp=3200,body=.25,fi=.025,fo=.12,hp=45):
@@ -421,7 +444,7 @@ coverage={k for s in spans for k in s["tracks"]}
 report={"frameRate":30,"seconds":ANIMATION_SECONDS,"audioSeconds":AUDIO_SECONDS,"motionGroups":spans,"illustrativeInternalGroups":internal_report,
         "voices":sorted(cues,key=lambda c:c["start"]),"coveredTracks":sorted(coverage),
         "uncoveredMotionTracks":sorted(set(positions)-coverage),
-        "foregroundGainDb":2.6,"screwEdgeEqDb":-4.5,"fastenerTrimDb":-4,"wheelGunTrimDb":-3,"travelPerspective":"Four sustained recorded roles; every group track contributes its actual movement to the corresponding role. Foreground prioritized contacts are physically grouped. No new assembly motion is implied.",
+        "foregroundGainDb":2.6,"screwEdgeEqDb":-4.5,"fastenerTrimDb":-4,"wheelGunTrimDb":-3,"metalSeatBoostDb":metal_boost,"travelPerspective":"Four sustained recorded roles; every group track contributes its actual movement to the corresponding role. Foreground prioritized contacts are physically grouped. No new assembly motion is implied.",
         "scopeNote":"One coordinated acoustic event for parts sharing one motion; cues are educational sound design, not real factory sequence."}
 if len(sys.argv)>3:
     Path(sys.argv[3]).write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
