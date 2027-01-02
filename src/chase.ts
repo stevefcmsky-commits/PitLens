@@ -146,6 +146,7 @@ export class Chase implements Experiment{
     const {s,deck}=this.ui
     this.controls?.dispose();this.clearRaceCamera();this.dash?.dispose()
     s.setWing(0,true)
+    s.car.showRacer(true);this.leader.showRacer(true)
     s.car.steer(0);this.leader.steer(0);s.car.roll(0);this.leader.roll(0)
     s.car.root.rotation.y=this.leader.root.rotation.y=0
     s.car.pose(0,0);this.leader.pose(0,0)
@@ -342,6 +343,7 @@ export class Chase implements Experiment{
         sound.stopEngine()
         this.race=undefined;this.leader.root.rotation.y=0
         this.ui.s.setWing(this.wing,true)
+        this.ui.s.car.clearRacer();this.leader.clearRacer()
         this.ui.s.car.steer(0);this.ui.s.car.root.rotation.y=0
         this.leader.steer(0);this.shadow.rotation.z=0
         this.base.width(1)
@@ -384,6 +386,7 @@ export class Chase implements Experiment{
     if(this.race)sound.stopEngine()
     this.controls?.dispose();this.clearRaceCamera();this.road?.dispose();this.dash?.dispose()
     s.car.root.rotation.y=0
+    this.ui.s.car.clearRacer();this.leader.clearRacer()
     this.air.dispose();this.base.dispose()
     this.shadow.removeFromParent();this.leader.root.removeFromParent()
     this.leader.root.rotation.y=0;this.leader.roll(0);this.leader.steer(0);this.leader.root.position.set(0,0,0)

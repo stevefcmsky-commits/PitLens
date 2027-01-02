@@ -101,6 +101,7 @@ export class DriverDecals{
   private original?:Texture
   private variant?:CanvasTexture
   private current?:number
+  get number(){return this.current}
   private materials:MeshStandardMaterial[]=[]
   register(m:MeshStandardMaterial){
     // A526 nose has its own surface material but shares the same atlas.

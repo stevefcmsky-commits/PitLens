@@ -13,6 +13,7 @@ import type {Practice} from './practice'
 import type {Studio} from './studio'
 import {t} from './ui'
 import {sound} from './sound'
+import {seasonNumbers,type TeamID} from './teams'
 
 const names=(level:Level)=>level==='club'?t('入门','Club'):level==='sport'?t('竞技','Sport'):t('专业','Pro')
 const description=(level:Level)=>level==='club'?t('宽松制动与较慢起步','Wider braking margin & slower reactions'):level==='sport'?t('主动超车与防守','Active passing & defending'):t('快速起步、晚刹与反击','Fast starts, late braking & counterattacks')
@@ -47,7 +48,7 @@ export class DuelView{
       ?new GridRace(player,b,level,s.car.team.id,slot):new Duel(player,b,level)
     this.shadow=s.shadow.clone()
     if(game instanceof GridRace)this.grid=game
-    else s.scene.add(this.shadow,car.root)
+    else {car.showRacer(true);s.scene.add(this.shadow,car.root)}
     this.root.className='duel-hud'
     this.root.dataset.state='grid'
     this.root.innerHTML=`<div class="duel-row"><strong></strong><span>${grid?' / 22':car.team.car}</span><b></b></div>
@@ -67,12 +68,15 @@ export class DuelView{
       field??=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(models.buffer,'').then(g=>g.scene)
       field.then(template=>{
         if(this.disposed)return
+        const used=new Map<TeamID,Set<number>>([[s.car.team.id,new Set([s.car.numbers.number??s.car.team.no])]])
         for(const d of game.drivers){
           const group=template.getObjectByName(d.id)!.clone() as Group
           const shade=s.shadow.clone()
           shade.position.set(0,-.005,0)
           group.add(shade)
-          this.pack.push(gridModel(group));s.scene.add(group)
+          const roster=used.get(d.id)??new Set<number>(),number=seasonNumbers[d.id].find(n=>!roster.has(n))
+          if(number!==undefined)roster.add(number);used.set(d.id,roster)
+          this.pack.push(gridModel(group,d.id,number));s.scene.add(group)
         }
         this.position()
         button.disabled=false
@@ -184,10 +188,10 @@ export class DuelView{
     this.root.remove()
     this.practice.duel=undefined
     this.disposed=true
-    for(const model of this.pack)model.root.removeFromParent()
+    for(const model of this.pack){model.racer?.dispose();model.root.removeFromParent()}
     this.shadow.removeFromParent()
     const c=this.car
-    c.root.removeFromParent();c.root.visible=true
+    c.clearRacer();c.root.removeFromParent();c.root.visible=true
     c.root.position.set(0,0,0);c.root.rotation.y=0
     c.roll(0);c.steer(0)
   }

@@ -366,6 +366,7 @@ export class Practice {
     if(speed===0||performance.now()-this.lastDraw>50)this.drawMap()
   }
   show(visible:boolean){
+    this.car.showRacer(visible)
     this.ground.visible=this.ceiling.visible=visible
     this.rainMesh.visible=visible&&this.rainMesh.material.opacity>.01
     this.road.mesh.visible=visible&&!!this.path.course
@@ -384,6 +385,7 @@ export class Practice {
     this.car.root.rotation.y=0
   }
   dispose(){
+    this.car.clearRacer()
     this.car.root.rotation.y=0
     this.button.remove()
     if(this.picker?.open)this.picker.close();else this.picker?.remove()

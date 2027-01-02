@@ -71,6 +71,7 @@ export class DriverView{
   private trim:Seat
   private mirrors:Mirrors
   constructor(private car:Car,studio:Studio,changed:()=>void){
+    if(car.racer)car.racer.head.visible=false // First-person lens lives inside its own helmet.
     this.mirrors=new Mirrors(studio,car)
     this.trim=new Seat(car.team.id,changed)
     const dash=car.assemblies.dash!.bounds.getCenter(new T.Vector3())
@@ -127,6 +128,7 @@ export class DriverView{
     this.mirrors.update(cam,this.trim.monitor)
   }
   dispose(){
+    if(this.car.racer)this.car.racer.head.visible=true
     this.mirrors.dispose()
     this.trim.dispose()
     this.restoreHalo?.()

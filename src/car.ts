@@ -10,6 +10,7 @@ import {unpackGrid,type Grid} from './grid'
 import {decodeFields,fieldBytes,type Solutions} from './flow-data'
 import {ExhaustWing} from './ftm'
 import {DriverDecals} from './numbers'
+import {attachRacer,racerMount,type RacerFigure} from './racer-model'
 import {Assemblies} from './assemblies'
 import {flapAngle,wing} from './wing'
 import {rearLink} from './rear-link'
@@ -83,6 +84,20 @@ export class Car {
     this.compound=compound
     this.restoreTyres=fitTyres(this,compound)
   }
+  racer?:RacerFigure
+  showRacer(visible:boolean){
+    if(visible&&!this.racer){
+      const mount=racerMount(this.team.id),dash=this.assemblies.dash!,halo=this.specimen('halo')!
+      const d=dash.bounds.getCenter(new T.Vector3())
+      mount.eye.set(d.x+.307,Math.max(d.y+.126,Math.min(d.y+.138,halo.center.y+halo.size.y/2-.106)),0)
+      const wheel=this.assemblies.handwheel
+      if(wheel&&wheel.size.x<.32&&wheel.size.z<.45)mount.pivot.copy(wheel.centre)
+      mount.staticWheel=false
+      this.racer=attachRacer(this.specimen('cockpit')!.group,this.team.id,this.numbers.number,mount)
+    }
+    if(this.racer)this.racer.root.visible=visible
+  }
+  clearRacer(){this.racer?.dispose();this.racer=undefined}
   afterPose?:()=>void
   readonly wheels:{pivot:T.Group,spin:T.Group,radius:number,brake?:T.Group}[]=[]
   steer(command:number){
@@ -95,6 +110,7 @@ export class Car {
       if(brake)brake.rotation.y=pivot.rotation.y
     }
     this.assemblies.steering=-command*lock
+    this.racer?.steer(command)
   }
   get frontRadius(){return this.wheels.find(w=>w.pivot.position.x<0)?.radius??.355}
   roll(travel:number){
@@ -314,6 +330,7 @@ export class Car {
     this.root.updateMatrixWorld(true)
   }
   dispose(){
+    this.clearRacer()
     this.restoreTyres?.()
     this.numbers.dispose()
     const textures=new Set<T.Texture>()
