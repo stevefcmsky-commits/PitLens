@@ -53,9 +53,15 @@ export class IntroFilm {
   reveal(finish:()=>void){
     if(this.events.signal.aborted)return
     this.finish=finish
+    // Required assets are available: Escape/Skip must already work, even
+    // while the opaque loader covers the last GPU/compositor warm-up.
     this.loader.dataset.resourcesReady='1'
-    this.loader.classList.add('assembling')
     this.skip.hidden=false
+  }
+  begin(){
+    if(!this.finish||this.events.signal.aborted)return
+    this.loader.classList.add('assembling')
+    this.ready=true
   }
   private play(){
     const audio=this.audio

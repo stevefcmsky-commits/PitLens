@@ -160,6 +160,9 @@ export class Opening {
         this.assemblyProgress=frame/150
         s.draw()
       }
+      // Flush the GPU's priming work while it is still hidden. Otherwise its
+      // asynchronous first-pass compilation can stall the first public frame.
+      s.renderer.getContext().finish()
       // Rasterize the labels and glass on a priming frame under the opaque
       // loader. Otherwise the very first reveal can stall the compositor.
       this.root.style.setProperty('--assembly-ui','.001')
@@ -167,14 +170,15 @@ export class Opening {
       this.wall.style.translate='0 52%'
       this.wall.style.opacity='.001'
       intro.film.reveal(this.finishAssembly)
-      let last=0,frames=0
+      let last=0,frames=0,stable=0
       const ready=(now:number)=>{
-        if(signal.aborted)return
-        // Let pending driver work drain before starting the sound clock.
-        const stable=now-last<42
+        if(signal.aborted||!this.assembly)return
+        // Keep the loading cover in place until several consecutive
+        // compositor frames have arrived. Escape stays available after ready.
+        stable=last>0&&now-last<42?stable+1:0
         last=now
-        if(++frames<4||(!stable&&frames<8))requestAnimationFrame(ready)
-        else intro.film.ready=true
+        if(++frames<4||(stable<3&&frames<20))requestAnimationFrame(ready)
+        else intro.film.begin()
       }
       requestAnimationFrame(ready)
     }
