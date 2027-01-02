@@ -27,7 +27,10 @@ The five-second opening mixes continuous real machine recordings with short damp
 - [Air Impact Wrench](https://freesound.org/people/sevenbsb/sounds/349398/) by sevenbsb ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): pneumatic wrench.
 - [Pneumatic sound effect of screen printing machine](https://freesound.org/people/JappeHallunken/sounds/501304/) by JappeHallunken ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): pneumatic release.
 
-The high-quality public previews were decoded to 48 kHz, 16-bit PCM and edited with tools/intro-foley.py. Use the WAV filenames hydraulic, lift, motor, piston, heavy, air and pneumatic respectively. Export the resulting WAV as AAC at 160 kbps with a -2.7 dB output trim. The operating sound preference, autoplay policy and Escape behaviour are unchanged.
+- [Metal Latch](https://freesound.org/people/mm4wood/sounds/760626/) by mm4wood ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): damped individual locking contacts.
+- [Ratchet Wrench Fast Multiple](https://freesound.org/people/Rudmer_Rotteveel/sounds/591529/) by Rudmer_Rotteveel ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): short fastening clicks.
+
+The high-quality public previews were decoded to 48 kHz, 16-bit PCM and edited with tools/intro-foley.py. Use the WAV filenames hydraulic, lift, motor, piston, heavy, air, pneumatic, latch and ratchet respectively. Export the resulting WAV as AAC at 160 kbps with a -0.9 dB output trim. The operating sound preference, autoplay policy and Escape behaviour are unchanged.
 ## 展厅模型
 
 PitLens 参考 [Alpine A526 图集](https://www.formula1.com/en/latest/article/gallery-see-all-the-angles-of-alpines-2026-f1-car.29Ovl5O6FJcTNQgwE4Fuwx)、[F1 技术解析](https://www.formula1.com/en/latest/article/the-fascinating-tech-secrets-of-the-2026-regulations-revealed-by-ferrari-and.3cMuqQXJ7RTqHvGkyV1H8t.3cMuqQXJ7RTqHvGkyV1H8t)、[Haas VF-26 车队资料](https://www.haasf1team.com/season/machine/vf-26)和[哈斯技术分析](https://www.gpblog.com/en/tech/f1-tech-inside-the-technical-solutions-shaping-the-new-haas-vf-26)独立绘制这两辆车。侧面轮廓、公开技术特征用于定位，未公开的截面与内部尺度为近似值。轮胎、管件、紧固件、座椅和操控件使用通用建模工具。方向盘的按钮与屏幕为示意。

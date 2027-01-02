@@ -83,6 +83,18 @@ speed = [(0,.76),(.35,.89),(.61,.98),(.82,.81),(1.18,1.02),
          (3.88,.78),(4.3,.66),(5.,.53)]
 
 
+# Locking events follow the fitted groups, with a smooth ~3 dB space made
+# for the foreground transient in the continuous machine bed. No gated gaps.
+seats = (.60, 1.40, 1.90, 2.27, 2.93, 3.43, 3.73, 3.83, 4.26)
+
+
+def duck(t):
+    depth = 0.
+    for seat in seats:
+        pulse = smooth(seat-.06,seat,t)*(1-smooth(seat+.016,seat+.17,t))
+        depth = max(depth,pulse)
+    return 1-.29*depth
+
 def bed(name, start, rate, rms, pan, lowpass, body, amount):
     signal = sound(name)
     j = start*SR
@@ -96,7 +108,7 @@ def bed(name, start, rate, rms, pan, lowpass, body, amount):
     clip = list(filter_clip(warped,45,lowpass,body))
     def env(t):
         # No gated rests. All shifts carry one machine texture to the next.
-        return amount*(.12+.88*contour(load,t))*smooth(0,.10,t)*(1-smooth(4.53,5,t))
+        return amount*(.12+.88*contour(load,t))*smooth(0,.10,t)*(1-smooth(4.53,5,t))*duck(t)
     mix(clip,0,rms,pan,env)
 
 
@@ -114,23 +126,40 @@ def detail(name, t, start, duration, rms, pan, lowpass=1200,
     clip=list(filter_clip(frames,65,lowpass,body))
     return mix(clip,t,rms,pan,lambda s:smooth(0,fadein,s)*(1-smooth(duration-fadeout,duration,s)))
 
-# Avoid the earlier exposed cast-iron clangs and ratchets entirely. These
-# three short damped mechanical contacts are integrated below the motor bed.
-# The smooth current texture continues between each action.
-detail("piston",.48,.10,.40,.049,-.14,550,.05,.14,.4)
-detail("heavy",1.32,.08,.30,.079,.08,620,.015,.14,.5)
-detail("piston",1.8,.30,.36,.055,.08,620,.04,.14,.4)
-detail("pneumatic",2.10,.12,.32,.043,-.18,1350,.045,.13,.15)
-detail("pneumatic",2.84,1.7,.38,.056,.12,1500,.025,.12,.15)
-# Real wheel-gun engagement; low-pass eliminates the striking metal ring.
-detail("heavy",3.64,.07,.29,.095,-.25,1200,.025,.08,.35)
-detail("air",3.73,1.97,.28,.085,.28,1500,.024,.10,.30)
-# Pressure-release and deceleration continue into the final locked hero.
-detail("pneumatic",3.90,2.10,.31,.061,0,1350,.025,.12,.20)
-detail("piston",4.10,.89,.43,.045,0,700,.06,.17,.35)
-
+# The low-mid motor bed is unchanged as a texture. Actual seat/lock cues
+# are individually articulated: hard stops, close bolt clicks and pneumatic
+# tools. No free-running cast-iron impact or exposed metallic resonance.
+# Cell/support seating (frame 18) and early mechanical fastener.
+detail("piston",.45,.10,.39,.082,-.14,680,.035,.11,.42)
+detail("latch",.568,.35,.12,.112,-.14,1600,.008,.035,.35)
+detail("heavy",.572,.07,.12,.091,-.09,850,.009,.044,.45)
+# V6 joins the survival cell (frame 42); substantial damped tool contact.
+detail("heavy",1.365,.06,.22,.155,.08,1050,.009,.08,.45)
+detail("latch",1.374,8.224,.10,.081,.14,1750,.006,.03,.25)
+detail("ratchet",1.46,3.215,.15,.068,.14,1800,.006,.035,.20)
+# Floor/gearbox settle (frame 57/58).
+detail("piston",1.78,.30,.35,.085,.08,680,.035,.11,.40)
+detail("latch",1.878,25.708,.10,.119,.04,1700,.007,.035,.32)
+detail("heavy",1.873,.071,.14,.101,.06,930,.009,.052,.38)
+# Cockpit drops into its final mounting position (frame 68).
+detail("pneumatic",2.10,.12,.30,.065,-.18,1450,.035,.09,.15)
+detail("latch",2.247,31.558,.12,.108,-.16,1800,.007,.043,.30)
+# Carbon body sections close and engage their tabs (frame 88).
+detail("pneumatic",2.82,1.70,.30,.070,.12,1500,.02,.09,.15)
+detail("latch",2.898,33.883,.10,.108,.17,1800,.006,.035,.32)
+# Nose and wings seat (frame 102/105) with short mechanical clicks.
+detail("latch",3.403,47.451,.11,.117,-.20,1800,.006,.035,.33)
+detail("ratchet",3.47,1.926,.15,.075,.12,1850,.008,.035,.20)
+# Rear and front wheels reach hubs (frames 112 and 115), distinct bursts.
+detail("heavy",3.69,.06,.20,.153,-.28,1650,.012,.052,.30)
+detail("air",3.805,1.955,.22,.147,.26,1850,.012,.062,.23)
+detail("ratchet",3.89,4.523,.17,.082,.14,1850,.008,.045,.20)
+# Pressure-release, table settles (frame 128); retain the gradual motor tail.
+detail("pneumatic",3.96,2.10,.27,.067,0,1400,.024,.095,.20)
+detail("piston",4.10,.89,.43,.067,0,740,.05,.15,.38)
+detail("latch",4.234,60.97,.12,.093,0,1500,.006,.051,.40)
 # Peak-aware gain, plus a final ramp down. AAC encoding may add overshoot:
-# leave enough headroom for the final -2.7 dB export trim.
+# leave enough headroom for the final -0.9 dB export trim.
 peak=max(max(map(abs,left)),max(map(abs,right)))
 scale=min(1.15,.80/max(peak,.001))
 pcm=array.array("h")
