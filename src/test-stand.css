@@ -184,10 +184,31 @@
 .course-map i{position:absolute;top:16%;left:0;right:0;color:#f5f8fc;font:600 clamp(10px,1.05vw,15px) Barlow,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.025em;pointer-events:none;text-shadow:0 1px 3px #03050a}
 @media(max-width:520px),(max-height:560px){.course-map i{font-size:9px;top:15%}}
 
-/* Keep the race HUD and camera/exit controls; the selection rail shrinks
-   smoothly to give the road that space. Pointer and touch pedals stay live. */
-body[data-mode=studio] #dock{transition:height .42s cubic-bezier(.22,.61,.36,1),opacity .30s ease,visibility .42s;overflow:hidden}
-#stage.testing.drive-clean + #dock{height:0;opacity:0;visibility:hidden;border-top-width:0;pointer-events:none}
+/* Reserve a stable full-height WebGL canvas during a test drive. Slide the
+   garage away rather than resizing the GPU drawing buffer on every frame.
+   One animated offset synchronizes the rail, road viewport and HUD. */
+@property --drive-rail-space{
+  syntax:"<length>";inherits:true;initial-value:0px
+}
+body[data-mode=studio] main{--drive-rail-space:var(--garage)}
+body[data-mode=studio] main:has(>#stage.testing){
+  position:relative;overflow:hidden;
+  transition:--drive-rail-space .42s cubic-bezier(.22,.61,.36,1)
+}
+body[data-mode=studio] main:has(>#stage.testing:is(.drive-clean,.guided)){--drive-rail-space:0px}
+body[data-mode=studio] #stage.testing :is(#overlay,#horizon){
+  height:calc(100% - var(--bottom) - var(--drive-rail-space))
+}
+body[data-mode=studio] #stage.testing :is(#stand,#pit){bottom:var(--drive-rail-space)}
+body[data-mode=studio] #stage.testing :is(#wheel-stations,.wheel-guide){
+  bottom:calc(var(--bottom) + var(--drive-rail-space))
+}
+body[data-mode=studio] #stage.testing + #dock{
+  position:absolute;inset:auto 0 0;z-index:1;overflow:hidden;
+  transform:translateY(calc(var(--garage) - var(--drive-rail-space)));
+  transition:opacity .30s ease,visibility .42s
+}
+#stage.testing.drive-clean + #dock{opacity:0;visibility:hidden;pointer-events:none}
 #stand .bench-controls>div,#stand .bench-mode button:not([data-rig=seat],[data-do=end-test]){
   transition:opacity .28s ease,transform .35s ease,visibility .33s;
 }
@@ -199,6 +220,6 @@ body[data-mode=studio] #dock{transition:height .42s cubic-bezier(.22,.61,.36,1),
   #stage.drive-keyboard #stand .bench-mode button[data-rig=seat]{margin-left:0}
 }
 @media(prefers-reduced-motion:reduce){
-  body[data-mode=studio] #dock,#stand .bench-controls>div,#stand .bench-mode button{transition-duration:.01s!important}
+  body[data-mode=studio] main:has(>#stage.testing),body[data-mode=studio] #stage.testing + #dock,#stand .bench-controls>div,#stand .bench-mode button{transition-duration:.01s!important}
 }
 #stand .barrier-impact{position:absolute;bottom:calc(100% + 16px);left:50%;transform:translateX(-50%);background:#3b171dee;color:#ffd1d1;font:700 13px Barlow,sans-serif;border:1px solid #ff6974;border-radius:6px;padding:7px 14px;z-index:5;pointer-events:none}
