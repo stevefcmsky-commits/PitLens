@@ -9,7 +9,7 @@ async function ready(){
 }
 async function firstControl(){
   const element=p.locator('.wg-control').first()
-  await element.click()
+  if(mobile)await element.tap();else await element.click()
   assert.equal(await element.getAttribute('data-selected'),'true')
   assert.match(await p.locator('.wg-picker').inputValue(),/^0$/)
   assert.ok(await p.locator('.wg-reading b').textContent())
@@ -48,11 +48,10 @@ try{
     await p.waitForSelector('[data-layer=wheel][aria-pressed=true]')
     await p.waitForTimeout(450)
     // Actual LCD face of the isolated wheel, no DOM hotspot.
-    if(mobile)await click('[data-do=wheel-guide]')
-    else{
-      const box=await p.locator('#overlay').boundingBox()
-      await p.mouse.click(box.x+box.width*.5,box.y+box.height*.42)
-    }
+    const box=await p.locator('#overlay').boundingBox()
+    const x=box.x+box.width*.5,y=box.y+box.height*.42
+    if(mobile)await p.touchscreen.tap(x,y)
+    else await p.mouse.click(x,y)
     await ready();await firstControl()
     if(id==='fer'||id==='haa'||id==='alp')await shot(id+'-direct')
     await click('[data-guide=exit]')
