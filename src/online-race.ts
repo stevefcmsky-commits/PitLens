@@ -255,7 +255,7 @@ export class OnlineRace implements Experiment{
     panel.innerHTML=heading('09 / MULTIPLAYER',t('联机赛车对决','Online head to head'),t('两位车手，同一条赛道，实时联机竞速。','Two drivers. One circuit. Real-time head to head.'))+
       '<div class="online-status" role="status"><i></i><div><b>'+this.status()+'</b><small data-online="info"></small></div></div>'+
       '<div class="online-match"><div><small>YOU</small><strong>'+this.ui.s.car.team.car+'</strong></div><span>VS</span><div><small>RIVAL</small><strong>'+this.rival.team.car+'</strong></div></div>'+
-      '<div class="online-track"><small data-online="track-name"></small><b>'+this.laps+' LAPS · '+(this.course.lap/1000).toFixed(2)+' KM</b></div>'
+      '<div class="online-track"><small data-online="track-name"></small><b>'+this.laps+(this.laps===1?' LAP':' LAPS')+' · '+(this.course.lap/1000).toFixed(2)+' KM</b></div>'
     if(this.mode==='lobby'&&!locked){
       panel.insertAdjacentHTML('beforeend','<label class="online-select">'+t('对手赛车','Rival car')+'<select data-dial="rival">'+teams.filter(x=>x!==this.ui.s.car.team).map(x=>'<option value="'+x.id+'" '+(x===this.rival.team?'selected':'')+'>'+x.car+'</option>').join('')+'</select></label><label class="online-select">'+t('赛道编号','Circuit ID')+'<input type="number" data-dial="seed" min="10000" max="99999" step="1" value="'+this.seed+'"></label><label class="online-select">'+t('比赛圈数','Race laps')+'<select data-dial="laps">'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===this.laps?'selected':'')+'>'+(i+1)+'</option>').join('')+'</select></label><div class="online-actions">'+action('shuffle',t('随机赛道','Shuffle circuit'))+action('track',t('自建赛道','Custom track'))+'</div><button data-act="create" class="lab-primary">'+t('创建房间','Create room')+'</button>'+(relayURL()?action('relay',t('通过网站转发创建','Create via site relay')):''))
     }else if(this.mode==='lobby'&&this.guest&&!wire){
@@ -280,6 +280,9 @@ export class OnlineRace implements Experiment{
     if(['countdown','race','finished'].includes(this.mode)){
       panel.insertAdjacentHTML('beforeend','<div class="online-standings"><div><span>YOU</span><strong data-online="you-time">—</strong><small data-online="you-penalty"></small></div><div><span>RIVAL</span><strong data-online="rival-time">—</strong><small data-online="rival-penalty"></small></div></div><div class="online-progress"><label>YOU<i><em></em></i></label><label>RIVAL<i><em></em></i></label></div>')
     }
+    // The deck Exit is hidden in portrait, so every invited driver also
+    // needs an explicit way to leave the room while waiting or ready.
+    if(this.mode==='lobby'&&this.guest)panel.insertAdjacentHTML('beforeend',action('stop',t('退出房间','Leave room')))
     if(this.mode!=='lobby')panel.insertAdjacentHTML('beforeend',action('stop',t('退出比赛','Leave race')))
     panel.insertAdjacentHTML('beforeend',note('朋友房间 · P2P 可能暴露双方 IP，部分网络无法直连，可选择网站转发。远程赛车为非接触式对决，避免延迟导致虚假碰撞；赛道轮胎与护栏物理保留。私人朋友对决，不提供服务器反作弊。','Private rooms · P2P can expose IP addresses and may fail on restricted networks; use the site relay if available. Non-contact rivals avoid false collisions from latency; track, tyre and barrier physics remain active. Trusted casual racing, not server-side anti-cheat.')+note('W / A / S / D · X 能量模式 · C 视角。切出页面会终止比赛。','W / A / S / D · X energy mode · C camera. Leaving the tab aborts the race.'))
     this.update()

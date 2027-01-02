@@ -447,6 +447,10 @@ function events(){
     const b=(e.target as HTMLElement).closest('button')
     if(!b||(busy&&!(garageRequest&&b.dataset.car))||b.dataset.hold||b.dataset.step)return
     const d=b.dataset
+    // Selecting an already-current navigation tab must not reload the
+    // experiment or tear down a live peer room. Showroom remains the
+    // explicit shortcut out of the driving stand.
+    if(d.mode===s.view&&b.matches('#bar nav [aria-current="page"]')&&!(s.view==='studio'&&stand))return
     if(d.do==='sound'||d.radio){
       if(d.do==='sound'||!sound.enabled){sound.toggle();navigation()}
       if(d.radio){

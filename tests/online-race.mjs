@@ -57,6 +57,11 @@ try{
   }else await guest.locator('#panel [data-act="'+(transport==='relay'?'relay':'connect')+'"]').first().click()
   await Promise.all([host,guest].map(p=>p.waitForSelector('#stage[data-online-verified=true]',{timeout:35000})))
   await Promise.all([host,guest].map(p=>p.waitForFunction(()=>document.querySelector('[data-online=connection]')?.textContent.includes(' ms'))))
+  // Re-selecting the current tab must preserve both the peer and room, not
+  // recreate the experiment from its public shareable configuration.
+  await host.locator('nav [data-mode=lab]').click()
+  await guest.locator('nav [data-mode=lab]').click()
+  await Promise.all([host,guest].map(p=>p.waitForSelector('#stage[data-online-verified=true]')))
   await host.screenshot({path:dir+'/connected.png'})
   await act(host,'ready');await act(guest,'ready')
   await host.waitForSelector('[data-act=start]:enabled')
