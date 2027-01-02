@@ -33,27 +33,23 @@
 .online-lights{display:flex;gap:8px;justify-content:center}
 .online-lights i{width:23px;height:23px;background:#34252a;border:1px solid #623439;border-radius:50%}
 .online-lights i.lit{background:#ff3b4a;box-shadow:0 0 14px #ff324d}
-.online-dash{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:min(230px,44%);padding:6px 11px;line-height:1;background:linear-gradient(180deg,#111923dc,#080d15f0);border-top:1px solid #72869575;box-shadow:0 2px 15px #0005}
-.online-rev-head{display:flex;align-items:center;gap:4px}
-.online-rev-head output{font:600 11px/1 Barlow,sans-serif;color:#d9e4ef}
-.online-rev-head small:last-child{margin-left:auto;color:#b9c9d9}
-.online-dash[data-boost=true] .online-rev-head small:last-child{color:#f8ce73}
-.online-revs{height:5px;margin:4px 0 5px;background:#7c87983b;mask-image:repeating-linear-gradient(90deg,#000 0 4%,transparent 4% 5%);overflow:hidden}
-.online-revs i,.online-ers em,.online-inputs em,.online-progress em{display:block;height:100%;background:#77f6cf;transform-origin:left;transform:scaleX(0)}
-.online-revs i{width:100%;transform:none;clip-path:inset(0 100% 0 0);background:linear-gradient(90deg,#66d8aa 0 55%,#ffba61 78%,#ff515b 90%)}
-.online-speed{display:flex;align-items:baseline;gap:6px;min-height:34px}
-.online-speed strong{font:700 clamp(37px,4vw,59px)/.94 Cond,sans-serif}
-.online-speed b{font:700 31px/.96 Cond,sans-serif;margin-left:auto;color:#e9eef8}
-.online-speed span,.online-speed small{font-size:9px;color:#a9b6c6}
-.online-ers{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:2px 5px;margin-top:5px;font:600 10px/1.15 Barlow,sans-serif}
-.online-ers span{font-weight:700;color:#d5ebff}
-.online-ers output{font:var(--mono);font-size:9px;color:#9bb2ca}
-.online-ers i,.online-inputs i,.online-progress i{display:block;height:4px;background:#34404d;flex:1;overflow:hidden;border-radius:1px}
-.online-ers i{grid-column:1/-1}.online-ers em{background:#70c7ff}
-.online-dash[data-power=deploy] .online-ers em{background:#f8ce73}.online-dash[data-power=deploy] .online-ers output{color:#f9d990}
-.online-dash[data-power=recover] .online-ers em{background:#76e7a3}.online-dash[data-power=recover] .online-ers output{color:#8be6ad}
-.online-inputs{display:flex;gap:7px;align-items:center;margin-top:5px;font:600 9px/1.1 Barlow,sans-serif;color:#aebaca}
-.online-inputs span{display:flex;align-items:center;gap:4px;flex:1}.online-inputs span:last-child em{background:#ff5769}
+/* Round instrument with a live segmented RPM ring and ERS state arc. The
+   feathered backing keeps the numbers legible without hiding the cockpit. */
+.online-dash{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:min(230px,43%);aspect-ratio:240/220;container-type:inline-size;line-height:1;text-align:center;background:none;isolation:isolate}
+.online-dial{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 3px #0006)}
+.online-revs .rev-segment{fill:none;stroke:#77909e42;stroke-width:7;stroke-linecap:butt;transition:stroke .07s linear}
+.online-revs .rev-segment.green.lit{stroke:#7af0c0}.online-revs .rev-segment.amber.lit{stroke:#ffc36d}.online-revs .rev-segment.red.lit{stroke:#ff5366}
+.online-rev-head,.online-speed,.online-ers,.online-inputs{position:absolute;z-index:1}
+.online-rev-head{top:18%;left:24%;right:24%;display:flex;align-items:center;justify-content:center;gap:1.5cqw}
+.online-rev-head output{font:600 4.6cqw/1 Mono,monospace;color:#e2ecf3}.online-dash .online-rev-head small{font-size:3.3cqw;color:#aebdca}.online-rev-head small:last-child{color:#b9c9d9}.online-dash[data-boost=true] .online-rev-head small:last-child{color:#f8ce73}
+.online-speed{top:26%;left:16%;right:16%;display:grid;grid-template-columns:1fr;justify-items:center;align-items:center;gap:0;min-height:0}
+.online-speed b{font:700 15cqw/.85 Cond,sans-serif;color:#e9eef8;margin:0;font-variant-numeric:tabular-nums}.online-speed small{font-size:3.4cqw;color:#b9c4cf;margin:1cqw 0 1.2cqw}
+.online-speed strong{font:700 21cqw/.88 Cond,sans-serif;letter-spacing:.01em}.online-speed span{font:600 3.6cqw/1 Mono,sans-serif;color:#b9c4cf;margin-top:1cqw}
+.online-ers{left:23%;right:23%;bottom:17%;display:flex;align-items:center;justify-content:center;gap:2cqw;font:600 4.4cqw/1.15 Barlow,sans-serif}.online-ers b{color:#a7b9c9}.online-ers span{color:#d5ebff;font-weight:700}.online-ers output{font:3.7cqw/1.1 Mono,monospace;color:#9bb2ca;white-space:nowrap}
+.online-ers-track,.online-ers-arc{fill:none;stroke-width:4;stroke-linecap:round}.online-ers-track{stroke:#77899b4a}.online-ers-arc{stroke:#70c7ff;stroke-dasharray:100 100;transition:stroke-dasharray .12s linear}
+.online-dash[data-power=deploy] .online-ers-arc{stroke:#f8ce73}.online-dash[data-power=deploy] .online-ers output{color:#f9d990}.online-dash[data-power=recover] .online-ers-arc{stroke:#76e7a3}.online-dash[data-power=recover] .online-ers output{color:#8be6ad}
+.online-inputs{left:17%;right:17%;bottom:7%;display:flex;gap:4cqw;align-items:center;font:600 3.6cqw/1 Barlow,sans-serif;color:#d0d9e2}
+.online-inputs span{display:flex;align-items:center;gap:1.7cqw;flex:1}.online-inputs i,.online-progress i{display:block;height:3px;background:#697a8c66;flex:1;overflow:hidden;border-radius:2px}.online-inputs em,.online-progress em{display:block;height:100%;background:#77f6cf;transform-origin:left;transform:scaleX(0)}.online-inputs span:last-child em{background:#ff5769}
 #stage.online-stage #overlay button.course-map{pointer-events:none;left:16px;right:auto;opacity:.96}
 #stage.online-stage #overlay button.course-map i{display:none}
 
@@ -82,7 +78,7 @@
  .online-top{top:7px;left:8px;right:8px}.online-position{min-width:74px;padding:4px 8px}.online-position>b{font-size:26px}.online-position>span{font-size:10px}
  .online-time{width:174px;padding:5px 7px}.online-clock b{font-size:25px}.online-sector-grid{gap:4px}.online-sector-grid output{font-size:11px}
  .online-history{padding:3px 0 2px}.online-history b,.online-time footer b{font-size:10px}
- .online-dash{bottom:7px;padding:5px 8px;width:min(200px,44%)}.online-speed strong{font-size:35px}.online-speed b{font-size:24px}
+ .online-dash{bottom:5px;width:min(180px,44%)}
  #stage.online-stage #lab-deck>[data-act]{font-size:11px;padding:0 5px}
  #stage.online-stage #lab-deck [data-act=quit]{display:none}.online-count{top:32%;padding:7px}.online-lights i{width:17px;height:17px}.online-count b{font-size:20px}
  #stage.online-stage #overlay button.course-map{left:9px}
@@ -113,11 +109,7 @@
   #stage.online-stage .online-history{display:none}
   #stage.online-stage .online-time footer{font-size:7px}
   #stage.online-stage .online-time footer b{font-size:9px}
-  #stage.online-stage .online-dash{bottom:5px;width:min(192px,33%);padding:4px 8px}
-  #stage.online-stage .online-speed strong{font-size:32px}
-  #stage.online-stage .online-speed b{font-size:22px}
-  #stage.online-stage .online-dash small,#stage.online-stage .online-speed span{font-size:8px}
-  #stage.online-stage .online-revs{height:4px;margin:2px 0 3px}
+  #stage.online-stage .online-dash{bottom:3px;width:min(146px,29%)}
   #stage.online-stage .online-count{top:26%;padding:8px}
   #stage.online-stage #overlay button.course-map{left:10px}
 }

@@ -55,6 +55,17 @@ try{
   await host.keyboard.up('w')
   assert.equal(await host.locator('.race-strategy').getAttribute('data-phase'),'requested')
   assert.equal(await guest.locator('.race-strategy').getAttribute('data-phase'),'idle')
+  for(const p of [host,guest]){
+    const dash=p.locator('.online-dash');assert.equal(await dash.locator('.rev-segment').count(),24)
+    const rpm=+((await dash.locator('[data-online=rpm]').textContent()).replaceAll(',',''))
+    const lit=await dash.locator('.rev-segment.lit').count()
+    assert.ok(Math.abs(lit-Math.round(24*Math.min(1,rpm/12000)))<=1,'RPM arc follows measured engine speed')
+    const energy=+((await dash.locator('[data-online=energy]').textContent()).replace('%',''))
+    const arc=parseFloat(await dash.locator('.online-ers-arc').evaluate(el=>el.style.strokeDasharray))
+    assert.ok(Math.abs(energy-arc)<2,'ERS arc follows measured battery')
+    const bounds=await dash.boundingBox();assert.ok(bounds.width/bounds.height>1.03&&bounds.width/bounds.height<1.14)
+    assert.ok(bounds.x>=0&&bounds.x+bounds.width<=p.viewportSize().width)
+  }
   await host.screenshot({path:out+'/host.png'});await guest.screenshot({path:out+'/guest.png'})
   assert.deepEqual(errors,[])
   console.log('PASS two independent browsers: invite and handshake share light-rain 37% wetness and 16:00, live tyre wear rises, pit request remains local and remote motion synced.')
