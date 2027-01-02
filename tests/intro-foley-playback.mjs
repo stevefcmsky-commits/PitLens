@@ -20,7 +20,7 @@ try{
    if(enabled){
     await p.waitForFunction(()=>window.introMedia.length===1&&window.introMedia[0].currentTime>.2,{},{timeout:20000})
     const m=await p.evaluate(()=>({duration:window.introMedia[0].duration,position:window.introMedia[0].currentTime,paused:window.introMedia[0].paused,readyState:window.introMedia[0].readyState}))
-    assert.ok(m.duration>=5.4&&m.duration<=6.0)
+    assert.ok(m.duration>=6.05&&m.duration<=6.15)
     assert.equal(m.paused,false);assert.ok(m.readyState>=2)
     console.log('Playback',m)
    }else{
@@ -46,7 +46,7 @@ try{
    await p.goto(url,{waitUntil:'domcontentloaded',timeout:90000})
    await p.waitForSelector('#opening[data-state="waiting"]',{timeout:90000})
    const atReveal=await p.evaluate(()=>{const a=window.introMedia[0];return {position:a.currentTime,paused:a.paused,duration:a.duration}})
-   assert.ok(atReveal.duration>=5.4&&atReveal.duration<=6.0)
+   assert.ok(atReveal.duration>=6.05&&atReveal.duration<=6.15)
    assert.ok(!atReveal.paused&&atReveal.position>=4.8&&atReveal.position<atReveal.duration,'audio tail must keep playing as hero becomes interactive '+JSON.stringify(atReveal))
    if(interrupt){
     await p.keyboard.press('Space')

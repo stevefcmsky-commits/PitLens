@@ -12,7 +12,8 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 RATE=48000
 START=4.34
-END=5.7
+BED_END=5.7
+END=6.1
 PROFILES={
     # Distinguishable illustrative mix choices: rise duration, peak RPM,
     # exhaust body, upper-mid opening, turbo resonance and ambient width.
@@ -32,7 +33,10 @@ assert sr==24000 and ch==1
 load=drive[round(.84*sr):round((.84+1.135)*sr)]
 lift=drive[round((.84+1.135)*sr):round((.84+1.135+1.49)*sr)]
 sr,ch,bed=read(Path(sys.argv[1]))
-assert sr==RATE and ch==2 and len(bed)==round(END*RATE)*2
+assert sr==RATE and ch==2 and len(bed)==round(BED_END*RATE)*2
+# The picture and all fixture/assembly cues remain unchanged. Only the
+# engine tail continues for another 400 ms after the old bed has faded.
+bed.extend([0]*(round(END*RATE)*2-len(bed)))
 out=Path(sys.argv[2])
 out.mkdir(parents=True,exist_ok=True)
 def smooth(t):
@@ -46,7 +50,7 @@ def db(x):
     return round(20*math.log10(max(1e-9,x)),2)
 def build_voice(profile,flare):
     rise,peak,body,edge,turbo,width=profile
-    count=round((END-START)*RATE)
+    count=round(((END if flare else BED_END)-START)*RATE)
     lp=thick=mid=bite_band=phase=p=q=0.
     sample=[]
     reference=[]
@@ -55,7 +59,7 @@ def build_voice(profile,flare):
         # Starter catches at idle before throttle opens; a torque blip then
         # settles. 3 combustion events per crankshaft revolution on a V6.
         catch=smooth(t/.085)
-        gas=smooth((t-.065)/rise)*(1-.82*smooth((t-.88)/.4))
+        gas=smooth((t-.065)/rise)*(1-.82*smooth((t-.88)/(.64 if flare else .4)))
         bite=smooth((gas-.46)/.54)
         rpm=3600+(peak-3600)*gas+(1120*bite if flare else 0.)
         p+=.5*rpm/10960
@@ -76,7 +80,7 @@ def build_voice(profile,flare):
         # with no extra piercing whistle or hard limiter oscillation.
         flare_pulse=.038*(math.sin(8*math.pi*phase)+.50*math.sin(10*math.pi*phase)) if flare else 0.
         v=base+bite*((1.50 if flare else .90)*bite_band+(.58 if flare else .22)*pulse+flare_pulse)*catch
-        envelope=(.48+.52*gas)*(1-smooth((t-1.04)/.32))
+        envelope=(.48+.52*gas)*(1-smooth((t-(1.27 if flare else 1.04))/(.49 if flare else .32)))
         reference.append(base*envelope)
         sample.append(v*envelope*(1+(.43 if flare else .07)*bite))
     return sample,reference

@@ -20,7 +20,7 @@ try{
    await page.waitForFunction(()=>window.puIntro?.length===1&&window.puIntro[0].readyState>=2,{},{timeout:90000})
    const result=await page.evaluate(()=>({src:window.puIntro[0].src,duration:window.puIntro[0].duration,count:window.puIntro.length}))
    assert.ok(result.src.endsWith('assembly-'+id+'.m4a'),JSON.stringify(result))
-   assert.ok(result.duration>5.65&&result.duration<5.75)
+   assert.ok(result.duration>6.05&&result.duration<6.15)
    assert.equal(result.count,1)
    console.log(team,id,result.duration)
   }finally{await page.close()}

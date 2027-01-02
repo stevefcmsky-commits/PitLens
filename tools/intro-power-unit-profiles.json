@@ -2,7 +2,7 @@
   "ferrari": {
     "authority": "illustrative sound design, not 2026 recording",
     "start": 4.34,
-    "duration": 1.36,
+    "duration": 1.76,
     "parameters": [
       0.59,
       10900,
@@ -11,13 +11,13 @@
       1750,
       0.18
     ],
-    "rmsDbfs": -9.14,
+    "rmsDbfs": -9.36,
     "samplePeakDbfs": -1.22
   },
   "mercedes": {
     "authority": "illustrative sound design, not 2026 recording",
     "start": 4.34,
-    "duration": 1.36,
+    "duration": 1.76,
     "parameters": [
       0.68,
       10500,
@@ -26,13 +26,13 @@
       1450,
       0.12
     ],
-    "rmsDbfs": -9.26,
+    "rmsDbfs": -9.39,
     "samplePeakDbfs": -1.28
   },
   "red-bull-ford": {
     "authority": "illustrative sound design, not 2026 recording",
     "start": 4.34,
-    "duration": 1.36,
+    "duration": 1.76,
     "parameters": [
       0.52,
       11200,
@@ -41,13 +41,13 @@
       1600,
       0.2
     ],
-    "rmsDbfs": -8.91,
+    "rmsDbfs": -9.23,
     "samplePeakDbfs": -1.21
   },
   "honda": {
     "authority": "illustrative sound design, not 2026 recording",
     "start": 4.34,
-    "duration": 1.36,
+    "duration": 1.76,
     "parameters": [
       0.62,
       11000,
@@ -56,13 +56,13 @@
       2000,
       0.14
     ],
-    "rmsDbfs": -9.24,
+    "rmsDbfs": -9.43,
     "samplePeakDbfs": -1.27
   },
   "audi": {
     "authority": "illustrative sound design, not 2026 recording",
     "start": 4.34,
-    "duration": 1.36,
+    "duration": 1.76,
     "parameters": [
       0.73,
       10300,
@@ -71,7 +71,7 @@
       1250,
       0.22
     ],
-    "rmsDbfs": -9.42,
+    "rmsDbfs": -9.5,
     "samplePeakDbfs": -1.21
   }
 }

@@ -40,7 +40,7 @@ try{
    assert.equal(await p.locator('.launch-title b').textContent(),String(number))
    const trace=[]
    const count=5*fps
-   const pad=Math.round(.90*fps)
+   const pad=Math.round(1.30*fps)
    for(let f=0;f<count;f++){
     const state=await p.evaluate(ms=>new Promise(done=>{
      window.previewOffset=ms

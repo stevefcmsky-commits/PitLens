@@ -15,7 +15,7 @@ test('all 22 drivers share the correct one of the five 2026 power-unit supplier 
  for(const [key,meta] of Object.entries(profiles)){
   assert.ok(meta.authority.includes('not 2026 recording'),key)
   assert.equal(meta.start,4.34)
-  assert.equal(meta.duration,1.36)
+  assert.equal(meta.duration,1.76)
   assert.ok(meta.samplePeakDbfs<-1)
  }
 })
