@@ -69,12 +69,12 @@ export class Contact {
     this.front=front;this.side=side
     this.inertia=front?13:29
   }
-  reset(fresh:boolean){
+  reset(fresh:boolean,compound:Compound='soft'){
     this.rim=this.travel=this.slip=this.angle=this.load=this.grip=0
     this.fx=this.fy=this.runoff=this.kerb=this.sliding=this.slipWork=this.scrub=this.skid=0
     this.locked=this.spinning=false
     this.lateral=this.vibration=0
-    if(fresh){this.temperature=this.core=75;this.wear=this.flatSpot=this.phase=this.scar=0}
+    if(fresh){this.temperature=this.core=compound==='snow'?12:75;this.wear=this.flatSpot=this.phase=this.scar=0}
   }
   step(h:number,speed:number,sideways:number,normal:number,offset:number,drive:number,brake:number,compound:Compound,flat=0,surfaceGrip=1,water=0,snow=0){
     this.load=normal

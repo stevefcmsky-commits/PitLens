@@ -45,7 +45,7 @@ export class RaceStrategy{
     if(select){select.value=weather;select.onchange=()=>{this.anchorWeather();this.weather=select.value as WeatherMode;if(this.weather==='random')this.seed=Math.floor(Math.random()*100000);this.refreshClimate()}}
     for(const kind of ['rain','snow'] as const){const slider=this.root.querySelector<HTMLInputElement>('[data-strategy-'+kind+']');if(slider)slider.oninput=()=>{this.anchorWeather();this[kind==='rain'?'rainStrength':'snowStrength']=weatherIntensity(slider.value);this.refreshClimate()}}
     const start=this.root.querySelector<HTMLSelectElement>('[data-strategy-start]')
-    if(start){start.value=this.car.compound??'soft';start.onchange=()=>{if(this.startedDriving)return;this.car.fit(start.value as Compound);this.b.dynamics.compound=start.value as Compound;for(const tyre of this.b.dynamics.tyres)tyre.reset(true);this.update();this.invalidate()}}
+    if(start){start.value=this.car.compound??'soft';start.onchange=()=>{if(this.startedDriving)return;this.car.fit(start.value as Compound);this.b.dynamics.compound=start.value as Compound;for(const tyre of this.b.dynamics.tyres)tyre.reset(true,this.b.dynamics.compound);this.update();this.invalidate()}}
     const timeSelect=this.root.querySelector<HTMLSelectElement>('[data-strategy-time]')
     if(timeSelect){timeSelect.value=String(time);timeSelect.onchange=()=>{this.time=raceTime(timeSelect.value);if(this.time==='random')this.timeSeed=Math.floor(Math.random()*100000);this.refreshClimate()}}
     this.root.querySelector<HTMLSelectElement>('[data-strategy-next]')!.onchange=e=>{this.next=(e.target as HTMLSelectElement).value as Compound;this.update()}
@@ -111,7 +111,7 @@ export class RaceStrategy{
         this.model?.dispose();this.model=undefined;this.service=undefined
         this.chassis.lift=0;this.car.fit(service.compound)
         this.b.dynamics.compound=service.compound
-        for(const tyre of this.b.dynamics.tyres)tyre.reset(true)
+        for(const tyre of this.b.dynamics.tyres)tyre.reset(true,service.compound)
         this.stops++;this.requested=false;this.releaseLimiter()
       }
     }
@@ -120,7 +120,7 @@ export class RaceStrategy{
   private update(){
     const b=this.b,weather=this.state(),wear=wearPercent(b.dynamics.tyres.map(w=>w.wear))
     const actual=b.dynamics.compound,at=this.location(),stopped=this.service
-    const suggested=suggestedTyre(weather.water,weather.snow)
+    const suggested=weather.snowfall>.35?'snow':suggestedTyre(weather.water,weather.snow)
     const show=!!this.practice.path.course?.lap
     this.root.hidden=!show
     const hour=raceHour(this.time,this.timeSeed)

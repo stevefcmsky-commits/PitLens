@@ -135,7 +135,7 @@ export class OnlineRace implements Experiment{
     const {s}=this.ui,p=this.practice.path
     this.b.grid();this.practice.reset();this.strategy.reset();const forecast=raceWeather(this.weather,0,this.seed+parseInt(this.room.slice(0,8),16)%100000,this.rainStrength,this.snowStrength)
     const fitted=this.startTyre==='auto'?(forecast.snowfall>.35?'snow':forecast.water>.63?'wet':forecast.water>.24?'intermediate':'soft'):this.startTyre
-    s.car.fit(fitted);this.b.dynamics.compound=fitted;this.b.setPerformance(this.performance==='equal',paceFactor(this.player.id,this.performance))
+    if(s.car.compound!==fitted)s.car.fit(fitted);this.b.dynamics.compound=fitted;for(const tyre of this.b.dynamics.tyres)tyre.reset(true,fitted);this.b.setPerformance(this.performance==='equal',paceFactor(this.player.id,this.performance))
     this.field?.dispose();this.field=this.ai?new OnlineField(s,p.course!,this.guest?this.opponent:this.player,this.guest?this.player:this.opponent,this.ai,this.aiLevel,this.laps,this.performance):undefined
     p.z=this.guest?1.8:-1.8;p.heading=0
     this.timing=new RaceTiming(p.course!.lap,this.laps)

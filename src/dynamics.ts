@@ -48,7 +48,7 @@ export class Dynamics {
     this.driveForce=this.rearBrake=this.runoff=this.kerb=this.draft=0
     this.ready=false
     this.barrierImpact=0
-    for(const tyre of this.tyres)tyre.reset(fresh)
+    for(const tyre of this.tyres)tyre.reset(fresh,this.compound)
     this.path.reset()
   }
   clearOdometer(){
