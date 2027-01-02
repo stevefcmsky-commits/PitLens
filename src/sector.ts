@@ -16,6 +16,8 @@ function forces(v:number,setup:Setup,rough:boolean){
   return {grip,drag,drive:Math.min(grip*.85,550000/(mass*Math.max(10,v))),strike}
 }
 
+export type SetupTrack='technical'|'fast'|'sprint'
+
 export class Sector {
   readonly route:Route
   readonly setup:Setup
@@ -25,9 +27,11 @@ export class Sector {
   readonly reference:number[]=[0]
   readonly limit:number[]=[]
   private rough:boolean
-  constructor(setup:Setup,technical:boolean){
+  constructor(setup:Setup,course:boolean|SetupTrack){
+    const profile=typeof course==='boolean'?(course?'technical':'fast'):course
+    const technical=profile==='technical'
     this.setup={...setup}
-    this.route={profile:technical?'technical':'fast',seed:technical?76281:58271}
+    this.route={profile,seed:profile==='technical'?76281:profile==='fast'?58271:30701}
     this.rough=technical
     this.line=sector(this.route,0)
     this.distance=Math.floor(this.line.at(-1)!.at)
