@@ -1,3 +1,4 @@
+@import './precision-ui.css';
 /* Model names and driver numbers use the italic cut. Keep controls upright. */
 @font-face{font-family:Tomorrow;src:url('../assets/type/tomorrow.woff2') format('woff2');font-weight:700;font-style:italic;font-display:swap}
 @font-face{font-family:Space;src:url('../assets/type/SpaceGrotesk.woff2') format('woff2');font-weight:300 700;font-display:swap}
