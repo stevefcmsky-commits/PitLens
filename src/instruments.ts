@@ -43,7 +43,8 @@ export class Instruments {
         <div class="tyre-caption"><b data-compound-name></b><span data-traction></span>
           ${interactive?`<button type="button" data-balance aria-expanded="false">${t('制动分配','Bias')}</button>`:''}</div>
         <div class="tyre-cells">${t('左前 右前 左后 右后','FL FR RL RR').split(' ').map(label=>`<span>${label} <b>–</b></span>`).join('')}</div>
-        ${interactive?`<label class="brake-trim" hidden>${t('前轴基准','Front')}<input type="range" min="52" max="65" value="60" step="0.5" aria-label="${t('基础前轴制动力百分比','Base front brake percentage')}"><output>60%</output></label>`:''}
+        ${interactive?`<label class="brake-trim" hidden>${t('前轴基准','Front')}<input type="range" min="52" max="65" value="60" step="0.5" aria-label="${t('基础前轴制动力百分比','Base front brake percentage')}"><output>60%</output></label>
+          <label class="brake-help"><input type="checkbox" data-ease>${t('辅助收压','Brake taper')}<span>${t('降速、转向时减压','Ease on slowdown and turn-in')}</span></label>`:''}
       </div>`
     this.root.title=interactive?t('按住条形区控制踏板，松手归零。圆点显示惯性方向，最外圈为 5 g。','Hold a bar to modulate a pedal. Release to lift. Outer ring = 5 g.'):t('主机模拟读数','Simulated inputs')
     this.monitor()
@@ -56,6 +57,10 @@ export class Instruments {
     const setup=this.root.querySelector<HTMLButtonElement>('[data-balance]')
     if(setup&&this.trim&&rig){
       const bar=this.trim
+      const help=this.root.querySelector<HTMLInputElement>('[data-ease]')!
+      help.checked=rig.brakeAssist
+      help.onchange=()=>{rig.brakeAssist=help.checked}
+      help.onkeydown=e=>{if(e.code==='Space')e.stopPropagation()}
       bar.valueAsNumber=rig.dynamics.brakeBias*100
       const percentage=()=>{this.bias!.textContent=bar.value+'%'}
       percentage()

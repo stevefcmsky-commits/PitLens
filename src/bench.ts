@@ -3,7 +3,21 @@ import type {DrivePath} from './drive-path.ts'
 import ratios from '../data/transmission.json' with {type:'json'}
 
 export const limit=12000
-export const lock=1.76
+// Symmetric lock-to-lock range for this simulation. The road wheels have
+// their own Ackermann geometry (roadAngle), independent of handwheel travel.
+export const lock=Math.PI
+
+// Driver aid, upstream of the wheel dynamics. A driver eases pressure as
+// downforce falls and as steering takes up grip. Never sample wheel speed
+// or cancel a lock. Wet roads, bias, damage and excessive turn-in still matter.
+export function releaseCurve(pedal:number,kmh:number,rack:number){
+  if(pedal<=.42)return pedal
+  const t=Math.min(1,Math.max(0,(kmh-55)/165))
+  const straight=.773+.227*t*t*(3-2*t)
+  const turn=Math.min(1,Math.abs(rack)*Math.min(1,kmh/65)*7)
+  const peak=straight-.23*turn*turn*(3-2*turn)
+  return .42+(pedal-.42)*(peak-.42)/.58
+}
 export type Input='gas'|'brake'|'left'|'right'
 export class Bench {
   readonly rates:number[]
@@ -17,6 +31,7 @@ export class Bench {
   readonly dynamics:Dynamics
   throttle=0
   brake=0
+  brakeAssist=true
   energy=4
   electricKW=0
   private hold=0
@@ -43,9 +58,14 @@ export class Bench {
   // Reduce sensitivity of keys and short sticks at high speed. A dragged
   // steering wheel directly commands rack travel, independent of this assist.
   assisted(input:number){
-    return input*(.083+.917/(1+(this.speed/73)**1.88))
+    const ratio=this.speed/73
+    const blend=Math.max(0,Math.min(1,(this.speed-25)/48))
+    return input*(1-blend*blend*(3-2*blend)*.917*(1-1/(1+ratio**1.88)))
   }
-  step(dt:number,pedal:boolean|number,stop:boolean|number,direction:number,analog=false){
+  drive(dt:number,pedal:number,stop:number,direction:number,analog=false){
+    this.step(dt,pedal,stop,direction,analog,this.brakeAssist)
+  }
+  step(dt:number,pedal:boolean|number,stop:boolean|number,direction:number,analog=false,taper=false){
     const gas=Math.max(0,Math.min(1,+pedal)),brake=Math.max(0,Math.min(1,+stop))
     const rack=Math.max(-1,Math.min(1,direction))
     const d=this.dynamics
@@ -59,11 +79,12 @@ export class Bench {
       if(Math.abs(this.steer-rack)<.0005)this.steer=rack
       // Keyboard pressure ramps; analogue controls retain their exact endpoint.
       const target=brake?0:gas
+      const pressure=taper?releaseCurve(brake,this.speed,this.steer):brake
       if(analog){
-        this.throttle=target;this.brake=brake
+        this.throttle=target;this.brake=pressure
       }else{
         this.throttle+=Math.max(-h*12,Math.min(h*5.4,target-this.throttle))
-        this.brake+=Math.max(-h*10,Math.min(h*8.5,brake-this.brake))
+        this.brake+=Math.max(-h*(taper?13:10),Math.min(h*(taper?5.3:8.5),pressure-this.brake))
       }
       const prev=this.speed,u=prev/3.6
       const rate=this.rates[this.gear-1]

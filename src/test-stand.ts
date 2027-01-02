@@ -350,7 +350,7 @@ export class TestStand{
     }
     this.held.set(id,input)
     // Preserve a short tap even if both events arrive between frames.
-    this.pulses.set(input,.13)
+    this.pulses.set(input,input==='brake'?.064:.13)
     const opposite=({gas:'brake',brake:'gas',left:'right',right:'left'} as const)[input]
     if(this.pulses.delete(opposite)&&!this.heldInput(opposite))
       this.root.querySelector('[data-hold='+opposite+']')!.setAttribute('aria-pressed','false')
@@ -462,7 +462,9 @@ export class TestStand{
     const stop=this.pit||this.heldInput('brake')?1:Math.max(this.pad.brake,this.instruments.brake)
     if(this.duel&&!this.duel.ready(pedal)){this.drivingUI();return false}
     b.dynamics.compound=this.car.compound??'soft'
-    b.step(dt,pedal,stop,this.pit?0:this.dial??b.assisted(+this.heldInput('right')- +this.heldInput('left')||this.pad.steer))
+    const analog=!this.pit&&!this.heldInput('brake')&&!this.heldInput('gas')&&
+      !!(this.pad.gas||this.pad.brake||this.instruments.gas||this.instruments.brake)
+    b.drive(dt,+pedal,+stop,this.pit?0:this.dial??b.assisted(+this.heldInput('right')- +this.heldInput('left')||this.pad.steer),analog)
     this.duel?.step(dt)
     const now=performance.now(),impact=b.dynamics.barrierImpact
     if(impact>0){

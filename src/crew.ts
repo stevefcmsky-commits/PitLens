@@ -239,9 +239,9 @@ export class Crew implements Experiment{
    const throttle=this.pedal.step(!!pedal,!!this.service)
    const brake=!!this.service||!!pressure,gas=!brake&&throttle
    b.dynamics.compound=s.car.compound??'soft'
-   const analog=live&&!this.service&&!local.steer&&!local.gas&&!local.brake&&!pad.steer&&!pad.gas&&!pad.brake&&this.dial==null
+   const analog=!this.service&&!local.gas&&!local.brake&&!!(live||pad.gas||pad.brake)
    const steer=this.dial??b.assisted(local.steer||pad.steer||remote.steer)
-   b.step(dt,gas?pedal:0,this.service?1:pressure,this.service?0:steer,analog)
+   b.drive(dt,gas?pedal:0,this.service?1:pressure,this.service?0:steer,analog)
    this.practice.step(b,dt)
    this.instruments.update(b,false)
    const moving=this.chassis.moving,service=this.service

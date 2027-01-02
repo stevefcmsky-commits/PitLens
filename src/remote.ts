@@ -137,7 +137,7 @@ export function remote(){
      meter.dataset.level=Math.round(level*100)+'%'
    }
    if(driver){
-     $('#wheel').style.transform='rotate('+v.steer+'deg)'
+     $('#wheel').style.transform='rotate('+(v.steer*1.8)+'deg)'
      $('[data-send=wing]').setAttribute('aria-pressed',String(v.straight))
      $<HTMLButtonElement>('[data-send=pit]').disabled=!!v.service
      $<HTMLButtonElement>('[data-send=ack]').disabled=!v.call||v.ack

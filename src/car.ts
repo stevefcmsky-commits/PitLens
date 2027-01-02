@@ -85,6 +85,7 @@ export class Car {
   afterPose?:()=>void
   readonly wheels:{pivot:T.Group,spin:T.Group,radius:number,brake?:T.Group}[]=[]
   steer(command:number){
+    command=Math.max(-1,Math.min(1,command))
     const base=this.specimen('rear-wheels')!.center.x-this.specimen('front-wheels')!.center.x
     for(const {pivot,brake} of this.wheels){
       const {x,z}=pivot.position

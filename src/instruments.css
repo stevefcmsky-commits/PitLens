@@ -57,6 +57,10 @@
 .tyre-cells :is([data-state=lock],[data-state=spin],[data-state=hot]) b{color:var(--temp)}
 .brake-trim:not([hidden]){display:flex;padding-top:6px;pointer-events:auto}
 .brake-trim[hidden]{display:none}
+.brake-help{display:flex;align-items:center;gap:6px;cursor:pointer;padding:4px 0;pointer-events:auto}
+.brake-help input{margin:0;accent-color:#9aeada}
+.brake-help span{color:#a7b1be;margin-left:auto;font-size:10px}
+.brake-trim[hidden]+.brake-help{display:none}
 .brake-trim input[type=range]{width:auto;flex:1;min-width:0;accent-color:#b5daff;height:21px;touch-action:none;cursor:ew-resize}
 .brake-trim output{width:34px;text-align:right}
 @media(max-width:1050px),(max-height:560px){
@@ -77,7 +81,7 @@
   :is(.driving #stand,body[data-mode=lab] #overlay) .instruments .load-line{padding-right:48px}
   :is(.driving #stand,body[data-mode=lab] #overlay) [data-details][aria-expanded=false]+.tyre-monitor{display:none}
   :is(.driving #stand,body[data-mode=lab] #overlay) [data-details][aria-expanded=false]+.tyre-monitor:has(.warning){display:flex;align-items:center;gap:5px;padding-right:42px}
-  :is(.driving #stand,body[data-mode=lab] #overlay) [data-details][aria-expanded=false]+.tyre-monitor :is(b,button,.brake-trim){display:none}
+  :is(.driving #stand,body[data-mode=lab] #overlay) [data-details][aria-expanded=false]+.tyre-monitor :is(b,button,.brake-trim,.brake-help){display:none}
   .instruments [data-details][aria-expanded=false]+.tyre-monitor .tyre-cells{display:flex;flex:1;gap:3px;margin:0}
   .instruments [data-details][aria-expanded=false]+.tyre-monitor .tyre-cells span{color:#727d8a;font-size:8px;justify-content:center;padding:3px 0}
   .instruments [data-details][aria-expanded=false]+.tyre-monitor .tyre-cells :is([data-state=lock],[data-state=spin],[data-state=slide]){color:var(--temp)}
