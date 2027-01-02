@@ -1,6 +1,6 @@
 # APEXFORM — F1 Engineering Lab
 
-**Speed. Precision. Engineering.**
+**Form, shaped by velocity.**
 
 APEXFORM is an independent, open-source interactive Formula 1 engineering playground built around the 2026 season. Look inside the car, follow its airflow and real qualifying data, then drive it yourself — or race a friend on a circuit you designed.
 
