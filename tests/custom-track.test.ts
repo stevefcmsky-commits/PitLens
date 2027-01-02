@@ -64,11 +64,11 @@ test('custom route renders and collides from the same sampled line; timing rejec
   for(let at=4;at<course.lap;at+=4)timer.step(at,at>40&&at<50?9:0,.08)
   timer.step(0,0,.08);assert.equal(timer.number,3);assert.equal(timer.last,0)
 })
-test('shared course retains the exact validated design and blocks 22-car mode',()=>{
+test('shared course retains exact validated geometry and allows multi-lap AI grid racing',()=>{
   const route={profile:'circuit' as const,seed:trackSeed(design),design}
-  const url=sceneLink({team:'fer',mode:'studio',test:'driver',route,grid:true,duel:'sport',secondary:'rbr'})
+  const url=sceneLink({team:'fer',mode:'studio',test:'driver',route,grid:true,duel:'sport',secondary:'rbr',laps:5,performance:'reference'})
   const scene=readScene(new URL(url).hash,['fer','rbr'],[])
-  assert.deepEqual(scene?.route,route);assert.equal(scene?.duel,undefined);assert.equal(scene?.grid,false)
+  assert.deepEqual(scene?.route,route);assert.equal(scene?.duel,'sport');assert.equal(scene?.grid,true);assert.equal(scene?.laps,5);assert.equal(scene?.performance,'reference')
   const fallback=readScene('#fer/studio?test=car&course=circuit&seed=58271&design=%7B%7D',['fer'],[])
   assert.equal(fallback?.route?.design,undefined)
 })

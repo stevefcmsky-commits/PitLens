@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {GridRace} from '../src/grid-race.ts'
 import {Bench} from '../src/bench.ts'
 import {Course} from '../src/course.ts'
-import {identity,rosterWithout,paceFactor,classify,referencePace,roster} from '../src/race-roster.ts'
+import {identity,rosterWithout,paceFactor,classify,teamPoints,referencePace,roster} from '../src/race-roster.ts'
 import {packState,validatePack,interpolatePack} from '../src/pack-state.ts'
 import {compileTrack,trackSeed,type TrackDesign} from '../src/custom-track.ts'
 const design:TrackDesign={version:1,name:'AI Mini GP',vertices:[{x:-180,z:-180,r:60},{x:180,z:-180,r:60},{x:180,z:180,r:60},{x:-180,z:180,r:60}]}
@@ -49,4 +49,11 @@ test('host AI advances independently on a mixed grid; client packets are finite 
  assert.equal(validatePack(to.slice(0,5),6,g.line.course.lap,3),undefined)
  const mid=interpolatePack(from[0],to[0],.5);assert.ok(Math.abs(mid.x-(from[0].x+to[0].x)/2)<1e-7)
  const result=classify([{id:'fer',number:44,label:'YOU',progress:1000,finish:40,penalty:3},{id:'rbr',number:3,label:'AI',progress:1000,finish:41,penalty:0},{id:'fer',number:16,label:'RIVAL',progress:900,finish:null,penalty:0}]);assert.deepEqual(result.map(r=>r.number),[3,44,16])
+})
+
+test('final-only team points combine teammates, correctly include penalties and split tied positions',()=>{
+ const rows=[{id:'fer' as const,number:44,label:'YOU',progress:1000,finish:40,penalty:1},{id:'fer' as const,number:16,label:'RIVAL',progress:1000,finish:39,penalty:0},{id:'rbr' as const,number:3,label:'AI',progress:1000,finish:41.01,penalty:0}]
+ assert.equal(teamPoints([{...rows[0],finish:null},...rows.slice(1)]),undefined)
+ assert.deepEqual(teamPoints(rows),[{id:'fer',points:41.5},{id:'rbr',points:16.5}])
+ assert.deepEqual(teamPoints(rows.slice(0,2)),[{id:'fer',points:43}])
 })

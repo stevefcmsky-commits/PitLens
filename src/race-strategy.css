@@ -39,9 +39,9 @@
 
 /* Race grid classification occupies the upper left after lights out. Fold
    the strategy controls by default; tire/weather readouts stay available. */
-#stage.race-hud-active:has(.duel-hud[data-state=race]) .race-strategy{top:205px;left:var(--edge,20px);width:220px}
+#stage.race-hud-active:has(.duel-hud[data-state=race]) .race-strategy{top:225px;left:var(--edge,20px);width:220px}
 #stage:has(.duel-hud[data-state=race]) .race-strategy[data-open=false] :is(.strategy-controls,.strategy-climate,small){display:none}
 #stage:has(.duel-hud[data-state=race]) .race-strategy[data-open=false]:is([data-phase=requested],[data-phase=up],[data-phase=work],[data-phase=down]) small{display:block;color:#8de0d5;padding-top:2px}
 #stage:has(.duel-hud[data-state=race]) .race-strategy .strategy-expand{display:inline-grid;place-items:center;width:27px;min-height:26px;padding:0;color:#dce8ec;font-size:16px;border-color:#7b9da66a}
-@media(max-width:760px) and (min-height:561px){#stage.race-hud-active:has(.duel-hud[data-state=race]) .race-strategy{top:166px;left:10px;width:165px}}
+@media(max-width:760px) and (min-height:561px){#stage.race-hud-active:has(.duel-hud[data-state=race]) .race-strategy{top:205px;left:10px;width:165px}}
 @media(max-height:560px) and (orientation:landscape){#stage.race-hud-active:has(.duel-hud[data-state=race]) .race-strategy{top:7px;left:50%;width:168px;transform:translateX(-50%)}}

@@ -19,3 +19,18 @@ export type RaceEntry=Identity&{label:string,progress:number,finish:number|null,
 export function classify(entries:readonly RaceEntry[]){
   return [...entries].sort((a,b)=>a.finish!==null&&b.finish!==null?a.finish+a.penalty-b.finish-b.penalty:a.finish!==null?-1:b.finish!==null?1:b.progress-a.progress)
 }
+
+// Final classifications only; no provisional points for unfinished races.
+export function teamPoints(entries:readonly RaceEntry[]){
+  if(!entries.length||entries.some(r=>r.finish===null))return undefined
+  const order=classify(entries),points=[25,18,15,12,10,8,6,4,2,1],score=new Map<TeamID,number>()
+  for(let i=0;i<order.length;){
+    let end=i+1
+    const time=order[i].finish!+order[i].penalty
+    while(end<order.length&&Math.abs(order[end].finish!+order[end].penalty-time)<.025)end++
+    const award=Array.from({length:end-i},(_,n)=>points[i+n]??0).reduce((a,b)=>a+b,0)/(end-i)
+    for(let j=i;j<end;j++){const id=order[j].id;score.set(id,(score.get(id)??0)+award)}
+    i=end
+  }
+  return Array.from(score,([id,points])=>({id,points})).sort((a,b)=>b.points-a.points||a.id.localeCompare(b.id))
+}

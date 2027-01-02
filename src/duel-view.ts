@@ -3,8 +3,13 @@ import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type {Group} from 'three'
 import models from '../assets/field.glb'
 import {GridRace} from './grid-race'
-import {classify,type PerformanceMode} from './race-roster'
+import {classify,teamPoints,type PerformanceMode} from './race-roster'
 import {sampleLap} from './telemetry'
+import {teamById} from './teams'
+import {sceneLink} from './scene-link'
+import {trackEditor} from './track-editor'
+import {trackSeed} from './custom-track'
+import type {Route} from './course'
 import {gridModel,rollGrid,type GridModel} from './grid-visual'
 import {Bench} from './bench'
 import {DrivePath} from './drive-path'
@@ -25,6 +30,7 @@ export class DuelView{
   private pack:GridModel[]=[]
   private grid?:GridRace
   private countdown?:HTMLButtonElement
+  private editor?:HTMLDialogElement
   private frames=0
   private disposed=false
   readonly game:Duel
@@ -60,9 +66,18 @@ export class DuelView{
       const options=document.createElement('div');options.className='race-options'
       options.innerHTML=`<label>${t('圈数','LAPS')} <select data-race-laps aria-label="${t('比赛圈数','Race laps')}">${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${i+1===laps?'selected':''}>${i+1}</option>`).join('')}</select></label><label>${t('性能','PERFORMANCE')} <select data-race-performance aria-label="${t('赛车性能','Car performance')}"><option value="equal" ${performance==='equal'?'selected':''}>${t('均衡','Equalized')}</option><option value="reference" ${performance==='reference'?'selected':''}>${t('排位参考','Qualifying-based')}</option></select></label>`
       this.root.append(options)
+      const route=game.line.course.route
+      const track=document.createElement('div');track.className='race-track-choice';track.innerHTML=`<label><span></span><input aria-label="${t('赛道编号','Circuit ID')}" type="number" min="10000" max="99999" value="${route.seed}"></label><button data-race-track>${t('自建','Custom')}</button><button data-race-shuffle>${t('随机','Shuffle')}</button>`
+      track.querySelector('span')!.textContent=route.design?.name??t('赛道','CIRCUIT')
+      this.root.append(track)
+      const selectTrack=(r:Route)=>{const hash=new URL(sceneLink({team:s.car.team.id,mode:'studio',secondary:car.team.id,test:'driver',driver:game.playerNumber,route:r,duel:level,grid:true,slot:game.start,laps,performance,language:document.documentElement.lang})).hash;if(location.hash===hash)window.dispatchEvent(new HashChangeEvent('hashchange'));else location.hash=hash}
+      track.querySelector<HTMLInputElement>('input')!.onchange=e=>{const seed=Number((e.target as HTMLInputElement).value);if(Number.isInteger(seed)&&seed>=10000&&seed<=99999)selectTrack({profile:'circuit',seed})}
+      track.querySelector<HTMLButtonElement>('[data-race-shuffle]')!.onclick=e=>{e.stopPropagation();selectTrack({profile:'circuit',seed:10000+Math.floor(Math.random()*90000)})}
+      track.querySelector<HTMLButtonElement>('[data-race-track]')!.onclick=e=>{e.stopPropagation();if(!this.editor?.open)this.editor=trackEditor(route.design,d=>selectTrack({profile:'circuit',seed:trackSeed(d),design:d}))}
       options.querySelector<HTMLSelectElement>('[data-race-laps]')!.onchange=e=>retry(level,game.start,+(e.target as HTMLSelectElement).value,performance)
       options.querySelector<HTMLSelectElement>('[data-race-performance]')!.onchange=e=>retry(level,game.start,laps,(e.target as HTMLSelectElement).value as PerformanceMode)
       const standings=document.createElement('ol');standings.className='race-classification';standings.setAttribute('aria-label',t('比赛排名','Race standings'));this.root.append(standings)
+      const points=document.createElement('section');points.className='race-team-points';points.hidden=true;this.root.append(points)
       const select=document.createElement('select')
       select.setAttribute('aria-label',t('发车位置','Grid position'))
       for(let i=1;i<=22;i++)select.add(new Option('P'+i,String(i),false,i===game.start))
@@ -133,6 +148,9 @@ export class DuelView{
       this.root.querySelector('.duel-row span')!.textContent=' / 22 · L'+Math.min(grid.laps,g.timer.number)+'/'+grid.laps
       this.root.dataset.laps=String(grid.laps)
       const rows=classify([{id:grid.playerTeam,number:grid.playerNumber,label:'YOU',progress,finish:Number.isFinite(g.playerTime)?g.playerTime-g.penalty:null,penalty:g.penalty},...grid.drivers.map(d=>({id:d.id,number:d.number,label:'AI',progress:d.at,finish:Number.isFinite(d.finish)?d.finish:null,penalty:0}))])
+      const points=teamPoints(rows),teamList=this.root.querySelector<HTMLElement>('.race-team-points')!
+      teamList.hidden=!points
+      if(points)teamList.innerHTML='<header>'+t('车队积分 · 模拟赛','TEAM POINTS · SIMULATED RACE')+'</header>'+points.map((r,i)=>`<div><span>${i+1} ${teamById(r.id).name}</span><b>${Number(r.points.toFixed(2))}</b></div>`).join('')
       const list=this.root.querySelector('.race-classification')!
       list.innerHTML=rows.map((r,i)=>`<li class="${r.label==='YOU'?'you':''}"><span>${i+1}  #${r.number} ${r.id.toUpperCase()}</span><b>${r.label}</b><small>${r.finish!==null?clock(r.finish+r.penalty):'L'+Math.max(1,Math.min(grid.laps,1+Math.floor(r.progress/g.line.course.lap)))}</small></li>`).join('')
     }
@@ -200,6 +218,7 @@ export class DuelView{
     this.root.remove()
     this.practice.duel=undefined
     this.disposed=true
+    if(this.editor?.open)this.editor.close()
     for(const model of this.pack){model.racer?.dispose();model.root.removeFromParent()}
     this.shadow.removeFromParent()
     const c=this.car

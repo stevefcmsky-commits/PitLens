@@ -17,7 +17,7 @@ import {TCamera} from './t-camera'
 import {action,heading,note,textAt,params,type Experiment,type LabShell} from './lab-view'
 import {teams,teamById,seasonNumbers} from './teams'
 import {sampleLap,driverLap} from './telemetry'
-import {aiCount,performanceMode,paceFactor,classify,identity,sameDriver,type PerformanceMode,type Identity} from './race-roster'
+import {aiCount,performanceMode,paceFactor,classify,teamPoints,identity,sameDriver,type PerformanceMode,type Identity} from './race-roster'
 import {levels,type Level} from './race-line'
 import {OnlineField} from './online-field'
 import {publicUrl} from './scene-link'
@@ -317,6 +317,7 @@ export class OnlineRace implements Experiment{
     }
     if(['countdown','race','finished'].includes(this.mode)){
       if(this.ai)panel.insertAdjacentHTML('beforeend','<ol class="online-field-list race-classification" aria-label="Race standings"></ol>')
+      panel.insertAdjacentHTML('beforeend','<section class="race-team-points" data-online-team-points hidden></section>')
       panel.insertAdjacentHTML('beforeend','<div class="online-standings"><div><span>YOU</span><strong data-online="you-time">—</strong><small data-online="you-penalty"></small></div><div><span>RIVAL</span><strong data-online="rival-time">—</strong><small data-online="rival-penalty"></small></div></div><div class="online-progress"><label>YOU<i><em></em></i></label><label>RIVAL<i><em></em></i></label></div>')
     }
     // The deck Exit is hidden in portrait, so every invited driver also
@@ -339,6 +340,8 @@ export class OnlineRace implements Experiment{
     const delta=completed?splits.lastDeltas:splits.deltas
     const list=panel.querySelector('.online-field-list')
     if(list)list.innerHTML=this.entries().map((r,i)=>`<li class="${r.label==='YOU'?'you':''}"><span>${i+1} #${r.number} ${r.id.toUpperCase()}</span><b>${r.label}</b><small>${r.finish!==null?fmt(r.finish+r.penalty):'L'+Math.min(this.laps,Math.max(1,1+Math.floor(r.progress/this.course.lap)))}</small></li>`).join('')
+    const points=teamPoints(this.entries()),teamList=panel.querySelector<HTMLElement>('[data-online-team-points]')
+    if(teamList){teamList.hidden=!points;if(points)teamList.innerHTML='<header>'+t('车队积分 · 模拟赛','TEAM POINTS · SIMULATED RACE')+'</header>'+points.map((r,i)=>`<div><span>${i+1} ${teamById(r.id).name}</span><b>${Number(r.points.toFixed(2))}</b></div>`).join('')}
     put('status',this.status());put('rank',rank);put('time',completed?lapClock(timer.last||null):lapClock(timer.elapsed))
     put('race-time',lapClock(this.finish??this.elapsed));put('clock-label',completed?t('最后一圈','FINAL LAP'):t('当前圈','CURRENT LAP'))
     put('sector','S'+(completed?3:timer.sector));put('lap','LAP '+Math.min(this.laps,timer.number)+' / '+this.laps);put('track-name',this.trackName)
