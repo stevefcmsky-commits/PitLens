@@ -1,0 +1,77 @@
+/* A compact mode selector/explicit gyro control, separate from the racing HUD.
+   Auto input detection is capability-based; a fine-pointer laptop keeps the
+   desktop tray unless the driver actually uses its touch surface. */
+.drive-input-panel{display:flex;align-items:center;gap:4px;min-width:0;position:absolute;z-index:6;pointer-events:auto;user-select:none}
+.drive-input-panel[hidden],.drive-input-panel [hidden]{display:none!important}
+#stand .drive-input-panel{left:var(--edge);bottom:5px}
+#stand .drive-input-panel button,.drive-input-panel button{flex:none;min-height:24px;padding:0 7px;border:1px solid #6e7e923f;border-radius:5px;background:#0c121bec;color:#c9d4e3;font:600 11px Barlow,Arial,sans-serif;white-space:nowrap;touch-action:manipulation}
+.drive-input-panel button:focus-visible{outline:1px solid #89c9f7}
+#stand .drive-input-panel button[aria-pressed=true],.drive-input-panel button[aria-pressed=true]{border-color:#48d89a;background:#174436;color:#d9fae9}
+.drive-input-status{font:10px Barlow,Arial,sans-serif;color:#a6b6c9;min-width:0;max-width:144px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.drive-input-panel[data-gyro-state=denied] .drive-input-status,.drive-input-panel[data-gyro-state=unavailable] .drive-input-status,.drive-input-panel[data-gyro-state=flat] .drive-input-status,.drive-input-panel[data-gyro-state=stale] .drive-input-status{color:#ffcf8b}
+.drive-input-panel[data-mode=desktop] .drive-input-status{display:none}
+#stage.drive-keyboard #stand[data-drive-input-mode=desktop] .drive-input-panel{opacity:.8}
+#stand[data-drive-input-mode=touch] .drive-input-panel button{min-height:33px;padding-inline:8px}
+#stand[data-drive-input-mode=touch] .drive-input-panel [data-gyro-center]{padding-inline:6px}
+#stand[data-drive-input-mode=touch] .bench-controls button{touch-action:none}
+#stand[data-drive-input-mode=touch] .bench-controls kbd{display:none}
+#stand[data-drive-input-mode=touch] .steer-pad button{min-width:44px}
+#stand[data-drive-input-mode=touch] .pedals button{min-width:52px}
+#stand[data-drive-input-mode=touch] .gear-pad button{min-width:34px}
+
+/* In portrait, provide an independent fourth strip rather than overlaying
+   the steering/pedal hit regions. In landscape the controls remain by the
+   two thumbs and use only the left side of a slightly taller tray. */
+@media(max-width:840px) and (min-height:561px){
+ #stage.testing:has(#stand[data-drive-input-mode=touch]){--bottom:184px}
+ #stage.race-hud-active #stand[data-drive-input-mode=touch]{padding-bottom:42px;align-content:center}
+ #stand[data-drive-input-mode=touch] .drive-input-panel{left:12px;right:12px;bottom:8px;justify-content:center;flex-wrap:wrap;gap:5px}
+ #stand[data-drive-input-mode=touch] .steer-pad button{min-width:44px;padding:0 5px}
+ #stand[data-drive-input-mode=touch] .pedals button{min-width:47px;padding:0 5px}
+ #stand[data-drive-input-mode=touch] .drive-input-status{max-width:min(40vw,150px)}
+ #stand[data-drive-input-mode=touch] .gear-pad button{min-width:30px}
+}
+@media(max-width:400px) and (min-height:561px){
+ #stand[data-drive-input-mode=touch] .drive-input-panel{gap:4px}
+ #stand[data-drive-input-mode=touch] .drive-input-panel button{font-size:11px;padding-inline:6px}
+ #stand[data-drive-input-mode=touch] .drive-input-status{font-size:9px;max-width:104px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #stage.testing:has(#stand[data-drive-input-mode=touch]){--bottom:99px}
+ #stage.race-hud-active #stand[data-drive-input-mode=touch]{padding-bottom:36px}
+ #stand[data-drive-input-mode=touch] .drive-input-panel{left:12px;bottom:4px;gap:4px;max-width:calc(100% - 24px)}
+ #stand[data-drive-input-mode=touch] .drive-input-panel button{min-height:27px;padding-inline:6px;font-size:10px}
+ #stand[data-drive-input-mode=touch] .drive-input-status{max-width:120px;font-size:9px}
+}
+@media(min-width:841px) and (min-height:561px){
+ #stage.testing:has(#stand[data-drive-input-mode=touch]){--bottom:142px}
+ #stage.race-hud-active #stand[data-drive-input-mode=touch]{padding-bottom:36px}
+ #stand[data-drive-input-mode=touch] .drive-input-panel{bottom:6px}
+}
+
+/* Challenge/online race deck: keep the four independent held buttons,
+   with the input settings separated from the thumb controls. */
+:where(#lab-deck,.online-race-deck,[data-drive-input-mode]:not(#stand))>.drive-input-panel{
+ left:10px;bottom:calc(100% + 5px);max-width:calc(100% - 20px);
+ padding:3px 5px;border-radius:6px;background:#0b1019dc;border:1px solid #ffffff23;
+}
+:where(#lab-deck,.online-race-deck,[data-drive-input-mode]:not(#stand))>.drive-input-panel[data-mode=touch] button{min-height:29px}
+:where([data-drive-input-mode=touch]) .trial-pad button[data-hold]{min-height:44px}
+:where([data-drive-input-mode=touch]) .trial-pad kbd{display:none}
+@media(max-height:560px){
+ :where(#lab-deck,.online-race-deck,[data-drive-input-mode]:not(#stand))>.drive-input-panel{padding:2px 4px;gap:3px}
+ :where(#lab-deck,.online-race-deck,[data-drive-input-mode]:not(#stand))>.drive-input-panel button{font-size:11px;padding-inline:6px}
+ :where(#lab-deck,.online-race-deck,[data-drive-input-mode]:not(#stand))>.drive-input-panel .drive-input-status{max-width:125px;font-size:9px}
+}
+
+#stand .brake-short{display:none}
+#stand[data-drive-input-mode=touch] .brake-full{display:none}
+#stand[data-drive-input-mode=touch] .brake-short{display:inline;white-space:nowrap}
+
+/* Short landscape needs two distinct stacks: the timing HUD remains on
+   the upper right, live pedal/tyre readings sit above the left minimap. */
+@media(max-height:560px) and (orientation:landscape){
+ #stage.race-hud-active #stand[data-drive-input-mode=touch] .instruments{
+   left:86px;right:auto;top:auto;bottom:calc(100% + 92px);width:min(153px,25vw);
+ }
+}

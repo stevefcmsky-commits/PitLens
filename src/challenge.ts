@@ -1,5 +1,6 @@
 import {sound} from './sound'
 import {DrivingPad} from './gamepad'
+import {MobileDrive} from './mobile-drive'
 import {t} from './ui'
 import {action} from './lab-view'
 
@@ -16,12 +17,15 @@ export class Controls {
   private abort=new AbortController()
   private held=new Map<string|number,Key>()
   private pad=new DrivingPad()
+  private mobile:MobileDrive
+  private lastSample=0
   pointerDriving=false
   gas=0
   brake=0
   steer=0
   constructor(private deck:HTMLElement){
     const {signal}=this.abort
+    this.mobile=new MobileDrive(deck)
     deck.addEventListener('pointerdown',e=>{
       const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-hold]')
       if(!b||e.button!==0)return
@@ -40,7 +44,7 @@ export class Controls {
   key(e:KeyboardEvent){
     const k=keys[e.code]
     if(!k)return false
-    if(!e.repeat){this.pointerDriving=false;this.held.set(e.code,k)}
+    if(!e.repeat){this.pointerDriving=false;this.mobile.noteInput('desktop');this.held.set(e.code,k)}
     return true
   }
   get analog(){return ![...this.held.values()].some(k=>k==='gas'||k==='brake')&&!!(this.pad.gas||this.pad.brake)}
@@ -52,9 +56,13 @@ export class Controls {
     this.gas=this.brake=this.steer=0
   }
   sample(){
-    if(document.hidden||document.querySelector('dialog[open]')){this.clear();return false}
+    if(document.hidden||document.querySelector('dialog[open]')){this.mobile.pause();this.clear();return false}
+    this.mobile.mount()
+    const now=performance.now(),dt=this.lastSample?Math.min(.1,(now-this.lastSample)/1000):1/60
+    this.lastSample=now
     this.pad.poll()
-    if(this.pad.gas||this.pad.brake||this.pad.steer)this.pointerDriving=false
+    if(this.pad.gas||this.pad.brake||this.pad.steer){this.pointerDriving=false;this.mobile.noteInput('desktop')}
+    if(this.mobile.mode==='touch')this.pointerDriving=true
     let left=false,right=false
     this.brake=this.pad.brake;this.gas=this.pad.gas
     for(const k of this.held.values()){
@@ -62,7 +70,8 @@ export class Controls {
       if(k==='right')right=true
       if(k==='brake'||k==='gas')this[k]=1
     }
-    this.steer=Number(right)-Number(left)||this.pad.steer
+    const tilt=this.mobile.sample(dt)
+    this.steer=left||right?Number(right)-Number(left):this.pad.rig?this.pad.steer:this.pad.steer||tilt
     if(this.brake)this.gas=0
     for(const b of this.deck.querySelectorAll<HTMLButtonElement>('[data-hold]')){
       const k=b.dataset.hold as Key
@@ -71,7 +80,7 @@ export class Controls {
     }
     return true
   }
-  dispose(){this.clear();this.abort.abort()}
+  dispose(){this.mobile.dispose();this.clear();this.abort.abort()}
 }
 
 export function record(key:string,score:number,lower=false){

@@ -2,6 +2,7 @@ import {Instruments} from './instruments'
 import {DrivingHUD,energyMarkup} from './driving-hud'
 import {WheelGuide} from './wheel-guide'
 import {DrivingPad} from './gamepad'
+import {MobileDrive} from './mobile-drive'
 import * as T from 'three'
 import type {Studio} from './studio'
 import {Bench,StartLights,limit,lock,gearLabel,type Input} from './bench'
@@ -35,6 +36,7 @@ export class TestStand{
   private clock=0
   private last=''
   private pad=new DrivingPad()
+  private mobile:MobileDrive
   private instruments=new Instruments()
   private hud:DrivingHUD
   private oldWing:number
@@ -70,6 +72,7 @@ export class TestStand{
     stage.classList.add('testing')
     stage.append(this.root)
     this.hud=new DrivingHUD(stage)
+    this.mobile=new MobileDrive(this.root,()=>{this.last='';this.studio.changed=true})
     this.attachLCD()
     this.render()
     if(level)this.startDuel(level)
@@ -183,7 +186,7 @@ export class TestStand{
         <div class="gear-pad"><button data-step="-1" aria-label="${t('降挡','Downshift')}">−<kbd>Q</kbd></button>
         <button data-rig="auto" aria-label="${t('自动换挡','Automatic shifting')}"></button>
         <button data-step="1" aria-label="${t('升挡','Upshift')}">+<kbd>E</kbd></button></div>
-        <div class="pedals">${hold('brake','␣ / S',t('刹车 / 倒车','Brake / Reverse'))}${hold('gas','W',t('油门','Throttle'))}</div>
+        <div class="pedals">${hold('brake','␣ / S','<span class="brake-full">'+t('刹车 / 倒车','Brake / Reverse')+'</span><span class="brake-short">'+t('刹车 / R','Brake / R')+'</span>')}${hold('gas','W',t('油门','Throttle'))}</div>
       </div>
       <div class="bench-meter">
         <div><b data-speed></b><small>KM/H</small></div>
@@ -208,6 +211,7 @@ export class TestStand{
     })
     this.instruments.mount(this.root,this.state)
     this.hud.mount(this.root)
+    this.mobile.mount()
     this.guide?.render()
     this.root.insertAdjacentHTML('beforeend','<output class="gamepad-guide" hidden></output><output class="barrier-impact" role="status" hidden>'+t('护栏接触','BARRIER CONTACT')+'</output>')
     this.pit?.render()
@@ -244,6 +248,7 @@ export class TestStand{
   }
   private drivingUI(){
     const active=!this.pit&&!this.wheel&&!this.lights&&(!this.duel||this.duel.game.started&&!this.duel.game.result)&&!this.practice.choosing
+    this.mobile.setAvailable(!this.pit&&!this.wheel&&!this.guide&&!this.lights&&!this.practice.choosing&&!this.duel?.game.result)
     const speed=this.state.speed
     if(!active){this.clean=false;this.slowSince=0}
     else if(speed>=5){this.clean=true;this.slowSince=0}
@@ -254,7 +259,7 @@ export class TestStand{
     }else this.slowSince=0
     const hidden=this.clean
     this.stage.classList.toggle('drive-clean',hidden)
-    this.stage.classList.toggle('drive-keyboard',hidden&&!this.pointerDriving)
+    this.stage.classList.toggle('drive-keyboard',hidden&&!this.pointerDriving&&this.mobile.mode==='desktop')
     const dock=document.getElementById('dock')!
     dock.inert=hidden
   }
@@ -366,6 +371,7 @@ export class TestStand{
     if(!pedal&&!['KeyQ','KeyE','KeyX','KeyC','KeyR','KeyV','KeyP'].includes(code))return false
     e.preventDefault()
     if(e.repeat)return true
+    this.mobile.noteInput('desktop')
     if(pedal)this.press(code,pedal)
     else if(code==='KeyR')this.launch()
     else if(code==='KeyV')this.cycleCamera()
@@ -415,6 +421,7 @@ export class TestStand{
     this.last=''
   }
   private sync(){
+    this.mobile.setAvailable(!this.pit&&!this.wheel&&!this.guide&&!this.lights&&!this.practice.choosing&&!this.duel?.game.result)
     const b=this.state
     const query=(s:string)=>this.root.querySelector<HTMLElement>(s)!
     query('[data-rig=auto]').textContent=b.auto?t('自动','AUTO'):t('手动','MAN')
@@ -481,7 +488,7 @@ export class TestStand{
     if(this.pit){this.pit.gamepad(pad);return}
     if(pad.pressed(1)){this.enterPit();return}
     if(pad.pressed(3))this.cycleCamera()
-    if(pad.gas||pad.brake||pad.steer)this.pointerDriving=false
+    if(pad.gas||pad.brake||pad.steer){this.pointerDriving=false;this.mobile.noteInput('desktop')}
     if(pad.pressed(0))this.wing()
     if(pad.pressed(4))this.shift(-1)
     if(pad.pressed(5))this.shift(1)
@@ -507,9 +514,10 @@ export class TestStand{
     // Space stays a pure brake; S, down-arrow, held touch pedal and full
     // analogue brake can deliberately request reverse after stopping.
     const reverseInput=!this.pit&&!this.lights&&!this.guide&&(!this.duel||this.duel.game.started)&&
-      !this.held.has('Space')&&([ ...this.held ].some(([id,input])=>input==='brake'&&(typeof id==='number'||id==='KeyS'||id==='ArrowDown'))||(this.pad.rig?this.pad.brake>.9:this.pad.brake>.05)||this.instruments.brake>.05)
-    const keyboardSteer=+this.heldInput('right')- +this.heldInput('left')
-    const steering=this.pad.rig&&!keyboardSteer?this.pad.steer:b.assisted(keyboardSteer||this.pad.steer)
+      !this.held.has('Space')&&([ ...this.held ].some(([id,input])=>input==='brake'&&(typeof id==='number'||id==='KeyS'||id==='ArrowDown'))||(this.pad.brake>.9)||this.instruments.brake>.9)
+    const left=this.heldInput('left'),right=this.heldInput('right'),manualSteer=left||right
+    const keyboardSteer=Number(right)-Number(left),tiltSteer=this.mobile.sample(dt)
+    const steering=this.pad.rig&&!manualSteer?this.pad.steer:b.assisted(manualSteer?keyboardSteer:this.pad.steer||tiltSteer)
     b.drive(dt,+pedal,+stop,this.pit?0:this.dial??steering,analog,reverseInput)
     this.duel?.step(dt)
     const now=performance.now(),impact=b.dynamics.barrierImpact
@@ -567,6 +575,7 @@ export class TestStand{
     sound.stopEngine()
     this.studio.onDial=undefined
     this.controller.abort()
+    this.mobile.dispose()
     this.hud.dispose()
     this.root.remove()
     this.stage.classList.remove('testing','drive-clean','drive-keyboard')
