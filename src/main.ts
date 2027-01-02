@@ -305,7 +305,7 @@ async function change(mode:Mode,primary=car(),others?:Team[],keepTest=false,laun
   const lead=teams.find(t=>t.id===launch?.values?.get('lead')&&t!==primary)??teams.find(t=>t!==primary)!
   const lineup=mode==='compare'?lineupFor(primary,requested,teams):
     mode==='studio'&&duel&&others?.length?[primary,others[0]]:
-    mode==='lab'&&launch?.name==='chase'?[primary,lead]:[primary]
+    mode==='lab'&&(launch?.name==='chase'||launch?.name==='online')?[primary,lead]:[primary]
   if(lineup.some((team,i)=>s.fleet[i]?.team!==team))document.body.classList.add('busy')
   try{
     await s.setFleet(lineup,signal)

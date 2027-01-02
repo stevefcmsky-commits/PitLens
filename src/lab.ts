@@ -3,6 +3,7 @@ import {Crew} from './crew'
 import {Manufacture} from './manufacture'
 import {Garage} from './garage'
 import {Chase} from './chase'
+import {OnlineRace} from './online-race'
 import {Photo} from './photo'
 import {teams} from './teams'
 import {teamName,t,icon,keyButton,level,$} from './ui'
@@ -13,6 +14,7 @@ import {params} from './lab-view'
 
 type Tool={title:[string,string],icon:Parameters<typeof icon>[0],create:new (shell:LabShell,config:URLSearchParams)=>Experiment}
 const tools:Record<string,Tool>={
+  online:{title:['联机对决','Online race'],icon:'Flag',create:OnlineRace},
   freeze:{title:['时间冻结','Freeze'],icon:'Timer',create:Freeze},
   photo:{title:['摄影棚','Photo'],icon:'Camera',create:Photo},
   chase:{title:['双车追逐','Slipstream'],icon:'Wind',create:Chase},

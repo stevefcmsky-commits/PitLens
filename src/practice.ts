@@ -123,6 +123,8 @@ export class Practice {
   private timer?:LapTimer
   get lapTiming(){return this.duel?.timer??this.timer}
   duel?:Duel
+  /** Optional authoritative timing and rival positions for an online session. */
+  onlineMap?:{timer:LapTimer,elapsed:()=>number,rivals:()=>readonly {x:number,z:number}[]}
   private lap=document.createElement('i')
   private preview=mapRange(0)
   constructor(private car:Car){
@@ -205,8 +207,8 @@ export class Practice {
     }
     ctx.strokeStyle=timer.valid?'#82f6d0':'#ff8359';ctx.stroke()
     ctx.fillStyle='#fff';ctx.fillRect(px(0)-2,py(0)-8,4,16)
-    for(const rival of this.duel?.others??[]){
-      const q=rival.dynamics.path
+    const rivals=this.onlineMap?.rivals()??this.duel?.others.map(r=>r.dynamics.path)??[]
+    for(const q of rivals){
       ctx.beginPath();ctx.arc(px(q.x),py(q.z),8.5,0,Math.PI*2)
       ctx.lineWidth=4;ctx.strokeStyle='#060d17';ctx.stroke();ctx.fillStyle='#65e3ff';ctx.fill()
     }
@@ -218,7 +220,7 @@ export class Practice {
     ctx.fillStyle=timer.valid?'#a9cfde':'#ff9260'
     ctx.fillText('L'+timer.number+'  /  '+(timer.valid?'S'+timer.sector:t('无效','OUT')),0,-89)
     if(timer.best){ctx.fillStyle='#82f6d0';ctx.fillText('PB '+time(timer.best),0,72)}
-    this.lap.textContent=time(timer.elapsed)
+    this.lap.textContent=time(this.onlineMap?.elapsed()??timer.elapsed)
     const here=course.locate(x,z)
     this.label.textContent=here.distance>6?t('救援','Recover'):(here.turn>0?'↰ ':'↱ ')+(here.ahead<4?'R'+Math.round(1/Math.abs(here.turn)):Math.round(here.ahead)+' m')
   }
@@ -229,7 +231,7 @@ export class Practice {
     ctx.clearRect(-120,-120,240,240)
     const course=this.path.course
     this.button.dataset.range=String(Math.round(this.preview))
-    const circuit=course&&(this.duel?.timer??this.timer)
+    const circuit=course&&(this.onlineMap?.timer??this.duel?.timer??this.timer)
     if(circuit&&autoRange()){
       this.lap.hidden=false
       this.drawCircuit(course,circuit)
@@ -304,7 +306,7 @@ export class Practice {
     this.skids.update(b,dt)
     const course=this.path.course
     if(this.timer&&course){
-      if(!this.duel){
+      if(!this.duel&&!this.onlineMap){
         const here=course.locate(this.path.x,this.path.z)
         this.timer.step(here.at,here.distance,dt,speed>0)
       }
