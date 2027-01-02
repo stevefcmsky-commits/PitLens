@@ -2,7 +2,8 @@ import type {Part} from './car'
 import {heading,note,action,type Experiment,type LabShell} from './lab-view'
 import {t,toast} from './ui'
 import {AssemblyStage} from './assembly-stage'
-import {durations,smooth,stepsFor} from './fitting'
+import {durations,smooth,stepsFor,workshopTiming,workshopOrder} from './fitting'
+import {inspection} from './inspection'
 import {sound} from './sound'
 
 export class Manufacture implements Experiment{
@@ -26,9 +27,22 @@ export class Manufacture implements Experiment{
   private camera?:{from:LabShell['s']['desired'],to:LabShell['s']['desired']}
   // Centre and elevate each shot around the work being done. Once the
   // viewer orbits by hand they keep control until Follow is re-enabled.
+  private seatViews:Record<number,[number,number,number,number,number,number]>={
+    1:[-.26,.33,0,-.58,.34,2.42],
+    2:[.40,.62,0,.43,.39,2.85],
+    3:[1.33,.60,0,.81,.38,2.40],
+    7:[.25,.76,0,.45,.50,1.35]
+  }
+  private prepViews:Record<number,[number,number,number,number,number,number]>={
+    1:[-.27,.50,.73,-.58,.55,2.52],
+    2:[1.26,1.10,0,.44,.38,2.11],
+    3:[1.78,.90,0,.85,.36,2.31],
+    7:[.25,1.10,.43,.45,.54,1.32]
+  }
   private shot(){
     const i=this.selected
-    const [x,y,z,yaw,elevation,zoom]=([
+    const precision=workshopTiming(i,this.progress)
+    const [x,y,z,yaw,elevation,zoom]=((this.seatViews[i]&&(precision.fit>.5?this.seatViews[i]:this.prepViews[i]))??[
       [0,.76,0,-.55,.42,.90],
       [-.24,.51,0,-.29,.09,1.84],[.66,.82,0,.41,.48,2.03],
       [1.53,.79,0,.82,.36,1.85],[0,.53,0,-.32,.18,.90],
@@ -69,7 +83,7 @@ export class Manufacture implements Experiment{
     Object.assign(s.rig,s.desired)
   }
   private pose(){
-    this.stage.draw(this.installed,this.steps[this.selected]?.[2]??[],this.progress,smooth(this.entering))
+    this.stage.draw(this.installed,this.steps[this.selected]?.[2]??[],this.progress,smooth(this.entering),this.selected)
   }
   select(part:Part){if(this.steps[this.selected]?.[2].includes(part))this.act('fit','')}
   render(){
@@ -97,9 +111,15 @@ export class Manufacture implements Experiment{
     const el=this.ui.hud.querySelector<HTMLElement>('.assembly-status')
     if(!el)return
     el.style.setProperty('--fit',String(this.progress))
-    const state=this.selected<0?t('装配完成','Complete'):this.undo?t('拆出','Removing'):
+    const motion=workshopTiming(this.selected,this.progress)
+    const pkg=this.steps[this.selected]?.[2].find(part=>workshopOrder[part])
+    const order=pkg&&workshopOrder[pkg]?.filter(id=>inspection(pkg,this.ui.s.car.team.id)?.layers.some(l=>l.id===id))
+    const id=order?.[Math.min(order.length-1,Math.floor(motion.phase*order.length))]
+    const detail=pkg&&id&&inspection(pkg,this.ui.s.car.team.id)?.layers.find(l=>l.id===id)
+    const sub=this.running&&motion.phase<1&&detail?t('子件安装 · ','Subassembly · ')+t(...detail.name):''
+    const state=(this.undo?'':sub)||(this.running&&!this.undo&&motion.phase===1&&motion.transfer>0?t('转运至生存舱下方','Transfer beneath tub'):'')||(this.selected<0?t('装配完成','Complete'):this.undo?t('拆出','Removing'):
       !this.running?(this.progress?t('已暂停','Paused'):t('待安装','Ready')):
-      this.progress<.48?t('移入','Approach'):this.progress<.68?t('对位','Align'):this.progress<.84?t('就位','Seat'):t('锁定','Lock')
+      motion.fit<.48?t('移入','Approach'):motion.fit<.68?t('对位','Align'):motion.fit<.84?t('就位','Seat'):t('锁定','Lock'))
     if(state!==this.stepKey){this.stepKey=state;el.querySelector('small')!.textContent=state}
   }
   private begin(){
@@ -174,8 +194,14 @@ export class Manufacture implements Experiment{
     this.progress=Math.max(0,Math.min(1,prev+dt*rate*(this.undo?-1.75:1)/durations[i]))
     if(this.follow&&!this.reduced&&!this.camera){
       const next=smooth((this.progress-.14)/.84)
-      this.ui.s.desired.yaw+=(next-this.dolly)*(i%2?.26:-.26)
-      this.ui.s.desired.zoom*=Math.exp((next-this.dolly)*(i===10?-.08:.12))
+      const [from,to]=[this.prepViews[i],this.seatViews[i]]
+      if(from&&to){
+        const fit=workshopTiming(i,this.progress).fit
+        const k=smooth((fit-.07)/.85)
+        const [x,y,z,yaw,elevation,zoom]=from.map((v,j)=>v+(to[j]-v)*k)
+        Object.assign(this.ui.s.desired,{x,y,z,yaw,elevation,zoom})
+      }else this.ui.s.desired.yaw+=(next-this.dolly)*(i%2?.26:-.26)
+      if(!from||!to)this.ui.s.desired.zoom*=Math.exp((next-this.dolly)*(i===10?-.08:.12))
       this.dolly=next
     }
     const passed=(at:number)=>prev<at&&this.progress>=at

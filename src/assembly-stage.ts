@@ -1,6 +1,6 @@
 import {Cutaway} from './cutaway'
 import * as T from 'three'
-import {fitting,smooth} from './fitting'
+import {fitting,smooth,workshopTiming} from './fitting'
 import type {Studio} from './studio'
 import type {Part} from './car'
 
@@ -46,31 +46,49 @@ export class AssemblyStage{
     this.guides.geometry.setAttribute('lineDistance',this.lengths)
     this.guides.frustumCulled=false
     const box=new T.BoxGeometry(),leg=new T.CylinderGeometry(1,1,1,20)
-    const graphite=new T.MeshStandardMaterial({color:0x2b343e,metalness:.6,roughness:.38})
-    const steel=new T.MeshStandardMaterial({color:0x9398a0,metalness:.78,roughness:.26})
-    const grip=new T.MeshStandardMaterial({color:0xde5425,roughness:.52})
+    const graphite=new T.MeshStandardMaterial({color:0x292d32,metalness:.7,roughness:.43})
+    const steel=new T.MeshStandardMaterial({color:0x81858a,metalness:.91,roughness:.31})
+    const grip=new T.MeshStandardMaterial({color:0x17191d,roughness:.72})
+    const ferrule=new T.MeshStandardMaterial({color:0x987b54,metalness:.72,roughness:.38})
+    const hex=new T.CylinderGeometry(1,1,1,6)
     for(const x of [-.82,.18]){
       const add=(shape:T.BufferGeometry,mat:T.Material,y:number,z:number,a:number,b:number,c:number)=>{
         const piece=new T.Mesh(shape,mat)
         piece.scale.set(a,b,c);piece.position.set(x,y,z);this.stands.add(piece)
       }
       for(const z of [-.21,.21]){
-        add(box,graphite,.019,z,.31,.038,.105)
+        add(box,graphite,.019,z,.31,.034,.126)
+        add(box,steel,.041,z,.237,.009,.094)
+        add(leg,graphite,.067,z,.048,.046,.048)
         add(leg,steel,.149,z,.027,.245,.027)
         add(leg,graphite,.097,z,.043,.143,.043)
-        add(leg,grip,.173,z,.045,.018,.045)
+        add(leg,ferrule,.173,z,.044,.014,.044)
+        for(let j=0;j<8;j++)add(leg,steel,.186+j*.010,z,.029,.004,.029)
+        for(const side of [-1,1]){
+          const bolt=new T.Mesh(hex,steel)
+          bolt.position.set(x+side*.106,.049,z);bolt.scale.set(.009,.008,.009)
+          this.stands.add(bolt)
+        }
       }
       add(box,graphite,.286,0,.114,.049,.55)
       add(box,grip,.318,0,.101,.015,.51)
+      for(const z of [-.185,.185]){
+        add(box,graphite,.315,z,.138,.031,.116)
+        add(box,grip,.339,z,.121,.016,.095)
+        const lock=new T.Mesh(hex,steel);lock.position.set(x,.306,z);lock.scale.set(.027,.014,.027)
+        this.stands.add(lock)
+      }
     }
     s.scene.add(this.floor,this.guides,this.stands)
   }
-  draw(installed:Set<Part>,active:Part[],u:number,enter:number){
+  draw(installed:Set<Part>,active:Part[],progress:number,enter:number,step:number){
+    const motion=workshopTiming(step,progress),u=motion.fit
     const wheel=active.includes('front-wheels')
     const lift=installed.has('front-wheels')?0:.29*(wheel?1-smooth((u-.84)/.16):1)
     // Retract the battery carrier before raising the floor. The exterior
     // chassis envelope closes only when the surrounding panels are seated.
     const shell=installed.has('engine-cover')?1:active.includes('engine-cover')?smooth((u-.67)/.17):0
+    this.s.car.assemblies.workshop(active,installed,motion.phase,shell,u)
     const pack=installed.has('battery')?1:active.includes('battery')?smooth((u-.69)/.15):0
     this.cut.section(.17+2*shell,lift+.26-.31*pack)
     const tray=active.includes('floor')?fitting('floor',1,u).y:0
@@ -86,6 +104,7 @@ export class AssemblyStage{
       g.position.set(0,lift,0)
       if(!loose)continue
       const v=fitting(key,side||1,u,this.s.car.team.id)
+      if(key==='battery')v.z+=1.04*motion.transfer
       // Rotate about the piece itself, then seat it. Rotating the parent
       // around the car origin would make the wheels and endplates wobble.
       g.rotation.set(0,v.yaw,v.pitch)
@@ -114,7 +133,7 @@ export class AssemblyStage{
       const mat=m.material
       if(this.lit.has(mat))continue
       this.lit.add(mat)
-      if(enter<.999){mat.transparent=true;mat.opacity*=enter;mat.depthWrite=false}
+      // Inspectable hardware is present from the start rather than fading into existence.
       mat.emissive.addScalar(flash*.085)
     }
   }

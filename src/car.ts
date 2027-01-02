@@ -229,7 +229,7 @@ export class Car {
     return this
   }
   pose(explode:number,aero:number,selected?:Part,isolated=false,ghost=false,theta=0,compare=false,split=0,layer='',only=false){
-    this.assemblies.pose(theta,isolated?selected:undefined,split,only?layer:undefined,isolated?0:explode)
+    this.assemblies.pose(theta,isolated?selected:undefined,split,only?layer:undefined,isolated?0:explode,ghost)
     const angle=flapAngle(this.team.id,aero,this.flip)
     for(const {pivot,rear} of this.flaps)pivot.rotation.z=rear?angle:-.15*aero
     this.updateLink?.(this.flip,angle)

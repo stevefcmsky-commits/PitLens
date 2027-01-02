@@ -306,9 +306,11 @@ export class Studio{
       if(this.solo&&this.kit)d.yaw=part==='gearbox'?.93:part==='brakes'?.61:part==='sidepods'?-.46:part==='battery'?-.7:part==='v6'?-.223:-.56
       if(part==='rear-wing'&&wing(this.car.team.id))d.yaw=1.029
       d.elevation=this.solo&&this.layer==='cooler'?.68:part==='v6'&&this.solo?.154:part==='floor'||part==='cockpit'||part==='battery'?.67:.32
+      if(this.solo&&this.only&&part==='chassis'&&['bulkhead','locators','services'].includes(this.layer))Object.assign(d,{yaw:1.11,elevation:.31})
       if(this.solo&&part==='v6'){
         // Show both banks at rest and keep the moving valve train side-on.
         if(!this.only&&this.targetSplit===0)Object.assign(d,{yaw:-.76,elevation:.39})
+        if(this.only&&this.layer==='mount')Object.assign(d,{yaw:-1.11,elevation:.29})
         if(this.only&&['injection','intake','covers'].includes(this.layer))Object.assign(d,{yaw:-.63,elevation:.58})
       }
       if(this.solo&&this.only&&part==='engine-cover'&&this.kit?.layers.some(l=>l.id==='divider')){

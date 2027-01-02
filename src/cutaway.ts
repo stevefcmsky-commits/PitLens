@@ -12,7 +12,7 @@ export class Cutaway {
     this.enabled=s.renderer.localClippingEnabled
     s.renderer.localClippingEnabled=true
     for(const m of s.car.meshes){
-      if(m.userData.part!=='chassis'||this.previous.has(m.material))continue
+      if(m.userData.part!=='chassis'||m.userData.layer&&m.userData.layer!=='shell'||this.previous.has(m.material))continue
       this.previous.set(m.material,m.material.clippingPlanes)
       m.material.clippingPlanes=[this.back,this.bottom]
       m.material.needsUpdate=true
