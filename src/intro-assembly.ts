@@ -4,11 +4,14 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import fixtures from '../assets/intro/fixtures.glb'
 import type {Studio} from './studio'
 import {IntroStage} from './intro-stage'
-import {exposedCellFinish,finishMechanical,spindleFinish} from './intro-finish'
+import {finishMechanical,spindleFinish} from './intro-finish'
+import {carbonCoat,exposedComposite,finishCarbon,isCarbonFinish} from './intro-carbon'
+import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js'
 import {internal,type Car} from './car'
 import {channel,IntroCamera,tracks,sample,type Track} from './intro-motion'
 
 const {lerp,smootherstep}=T.MathUtils
+let ltcReady=false
 export async function loadFixtures(){
   return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(fixtures.buffer,'')).scene
 }
@@ -27,16 +30,17 @@ class Shell {
   private copies:T.Material[]=[]
   private slices:T.Group[]=[]
   private body:T.Group
-  constructor(car:Car){
+  constructor(car:Car,fade:{value:number}){
     this.body=car.specimen('chassis')!.group
     for(const planes of [[this.front,this.top],[this.lowerFront,this.bottom],[this.back]]){
       const piece=this.body.clone()
       car.root.add(piece)
       piece.traverse(o=>{
         if(!(o instanceof T.Mesh))return
-        const m=o.material=o.material.clone()
+        const previous=o.material
+        const m=o.material=previous instanceof T.MeshStandardMaterial&&isCarbonFinish(previous)?carbonCoat(o,car.root,previous,fade):previous.clone()
         m.clippingPlanes=planes;m.clipShadows=true
-        if(car.team.id==='fer'&&(planes[0]===this.front||planes[0]===this.lowerFront)&&m instanceof T.MeshStandardMaterial)exposedCellFinish(o,car.root,m)
+        if(car.team.id==='fer'&&(planes[0]===this.front||planes[0]===this.lowerFront)&&m instanceof T.MeshStandardMaterial)exposedComposite(o,car.root,m,fade)
         this.copies.push(m)
       })
       this.slices.push(piece)
@@ -71,6 +75,10 @@ export class IntroAssembly {
   private stage:IntroStage
   private restore:()=>void
   private mechanicalRestore:()=>void
+  private carbonRestore:()=>void
+  private carbonFade={value:1}
+  private stripLight=new T.RectAreaLight('#e1edff',0,3.5,.22)
+  private kicker=new T.RectAreaLight('#faf5ec',0,.32,2.7)
   constructor(private s:Studio,private model:T.Group){
     const {scene,renderer,lights:{key,rim},car}=s
     const clip=renderer.localClippingEnabled
@@ -85,7 +93,9 @@ export class IntroAssembly {
     }
     renderer.localClippingEnabled=true
     this.stage=new IntroStage(s)
-    this.shell=new Shell(car)
+    if(!ltcReady){RectAreaLightUniformsLib.init();ltcReady=true}
+    scene.add(this.stripLight,this.kicker)
+    this.shell=new Shell(car,this.carbonFade)
     for(const part of car.pieces){
       const curve=tracks[channel(part.key,part.side,part.axle)]
       if(curve)this.mounts.push({node:part.group,curve,rest:new T.Vector3(),enclosed:internal.includes(part.key)})
@@ -106,6 +116,7 @@ export class IntroAssembly {
       this.mounts.push({node,curve:tracks[name],rest,enclosed:name==='cell-core'||name==='v6'})
     }
     scene.add(model)
+    this.carbonRestore=finishCarbon(car.pieces.map(part=>part.group),car.root,this.carbonFade)
     this.mechanicalRestore=finishMechanical([...car.pieces.filter(part=>internal.includes(part.key)||part.key==='brakes').map(part=>part.group),model])
   }
 
@@ -130,19 +141,30 @@ export class IntroAssembly {
     const [x,y,z,energy]=sample(tracks.key,f,data)
     const [sx,sy,sz,glint]=sample(tracks.strip,f,data)
     const settle=smootherstep(f,108,140)
+    this.carbonFade.value=1-settle
+    // Long softbox reflections sweep across actual surfaces, not an overlay.
+    this.stripLight.position.set(x*.75,2.25,-2.0+sz*.16)
+    this.stripLight.lookAt(x*.40,.38,0)
+    this.kicker.position.set(1.35+sx*.45,1.4,2.0)
+    this.kicker.lookAt(.10,.38,0)
+    this.stripLight.intensity=(1-settle)*3.1
+    this.kicker.intensity=(1-settle)*1.45
     key.position.set(lerp(x*1.8,-5,settle),lerp(y*2,4,settle),lerp(z*2,4,settle))
     rim.position.set(lerp(1.8+sx*2,.6,settle),lerp(sy,5.8,settle),lerp(sz*2,-4.7,settle))
     // A grazing lift of the rim reveals each physical seating without a strobe.
     const contact=Math.max(...[18,42,57,68,88,112,115,128].map(mark=>Math.exp(-Math.pow((f-mark)/3.0,2))))
-    key.intensity=lerp(energy*.0128+.24*contact,1.21,settle)
+    this.stripLight.intensity+=(1-settle)*.75*contact
+    key.intensity=lerp(energy*.0115+.24*contact,1.21,settle)
     rim.intensity=lerp(.99+glint*.019+.63*contact,1.95,settle)
     s.scene.environmentRotation.y=lerp(1.7+.006*f,2.38,settle)
-    s.scene.environmentIntensity=lerp(.315+glint*.00055,.365,settle)
+    s.scene.environmentIntensity=lerp(.46+glint*.0005,.365,settle)
     this.stage.apply(x,settle)
   }
   dispose(){
     this.restore()
     this.mechanicalRestore()
+    this.carbonRestore()
+    this.stripLight.removeFromParent();this.kicker.removeFromParent()
     this.shell.dispose()
     this.model.removeFromParent()
     this.model.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}})

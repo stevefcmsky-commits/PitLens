@@ -20,32 +20,12 @@ function grain(m:Standard,kind:'cast'|'brushed'|'manifold'){
         roughnessFactor=clamp(roughnessFactor+grain*${kind==='cast'?'.045':'.032'},.13,.96);
         diffuseColor.rgb*=1.+grain*${kind==='cast'?'.022':'.012'};
         ${kind==='manifold'?'float heat=smoothstep(-.45,.58,q.y+.3*sin(q.x*11.)); diffuseColor.rgb*=mix(vec3(1.12,.97,.79),vec3(.76,.91,1.13),heat);':''}
-      `)
-  }
-}
-
-// The Ferrari source's painted sidepod hides a large yellow atlas patch
-// in the exposed shell of the educational assembly. The temporary cell is
-// bare satin composite there, not a giant painted sponsor sticker.
-export function exposedCellFinish(mesh:T.Mesh,carRoot:T.Group,m:Standard){
-  if(!/sf25_(details|generics|decals2)/i.test(m.name))return
-  mesh.updateWorldMatrix(true,false)
-  carRoot.updateWorldMatrix(true,false)
-  const rest=new T.Matrix4().copy(carRoot.matrixWorld).invert().multiply(mesh.matrixWorld)
-  m.customProgramCacheKey=()=> 'intro-exposed-composite'
-  m.onBeforeCompile=shader=>{
-    shader.uniforms.introRest={value:rest}
-    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vIntroRest; uniform mat4 introRest;')
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nvIntroRest=(introRest*vec4(transformed,1.)).xyz;')
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vIntroRest;')
-      .replace('#include <map_fragment>',`#include <map_fragment>
-        float gold=step(diffuseColor.b*1.42,diffuseColor.g)*step(diffuseColor.g*.95,diffuseColor.r)*step(diffuseColor.r,diffuseColor.g*2.1)*step(.075,diffuseColor.g);
-        float zone=step(-.75,vIntroRest.x)*step(vIntroRest.x,.20)*step(.15,abs(vIntroRest.z))*step(-.13,vIntroRest.y)*step(vIntroRest.y,.63);
-        vec2 uv=vec2(vIntroRest.x,vIntroRest.y)*640.;
-        float warp=sin(uv.x+uv.y)*sin(uv.x-uv.y);
-        float detail=warp*(1.-smoothstep(.3,2.,max(fwidth(uv.x),fwidth(uv.y))));
-        vec3 composite=vec3(.026,.028,.032)*(1.+.26*detail);
-        diffuseColor.rgb=mix(diffuseColor.rgb,composite,gold*zone);
+      `).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        float micro=grain*.000052;
+        vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);
+        vec3 rx=cross(py,normal),ry=cross(normal,px);
+        float den=dot(px,rx);
+        normal=normalize(max(1e-8,abs(den))*normal-sign(den)*(dFdx(micro)*rx+dFdy(micro)*ry));
       `)
   }
 }
@@ -64,17 +44,18 @@ export function finishMechanical(groups:T.Object3D[]){
       if(/manifold/.test(NAME)){
         kind='manifold'
         m.color.setRGB(.205,.191,.175)
-        m.roughness=.38;m.metalness=.86
+        m.roughness=.29;m.metalness=.90
       }else if(/cast alloy/.test(NAME)){
-        m.color.multiplyScalar(.75);m.roughness=.48
+        m.color.multiplyScalar(.91);m.roughness=.39
       }else if(/machined steel|polished|brushed|linear guide/.test(NAME)){
-        m.color.multiplyScalar(.82);m.roughness=Math.max(.28,m.roughness)
+        m.color.multiplyScalar(.96);m.roughness=Math.max(.19,m.roughness*.82);m.metalness=Math.max(.86,m.metalness)
       }else if(/bronze|brass/.test(NAME)){
         m.color.lerp(new T.Color(.23,.22,.20),.50);m.roughness=Math.max(.36,m.roughness)
       }
       // Three clones userData through JSON; animated color state needs actual Color instances.
       if(previous.userData.base instanceof T.Color)m.userData.base=m.color.clone()
       if(previous.userData.emission instanceof T.Color)m.userData.emission=previous.userData.emission.clone()
+      m.envMapIntensity=1.35
       grain(m,kind)
       materials.set(previous,m)
     }
