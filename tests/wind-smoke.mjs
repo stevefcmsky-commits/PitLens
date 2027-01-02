@@ -44,9 +44,11 @@ try{
  }
  await click('[data-view="side"]')
  await p.waitForTimeout(600)
+ if(!mobile){
  for(let i=0;i<4;i++)await click('[data-do="out"]')
  await shot('side-wide',1600)
  await click('[data-do="home"]')
+ }
  await click('[data-view="front"]')
  await slider('density',400);await shot('front-400',1200)
  await slider('density',15);await shot('front-15',1200)
