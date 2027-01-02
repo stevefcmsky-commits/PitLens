@@ -21,7 +21,7 @@ try{
  const logo=async (selector)=>{
    assert.equal(await page.locator(selector+' .sign path').getAttribute('d'),expected)
    assert.equal(await page.locator(selector+' .wordmark').getAttribute('aria-label'),'APEXFORM')
-   assert.equal(await page.locator(selector+' .sign').isVisible(),true)
+   assert.notEqual(await page.locator(selector+' .sign').isVisible(),await page.locator(selector+' .wordmark').isVisible(),'only one marque visible')
  }
  await open('')
  await page.waitForSelector('#opening[data-state=waiting]')
@@ -32,7 +32,9 @@ try{
    await page.waitForTimeout(220)
    const gap=await page.evaluate(()=>document.querySelector('.launch-top').getBoundingClientRect().left-document.querySelector('#opening .brand').getBoundingClientRect().right)
    assert.ok(gap>=4,'opening logo collides with controls '+width+': '+gap)
+   await logo('#opening .brand')
    if(width===390)await page.screenshot({path:dir+'/opening-phone.png'})
+   if(width===320)await page.screenshot({path:dir+'/opening-compact.png'})
  }
  await page.setViewportSize({width:1440,height:883})
  await page.locator('#opening [data-skip]').click()
@@ -46,9 +48,11 @@ try{
  await page.setViewportSize({width:844,height:390})
  await page.waitForTimeout(220)
  await page.screenshot({path:dir+'/showroom-landscape.png'})
+ await logo('#bar .brand')
  await page.setViewportSize({width:390,height:844})
  await page.waitForTimeout(220)
  await page.screenshot({path:dir+'/showroom-phone.png'})
+ await logo('#bar .brand')
  const bounds=await page.evaluate(()=>({logo:document.querySelector('#bar .brand').getBoundingClientRect().right,utility:document.querySelector('#bar .utility').getBoundingClientRect().left}))
  assert.ok(bounds.logo<=bounds.utility,'mobile brand overlaps utilities')
  await page.setViewportSize({width:1440,height:883})

@@ -1,9 +1,14 @@
-/* APEXFORM: vector emblem + engineered wordmark, independent of display fonts. */
-.brand{flex:none;gap:clamp(5px,.62vw,10px)}
-.brand .sign{display:block;flex:none;width:clamp(29px,2.45vw,42px);height:auto;color:#f1f3f5}
-.brand .wordmark{display:block;flex:none;width:clamp(103px,8.7vw,148px);height:auto;color:#f1f3f5}
-#load-brand .sign,#opening .sign{color:#f1f3f5}
-#remote .brand .wordmark{width:clamp(101px,18vw,134px)}
-#remote .brand .sign{width:30px}
-@media(max-height:550px){.brand .sign{width:25px}.brand .wordmark{width:91px}}
-@media(max-width:374px){#opening .brand .wordmark{display:none}}
+/* APEXFORM / Frontier: preserve the extended A wordmark's single sweep.
+   The B signature is an independent compact mark, never a second decorative
+   shape in the horizontal header. Additional subpixel stroke is optical only. */
+.brand{flex:none;gap:0;line-height:0}
+.brand .sign{display:none;flex:none;width:50px;height:auto;color:#f3ede3}
+.brand .wordmark{display:block;flex:none;width:clamp(165px,15.3vw,230px);height:auto;color:#f3ede3;overflow:visible}
+.brand .wordmark .glyphs{stroke:currentColor;stroke-width:1.2;stroke-linejoin:round}
+.brand .wordmark .sweep{stroke:currentColor;stroke-width:1.1;stroke-linejoin:round}
+#load-brand .wordmark,#opening .wordmark{color:#f3ede3}
+#remote .brand .wordmark{width:clamp(145px,43vw,202px)}
+@media(max-width:880px) and (min-height:551px){.brand .wordmark{width:clamp(145px,38vw,165px)}}
+@media(max-height:550px){.brand .wordmark{width:clamp(112px,15vw,135px)}}
+@media(max-width:374px){#opening .brand .wordmark{display:none}#opening .brand .sign{display:block;width:48px}}
+@media(max-width:340px){#bar .brand .wordmark,#remote .brand .wordmark{display:none}#bar .brand .sign,#remote .brand .sign{display:block;width:46px}}
