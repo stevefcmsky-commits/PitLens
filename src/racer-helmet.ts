@@ -37,13 +37,14 @@ export function authoredPaint(number:number,palette:[string,string,string,number
  const label=document.createElement('canvas');label.width=1024;label.height=512;const lg=label.getContext('2d')!
  lg.font='bold 42px Arial';lg.textAlign='center';lg.textBaseline='middle';lg.strokeStyle='#1a1b1e';lg.fillStyle='#eeeeea';lg.lineWidth=2
  for(const a of [.30,.70]){lg.strokeText(String(number),a*1024,.30*512);lg.fillText(String(number),a*1024,.30*512)}
- const mark=lg.getImageData(0,0,1024,512).data
+ const mark=lg.getImageData?.(0,0,1024,512).data ?? new Uint8ClampedArray(1024*512*4)
  for(let i=0;i<bytes.length;i+=4){if(bytes[i+2]>128)continue;const k=(Math.min(511,Math.round(bytes[i+1]/255*511))*1024+Math.min(1023,Math.round(bytes[i]/255*1023)))*4,alpha=mark[k+3]/255;if(alpha>0)for(let j=0;j<3;j++)im.data[i+j]=im.data[i+j]*(1-alpha)+mark[k+j]*alpha}
  g.putImageData(im,0,0)
  const paint=new CanvasTexture(c);paint.flipY=false;paint.colorSpace=SRGBColorSpace;paint.anisotropy=8
  const surface=new CanvasTexture(p);surface.flipY=false;surface.anisotropy=8
  return {paint,properties:surface}
 }
+
 
 
 
