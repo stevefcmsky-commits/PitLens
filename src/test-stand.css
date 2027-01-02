@@ -418,3 +418,52 @@ body[data-mode=studio] #stage.testing + #dock{
 .course-map span{background:none;color:#e9f7ff;text-shadow:0 1px 1px #000,0 0 4px #000,0 0 7px #000;padding:2% 0 1%;font-weight:700}
 .course-map:hover span,.course-map:focus-visible span{background:none;color:#a9fff0;text-shadow:0 1px 1px #000,0 0 5px #000}
 .course-map:focus-visible canvas{filter:drop-shadow(0 0 2px #7ef4d1) drop-shadow(0 1px 3px #000)}
+/* Compact race-broadcast overlay. Prioritise the track, then the live time,
+   sector colours and energy; avoid stacked cards and visual chrome. */
+.race-timing{width:clamp(184px,13.8vw,225px);padding:8px 10px 7px;background:linear-gradient(145deg,#111820e0,#0b1016eb);border:0;border-top:2px solid var(--team,#ee4256);border-radius:3px;box-shadow:0 4px 14px #02040635;line-height:1.05}
+.race-time-head{font-size:9px;min-height:17px;letter-spacing:.045em;color:#bfcbd9}
+.race-time-head button{font-size:9px;min-height:20px;border:0;border-radius:2px;background:#ffffff13;padding:1px 5px}
+.race-time-head button:focus-visible{outline:1px solid #a8d8ff;outline-offset:2px}
+.race-current{margin:4px 0 5px;gap:0 5px}
+.race-current small{font-size:8px;letter-spacing:.03em;color:#b8c3d1}
+.race-current strong{font-size:clamp(27px,2.25vw,34px);letter-spacing:.005em;line-height:1.03}
+.race-current b{font-size:12px;line-height:1;background:none;border:0;border-radius:0;padding:0 0 2px;color:#bdc9d6}
+.race-lap-progress{height:2px;margin:0 0 4px;border-radius:0}
+.race-timing-history{padding:3px 0 4px;gap:6px;border-color:#ffffff18}
+.race-timing-history span{gap:1px}
+.race-timing-history small{font-size:8px;color:#b3bfce;letter-spacing:0}
+.race-timing-history output{font-size:14px;font-weight:700;line-height:1.1}
+.race-sector-grid{margin:5px 0 4px;gap:6px}
+.race-sector-grid>div{padding:1px 0 5px;gap:1px;border-radius:0;background:none}
+.race-sector-grid small{font-size:9px;color:#c8d1de}
+.race-sector-grid output{font-size:13px;font-weight:700;line-height:1.02}
+.race-sector-grid span{font-size:9px;line-height:1.05;color:var(--split)}
+.race-sector-grid i{height:2px;border-radius:0}
+.race-timing-foot{font-size:8px;letter-spacing:0;margin-top:3px;gap:3px;color:#c7d2dd}
+#stage.race-hud-active #stand .instruments{border-radius:4px;border-color:#ffffff18;background:linear-gradient(145deg,#111820e0,#0b1016ed);box-shadow:0 4px 14px #02040635}
+@media(min-width:761px) and (min-height:561px){
+ #stage.race-hud-active #stand .instruments{width:clamp(226px,17vw,255px);padding:9px 11px;column-gap:9px}
+}
+@media(max-width:760px),(max-height:560px){
+ .race-timing{width:154px;right:10px;top:7px;padding:6px 7px 5px}
+ .race-time-head{font-size:8px;min-height:15px}
+ .race-time-head button{font-size:8px;min-height:20px;padding:0 5px}
+ .race-current{margin:3px 0 4px}
+ .race-current strong{font-size:25px}
+ .race-current b{font-size:11px}
+ .race-timing-history small{font-size:7px}
+ .race-timing-history output{font-size:12px}
+ .race-sector-grid{margin:4px 0 3px;gap:4px}
+ .race-sector-grid small,.race-sector-grid span{font-size:8px}
+ .race-sector-grid output{font-size:11px}
+ .race-timing-foot{font-size:7px;gap:2px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ .race-timing{width:145px;top:5px;right:8px;padding:4px 6px}
+ .race-time-head{min-height:15px}
+ .race-current{margin:2px 0 3px}
+ .race-current strong{font-size:23px}
+ .race-timing-history{padding:2px 0 3px}
+ .race-sector-grid{margin:3px 0 2px}
+ .race-sector-grid>div{padding-bottom:4px}
+}
