@@ -1,44 +1,66 @@
-# PitLens · F1 Engineering Lab
+# APEXFORM — F1 Engineering Lab
 
-PitLens is an open-source, interactive Formula 1 engineering lab built around the 2026 season. Explore how race cars are designed, upgraded and driven through interactive 3D models, virtual aerodynamics, FIA technical records, real qualifying telemetry and hands-on driving experiments.
+**Speed. Precision. Engineering.**
 
-[**Launch PitLens**](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?lang=en) · [Full experience](https://stevefcmsky-commits.github.io/PitLens/) · [User guide (Chinese)](GUIDE.md) · [Developer guide (Chinese)](DEVELOPING.md)
+APEXFORM is an independent, open-source interactive Formula 1 engineering playground built around the 2026 season. Look inside the car, follow its airflow and real qualifying data, then drive it yourself — or race a friend on a circuit you designed.
 
-[![Ferrari SF-26 No. 44 in the PitLens 3D showroom](docs/showroom.jpg)](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&lang=en)
+[**Launch APEXFORM**](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?lang=en) · [Full experience](https://stevefcmsky-commits.github.io/PitLens/) · [User guide](GUIDE.md) · [Developer guide](DEVELOPING.md)
 
-**11 teams · 22 selectable cars (11 base 3D models) · 26 common component assemblies · 20 qualifying rounds · 440 recorded laps**
+[![Ferrari SF-26 No. 44 in the 3D showroom](docs/showroom.jpg)](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&lang=en)
 
-## Core features
+**11 teams · 22 selectable driver cars (11 base 3D models) · 26 common component assemblies · 20 qualifying rounds · 440 recorded laps**
 
-| Module | What you can explore |
+## Explore, engineer, race
+
+### 01 / Explore the machine
+
+| Experience | Inside the experience |
 | --- | --- |
-| [**3D cars and mechanical teardown**](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&lang=en) | Rotate, zoom and animate exploded assemblies to examine active front and rear wings, suspension, floor, hybrid V6, gearbox, brakes and cooling systems. |
-| [**Virtual wind tunnel**](https://stevefcmsky-commits.github.io/PitLens/#fer/wind?lang=en) | Adjust airspeed and compare cornering and straight-line wing configurations. Visualise airflow, separation and wake with smoke and velocity fields generated from precomputed lattice Boltzmann simulations. |
-| [**FIA upgrade archive**](https://stevefcmsky-commits.github.io/PitLens/#fer/evo?lang=en) | Trace development across the season through 486 records from 23 FIA car presentation submissions, linked to components, illustrated changes and original PDF pages. |
-| [**Team comparison**](https://stevefcmsky-commits.github.io/PitLens/#fer/compare/rear-wing?against=rbr&solo=1&view=hero&wing=100&sheet=model&lang=en) | Compare up to four cars with synchronised camera views, individual components, model dimensions, active wing mechanisms, lap times and technical submissions. |
-| [**Qualifying telemetry**](https://stevefcmsky-commits.github.io/PitLens/#fer/telemetry?round=china&driver=44&pair=1&lang=en) | Replay 440 recorded laps from 20 rounds using 141,681 OpenF1 samples. Compare sector times, speed, throttle, braking, gear, engine RPM and lap-time differences. |
-| [**Driving and race simulation**](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&test=driver&course=circuit&seed=12345&duel=sport&against=rbr&grid=1&slot=1&lang=en) | Drive from the cockpit with live mirrors, reproducible procedurally generated circuits and 22-car grid starts. Experiment with four-wheel grip, load transfer, brake bias, tyre temperature and wear, active rear-wing modes and ERS. |
-| [**Engineering workshop**](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/freeze?lang=en) | Freeze time and inspect mechanisms, practise slipstream overtaking, tune the car, recover from simulated failures, assemble components, perform pit stops and use a virtual photo studio. Connect a phone as a controller or collaborate from separate driver and engineer stations. |
+| [3D showroom and technical tour](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&lang=en) | Interactive 360° car inspection, team and driver selection, cinematic assembly opening, guided camera chapters and independent component views. |
+| [Component teardown](https://stevefcmsky-commits.github.io/PitLens/#fer/parts/rear-wing?solo=1&split=90&lang=en) | Exploded and isolated assemblies with component names, descriptions, internal subassemblies and variable-speed mechanisms: V6, gearbox, suspension, brakes, cooling, floor and active wings. |
+| [Virtual wind tunnel](https://stevefcmsky-commits.github.io/PitLens/#fer/wind?lang=en) | Adjustable airspeed, volumetric smoke, streamlines, numerical velocity fields, measurement charts, and active-wing configuration comparison. |
+| [Assembly workshop](https://stevefcmsky-commits.github.io/PitLens/#wil/lab/build?lang=en) | Build the car in stages and explore the relationship between its mechanical systems. |
 
-| V6 power unit teardown | First-person cockpit driving |
+### 02 / Learn from engineering and data
+
+| Experience | Inside the experience |
+| --- | --- |
+| [FIA upgrade archive](https://stevefcmsky-commits.github.io/PitLens/#fer/evo?lang=en) | 486 technical records from 23 FIA car presentation submissions, linked to illustrated changes, relevant components and original PDF pages. |
+| [Team comparison](https://stevefcmsky-commits.github.io/PitLens/#fer/compare/rear-wing?against=rbr&solo=1&view=hero&wing=100&sheet=model&lang=en) | Compare up to four cars with synchronised cameras, individual components, model dimensions, active-wing mechanisms, lap times and technical submissions. |
+| [Qualifying telemetry](https://stevefcmsky-commits.github.io/PitLens/#fer/telemetry?round=china&driver=44&pair=1&lang=en) | Replay 440 recorded laps and 141,681 OpenF1 samples from 20 rounds; examine sector times, speed, throttle, braking, gear, engine RPM and lap-time differences. |
+| [Setup workbench](https://stevefcmsky-commits.github.io/PitLens/#alp/lab/setup?lang=en) | Pin an A/B setup, change aerodynamic and mechanical settings, compare repeatable simulated runs on three route types, and inspect speed, delta and clearance curves. |
+| [Failure and recovery](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/incident?lang=en) | Seven simulated fault scenarios with independently moving debris, rigid-body contact, drag, gravity, recovery controls and replay. |
+| [Photo workshop](https://stevefcmsky-commits.github.io/PitLens/#mcl/lab/photo?lang=en) | Curated camera compositions, adjustable lighting and lenses, PNG export and four-view reference boards. |
+
+### 03 / Get behind the wheel
+
+| Experience | Inside the experience |
+| --- | --- |
+| [Driving simulator](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&test=driver&course=circuit&seed=12345&lang=en) | Cockpit, T-Cam and exterior views; live speed, gear, revs, ERS, active-wing status, tyre telemetry, floating circuit map, sector timing and personal-best comparisons. Four-wheel grip, load transfer, tyre slip, wear, brake bias and physical track barriers. |
+| [22-car grid challenge](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&test=driver&course=circuit&seed=12345&duel=sport&against=rbr&grid=1&slot=1&lang=en) | Choose a starting position, launch against 21 simulated opponents and practise overtaking, defending and managing energy. |
+| [Two-car pursuit](https://stevefcmsky-commits.github.io/PitLens/#rbr/lab/chase?lead=fer&lang=en) | Follow another car, explore slipstream effects and practise racecraft using the driving physics. |
+| [Online head-to-head](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/online?lang=en) | Invite a second human player, choose 1–10 laps and an existing or custom-built circuit, synchronise the start and see the rival move in real time. Includes track-limit penalties and shared race results. |
+| [Pit stop](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?test=pit&lang=en) and steering-wheel trainer | Interactive tyre service and practical wheel-control missions (pit limiter, shifting, braking and energy deployment). |
+| [Phone controller](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/phone?lang=en) and [engineer station](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/engineer?lang=en) | Connect a separate device to operate the car or act as the race engineer. |
+
+| V6 mechanical teardown | In-car driving |
 | --- | --- |
 | ![Exploded V6 mechanical assembly](docs/exploded.jpg) | ![Driver cockpit and circuit](docs/track.jpg) |
 
-## Try it yourself
+## Controls and connectivity
 
-- [Ferrari rear-wing teardown](https://stevefcmsky-commits.github.io/PitLens/#fer/parts/rear-wing?solo=1&split=90&lang=en): inspect the active wing and linkage mechanisms.
-- [Shanghai qualifying replay](https://stevefcmsky-commits.github.io/PitLens/#fer/telemetry?round=china&driver=44&pair=1&lang=en): compare Hamilton and Leclerc's inputs and sector performance.
-- [Incident recovery](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/incident?lang=en): practise braking, steering corrections and controlled stops in varied conditions.
-- [Pit stop](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?test=pit&lang=en) · [Phone controller](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/phone?lang=en) · [Engineer station](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/engineer?lang=en).
-
-Shareable scene links preserve vehicle, driver, viewing mode and experiment settings. Keyboard, touch and standard gamepad controls are supported. See the [user guide](GUIDE.md) for device pairing requirements.
+- Desktop: keyboard, mouse and compatible gamepad or wheel input with calibration.
+- Mobile: responsive portrait and landscape controls, optional calibrated tilt steering (off by default), with touch steering available as a fallback.
+- Online races: two players, invitation links, PeerJS/WebRTC and relay or manual connection options. Custom circuit definitions are shared between players; the rival is non-contact to avoid unreliable latency-dependent collisions. This is a private peer racing mode, not a public matchmaking service or an esports anti-cheat server. Connection quality depends on the devices and networks.
+- Shareable scene links preserve vehicle, driver, viewing mode and experiment settings.
 
 ## Technical implementation
 
-- **Frontend and rendering:** TypeScript, Three.js and WebGL 2, with on-demand vehicle asset loading.
-- **Engineering models:** Parametric mechanisms, separate two-dimensional potential-flow references and precomputed three-dimensional flow fields. Python handles offline data processing and CUDA accelerates the flow-field computation.
-- **Vehicle simulation and interaction:** Simplified four-wheel dynamics, tyre slip, temperature and wear, procedural circuits, opponent path planning, and cross-device controls via WebRTC and PeerJS.
-- **Data and validation:** Historical qualifying data from OpenF1, public FIA submissions and technical regulations, with unit and browser regression tests covering models, interactions and scene links.
+- **Rendering:** TypeScript, Three.js and WebGL 2; on-demand vehicle assets and real-time mechanical animation.
+- **Aerodynamics:** precomputed three-dimensional lattice Boltzmann flow fields, two-dimensional potential-flow references and volume rendering; Python and CUDA support offline data processing.
+- **Simulation:** simplified four-wheel vehicle dynamics, tyre slip and thermal model, procedural/custom circuits, opponent path planning, brake-pressure assistance, rigid-body debris and measured lap timing.
+- **Connectivity:** WebRTC, PeerJS and an existing HTTPS relay for cross-device interaction; client-side race state interpolation and clock synchronisation.
+- **Validation:** unit tests and browser regression tests for models, physics, timing, controls and scene links. Mobile motion-sensor behaviour is tested with simulated sensor events; physical device and cross-network results may vary.
 
 ## Run from source
 
@@ -52,18 +74,10 @@ pnpm build
 python -m http.server 4173 --bind 127.0.0.1 --directory dist
 ```
 
-Open [http://127.0.0.1:4173/](http://127.0.0.1:4173/), or open `dist/index.html` directly with `cars/`, `intro/` and `remote.html` kept alongside it. See [DEVELOPING.md](DEVELOPING.md) for build, asset processing, multiplayer deployment and validation details.
+Open [http://127.0.0.1:4173/](http://127.0.0.1:4173/) or open `dist/index.html` directly with `cars/`, `intro/` and `remote.html` kept alongside it. Device sensors and online transport may require a secure origin. See [DEVELOPING.md](DEVELOPING.md) for development details.
 
-## Data sources, model limitations and licensing
+## Data, limitations and licensing
 
-PitLens is an independent educational and portfolio project, unaffiliated with Formula 1, the FIA or any team. Historical telemetry and published technical submissions are source data; the internal geometry, flow fields, vehicle dynamics and incident simulations are educational approximations, not validated against team measurements. They must not be used to infer exact real-world performance or proprietary specifications.
+APEXFORM (formerly PitLens) is an independent educational and portfolio project, unaffiliated with Formula 1, the FIA or any team. Historical qualifying telemetry and public FIA submissions are source data. Internal geometry, flow fields, vehicle dynamics, engine sound models and incident simulations are educational approximations, not proprietary team data or validated predictions of real-world performance. Steering-wheel markings are visual references; the trainer does not emulate team-specific ECU mappings.
 
-Original project code and developer documentation are licensed under the [MIT License](LICENSE). Third-party models, textures, datasets, photographs, recordings and trademarks retain their respective terms. See [CREDITS.md](CREDITS.md) for sources, attribution, licences and modifications.
-
-## Interactive steering-wheel guide
-
-The guide uses surveyed front-view coordinates from the eleven existing 3D wheel meshes (shared by their two driver variants); the clickable areas rotate with the steering wheel and a control list is available for small screens. Model markings are treated as visual references, not verified team-specific switch maps.
-
-The teaching bench implements real actions for the shift paddles, front/rear brake bias, neutral, illustrative 80 km/h pit limiter, explicit boost/overtake input and the marked display selector. The LCD can show engine, energy and brake values. It does **not** emulate proprietary ECU mappings: other inputs show independent button, rotary or request states. Team markings and configurations remain approximate.
-
-General references: [Mercedes-AMG F1's steering-wheel explanation](https://www.mercedesamgf1.com/news/how-does-an-f1-steering-wheel-work) and [Formula 1 glossary](https://www.formula1.com/en/latest/article/f1-glossary-a-e.1MFONigMlQSbSQtpP7YCy2).
+Original project code and developer documentation are licensed under the [MIT License](LICENSE). Third-party models, textures, datasets, images, audio and trademarks retain their respective terms. See [CREDITS.md](CREDITS.md) for sources, attribution, licences and modifications. The repository and public URL retain their original PitLens slug for compatibility.

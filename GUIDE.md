@@ -1,4 +1,4 @@
-# PitLens 使用指南
+# APEXFORM 使用指南
 
 [返回项目介绍](README.md) · [在线实验室](https://stevefcmsky-commits.github.io/PitLens/) · [开发指南](DEVELOPING.md)
 
@@ -8,14 +8,21 @@
 
 **手机方向盘**　[打开配对页](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/phone)，用相机扫本次邀请。手机顶部的毫秒数是输入发送到主机处理后回传的平滑往返时间。优先使用 P2P，HTTPS 备用通道可能更慢。浏览器模拟测试无法预测特定手机与网络的表现。
 
-![PitLens 法拉利 SF-26 展厅](docs/showroom.jpg)
+![APEXFORM 法拉利 SF-26 展厅](docs/showroom.jpg)
 
-**PitLens** is a bilingual, independent Formula 1 engineering viewer built with TypeScript and Three.js. Explore 22 selectable driver cars across 11 team models, inspect moving assemblies, compare qualifying laps and follow the airflow around active wings. Select **EN** in the viewer to switch languages. The internal geometry and flow fields are educational approximations.
+**APEXFORM** is a bilingual, independent Formula 1 engineering viewer built with TypeScript and Three.js. Explore 22 selectable driver cars across 11 team models, inspect moving assemblies, compare qualifying laps and follow the airflow around active wings. Select **EN** in the viewer to switch languages. The internal geometry and flow fields are educational approximations.
 
 | V6 机构拆解 | 座舱驾驶 |
 | --- | --- |
 | ![展开气缸与曲轴](docs/exploded.jpg) | ![驾驶员视角](docs/track.jpg) |
 
+
+## 新版驾驶、联机与手机控制
+
+- [联机对决](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/online?lang=zh)：房主选择 1–10 圈以及内置或自建赛道，发送邀请链接，另一位玩家加入后双方准备，统一倒计时发车。自建赛道的完整定义在连接时同步，不要求对方提前保存。显示实时对手、计时、罚时和结果。目前是双人非接触竞速；网络质量取决于连接环境。
+- [驾驶模拟](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&test=driver&course=circuit&seed=12345&lang=zh)：右上实时圈速、S1/S2/S3 与个人最佳；中下方速度、挡位、转速、ERS 电量、功率和主动翼状态。点击 MIN 精简计时显示；透明赛道小地图仍可点击选择路线。
+- 手机自动适配触屏与横竖屏，也可手动选择输入模式。陀螺仪转向默认关闭；按需启用并按浏览器提示授权，平稳握持手机校准。关闭后恢复触屏转向；真实手机的传感器和浏览器兼容性仍因型号而异。
+- [调校工作台](https://stevefcmsky-commits.github.io/PitLens/#alp/lab/setup?lang=zh) 支持 A/B 基准、三类赛段、速度/时间差/离地间隙曲线；[故障模拟](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/incident?lang=zh) 增加七种故障、脱落部件物理和慢速重放。
 ## 沉浸式技术导览
 
 在开场按住空格或长按加速条，约 1.1 秒充满。松手会切断动力，车继续滑行，进度条从满格回落约需 1.65 秒。再次按住会从剩余刻度继续加速。进入试驾后，空格改为刹车。
