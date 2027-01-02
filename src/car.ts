@@ -1,4 +1,5 @@
 import {wheelFrame} from './wheel-frame'
+import {finishRubber} from './rubber-finish'
 import {fitTyres} from './pit-model'
 import type {Compound} from './service'
 import {roadAngle,lock} from './bench'
@@ -166,7 +167,7 @@ export class Car {
           mat.metalness=0
         }
         mat.userData.glass=mat.transparent
-        if(/tyre|sidewall|tread|tire|slick/i.test(mat.name))mat.emissive.setRGB(.005,.0055,.006)
+        if(key==='front-wheels'||key==='rear-wheels')finishRubber(o as PartMesh)
         mat.userData.emission=mat.emissive.clone()
       })
     }

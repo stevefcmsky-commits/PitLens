@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type {Car} from './car'
+import {inheritRubberFinish} from './rubber-finish'
 import {corner,corners,compounds,type Compound,ease,Service} from './service'
 
 function sidewalls(root:T.Object3D){
@@ -9,9 +10,11 @@ function sidewalls(root:T.Object3D){
 }
 // Re-colour the existing tyre print in place, preserving its letters and UVs.
 function print(mesh:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>,colour:T.Color){
-  const mat=mesh.material=mesh.material.clone()
+  const original=mesh.material
+  const mat=mesh.material=original.clone()
   // Material.clone JSON-serialises userData. Car.pose expects a live Color.
   mat.userData.emission=mat.emissive.clone()
+  if(inheritRubberFinish(original,mat,colour))return mat
   mat.onBeforeCompile=program=>{
     program.uniforms.compound={value:colour}
     program.fragmentShader='uniform vec3 compound;\n'+program.fragmentShader.replace('#include <map_fragment>',`
