@@ -11,8 +11,10 @@ import {DrivePath} from './drive-path'
 import type {WeatherState} from './race-weather'
 import {landGLSL,sunVector,trackLightState,type TrackLight} from './track-visuals'
 import {carRailFootprint} from './guardrail-model'
+import {driveRubber} from './rubber-finish'
 
 export class Practice {
+  private rubberVisible=false
   private road:Road
   private skids:Skids
   get fading(){return this.skids.fading}
@@ -360,6 +362,7 @@ export class Practice {
   }
   step(b:Bench,dt:number){
     const {speed,dynamics:d}=b
+    if(this.rubberVisible)driveRubber(this.car.wheels,d.tyres,d.water)
     this.skids.update(b,dt)
     const course=this.path.course
     if(this.timer&&course){
@@ -388,6 +391,7 @@ export class Practice {
     if(speed===0||performance.now()-this.lastDraw>50)this.drawMap()
   }
   show(visible:boolean){
+    if(visible!==this.rubberVisible){this.rubberVisible=visible;driveRubber(this.car.wheels,undefined,0,visible)}
     this.car.showRacer(visible)
     this.ground.visible=this.ceiling.visible=visible
     this.rainMesh.visible=visible&&this.rainMesh.material.opacity>.01

@@ -6,7 +6,7 @@ import {ALL_EXTENSIONS} from '@gltf-transform/extensions'
 import {MeshoptDecoder} from 'meshoptimizer'
 import {readdirSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
-import {tyreMaterial,finishRubber,inheritRubberFinish} from '../src/rubber-finish.ts'
+import {tyreMaterial,finishRubber,inheritRubberFinish,driveRubber} from '../src/rubber-finish.ts'
 
 test('rubber classification covers all eleven car wheel groups without coating metal hardware',async()=>{
  await MeshoptDecoder.ready
@@ -35,4 +35,27 @@ test('rubber finish and compound swaps preserve mesh geometry, source textures a
  const swap=mat.clone();assert.equal(inheritRubberFinish(mat,swap,new T.Color('#ff0000')),true)
  assert.equal(swap.map,map);assert.equal(swap.normalMap,normal);assert.notEqual(swap.customProgramCacheKey(),mat.customProgramCacheKey())
  assert.equal(finishRubber(new T.Mesh(geo,new T.MeshStandardMaterial({name:'wheel_hub_metal'}))),false)
+})
+
+test('driving rubber receives independent wheel telemetry, survives compound replacement and resets in studio',()=>{
+ const geo=new T.SphereGeometry(.35,12,8)
+ const fixture=(side:number)=>{
+  const pivot=new T.Group();pivot.position.set(-1,0,side)
+  const mat=new T.MeshStandardMaterial({name:'tyre_sides'})
+  const mesh=new T.Mesh(geo,mat);pivot.add(mesh);assert.ok(finishRubber(mesh));return {pivot,mesh,mat}
+ }
+ const left=fixture(-1),right=fixture(1)
+ const uniform=(mat:T.MeshStandardMaterial)=>{
+  const shader={uniforms:{},vertexShader:'',fragmentShader:''}
+  ;(mat.onBeforeCompile as unknown as (shader:unknown)=>void)(shader)
+  return (shader.uniforms as {rubberDrive:{value:T.Vector4}}).rubberDrive.value
+ }
+ const a=uniform(left.mat),b=uniform(right.mat)
+ driveRubber([left,right],[{front:true,side:-1,wear:.25,scrub:.1},{front:true,side:1,wear:.02,scrub:.03}],.84)
+ assert.deepEqual(a.toArray(),[1,.25,.84,.1]);assert.deepEqual(b.toArray(),[1,.02,.84,.03])
+ const replacement=left.mat.clone();assert.ok(inheritRubberFinish(left.mat,replacement,new T.Color('#25ad73'),{center:left.pivot.position.clone(),kind:1}));left.mesh.material=replacement
+ assert.equal(uniform(replacement),a)
+ assert.equal(left.mesh.geometry,geo)
+ driveRubber([left,right],undefined,0,false)
+ assert.deepEqual(a.toArray(),[0,0,0,0]);assert.deepEqual(b.toArray(),[0,0,0,0])
 })
