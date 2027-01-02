@@ -11,8 +11,8 @@
       1750,
       0.18
     ],
-    "rmsDbfs": -10.9,
-    "samplePeakDbfs": -1.45
+    "rmsDbfs": -9.14,
+    "samplePeakDbfs": -1.22
   },
   "mercedes": {
     "authority": "illustrative sound design, not 2026 recording",
@@ -26,8 +26,8 @@
       1450,
       0.12
     ],
-    "rmsDbfs": -10.91,
-    "samplePeakDbfs": -1.36
+    "rmsDbfs": -9.26,
+    "samplePeakDbfs": -1.28
   },
   "red-bull-ford": {
     "authority": "illustrative sound design, not 2026 recording",
@@ -41,8 +41,8 @@
       1600,
       0.2
     ],
-    "rmsDbfs": -10.76,
-    "samplePeakDbfs": -1.37
+    "rmsDbfs": -8.91,
+    "samplePeakDbfs": -1.21
   },
   "honda": {
     "authority": "illustrative sound design, not 2026 recording",
@@ -56,8 +56,8 @@
       2000,
       0.14
     ],
-    "rmsDbfs": -10.95,
-    "samplePeakDbfs": -1.48
+    "rmsDbfs": -9.24,
+    "samplePeakDbfs": -1.27
   },
   "audi": {
     "authority": "illustrative sound design, not 2026 recording",
@@ -71,7 +71,7 @@
       1250,
       0.22
     ],
-    "rmsDbfs": -10.93,
-    "samplePeakDbfs": -1.24
+    "rmsDbfs": -9.42,
+    "samplePeakDbfs": -1.21
   }
 }

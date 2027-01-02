@@ -44,7 +44,7 @@ def loop(data,x):
     return (data[p]*(1-a)+data[(p+1)%len(data)]*a)/32768
 def db(x):
     return round(20*math.log10(max(1e-9,x)),2)
-def render(profile):
+def build_voice(profile,flare):
     rise,peak,body,edge,turbo,width=profile
     count=round((END-START)*RATE)
     lp=thick=mid=bite_band=phase=p=q=0.
@@ -56,7 +56,8 @@ def render(profile):
         # settles. 3 combustion events per crankshaft revolution on a V6.
         catch=smooth(t/.085)
         gas=smooth((t-.065)/rise)*(1-.82*smooth((t-.88)/.4))
-        rpm=3600+(peak-3600)*gas
+        bite=smooth((gas-.46)/.54)
+        rpm=3600+(peak-3600)*gas+(1120*bite if flare else 0.)
         p+=.5*rpm/10960
         q+=.5*rpm/9280
         raw=loop(load,p)*(.38+.62*gas)+loop(lift,q)*(.35*(1-gas)+.10)
@@ -70,12 +71,21 @@ def render(profile):
         # Only the upper revs open the exhaust presence band. The two-pole
         # lowpass still rolls off the piercing top and the onset stays unchanged.
         base=(lp+body*thick+.10*(lp-mid)+pulse)*catch
-        bite=smooth((gas-.46)/.54)
         bite_band+=(1-math.exp(-2*math.pi*4600/RATE))*(lp-mid-bite_band)
-        v=base+bite*(.90*bite_band+.22*pulse)*catch
+        # Lift the combustion harmonics and broad exhaust presence together,
+        # with no extra piercing whistle or hard limiter oscillation.
+        flare_pulse=.038*(math.sin(8*math.pi*phase)+.50*math.sin(10*math.pi*phase)) if flare else 0.
+        v=base+bite*((1.50 if flare else .90)*bite_band+(.58 if flare else .22)*pulse+flare_pulse)*catch
         envelope=(.48+.52*gas)*(1-smooth((t-1.04)/.32))
         reference.append(base*envelope)
-        sample.append(v*envelope*(1+.07*bite))
+        sample.append(v*envelope*(1+(.43 if flare else .07)*bite))
+    return sample,reference
+
+def render(profile):
+    rise,peak,body,edge,turbo,width=profile
+    sample,_=build_voice(profile,True)
+    _,reference=build_voice(profile,False)
+    count=len(sample)
     energy=math.sqrt(sum(v*v for v in reference)/len(reference))
     g=.35/max(.001,energy)
     result=array.array("h",bed)
@@ -91,7 +101,10 @@ def render(profile):
             n=2*k+channel
             existing=result[n]/32768
             # Engine-only safety ceiling; do not alter the existing assembly bus.
-            mixed=max(-.88,min(.88,existing+v))
+            # Smoothly confine only the added engine to the remaining headroom.
+            mixed=existing+v
+            if abs(mixed)>.80:
+                mixed=math.copysign(.80+.08*math.tanh((abs(mixed)-.80)/.08),mixed)
             result[n]=round(mixed*32767)
             maximum=max(maximum,abs(mixed))
     return result,{"rmsDbfs":db(math.sqrt(sum((x/32768)**2 for x in result[round(START*RATE)*2:])/(2*count))),"samplePeakDbfs":db(maximum)}
