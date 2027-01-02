@@ -13,7 +13,7 @@ test('scratch-built noses never bridge separate livery atlas strips',async()=>{
     const nose=doc.getRoot().listNodes().find(n=>n.getName()==='nose')!
     let tested=0
     for(const p of nose.getMesh()!.listPrimitives()){
-      if(!['paint-atlas','a526_nose_paint'].includes(p.getMaterial()?.getName()??''))continue
+      if(!['paint-atlas','a526_nose_paint','haa_nose_cheek_paint'].includes(p.getMaterial()?.getName()??''))continue
       const uv=p.getAttribute('TEXCOORD_0')!,ix=p.getIndices()
       const v=(i:number)=>uv.getElement(ix?ix.getScalar(i):i,[0,0])[1]
       for(let i=0;i<(ix?.getCount()??uv.getCount());i+=3){

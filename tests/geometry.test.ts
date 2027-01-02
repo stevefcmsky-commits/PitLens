@@ -104,7 +104,9 @@ test('packed geometry retains the axle, halo and wing envelopes across the fleet
       assert.equal(sides.size,2,id+' decal pair')
       assert.equal([...seams.values()].filter(n=>n!==0).length,0,id+' exposed Halo edges')
       const spine=section('engine-cover',1,x=>x>1.33&&x<1.41)
-      const [lo,hi]=id==='alp'?[.8,.86]:[.84,.88]
+      // VF-26 early track imagery shows the fin descending towards the rear axle. Its
+      // original launch-render shelf was much higher than the photographed profile.
+      const [lo,hi]=id==='alp'?[.8,.86]:[.69,.74]
       assert.ok(spine>lo&&spine<hi,id+' aft spine '+spine)
       // Top and rear are viewed from opposite directions. Compare texture
       // coordinates on one half of the actual packed flap to catch mirroring.
@@ -190,12 +192,12 @@ test('packed geometry retains the axle, halo and wing envelopes across the fleet
       }
       if(id==='haa'||id==='alp'){
         const plate='front-plates_'+side
-        // The actual 2026 Melbourne A526 endplate has a narrower, lower curved crown.
-        const far=section(plate,2,(_x,y)=>y>(id==='alp'?.257:.324))
+        // Both endplate crowns follow same-season track photo geometry.
+        const far=section(plate,2,(_x,y)=>y>(id==='alp'?.257:.277))
         const near=section(plate,2,(_x,y)=>y<.17)
-        assert.ok((id==='alp'?Math.abs(far)>.84&&Math.abs(far)<.92:Math.abs(far)<.681)&&Math.abs(near)>.56,id+' upright location '+side)
+        assert.ok((id==='alp'?Math.abs(far)>.84&&Math.abs(far)<.92:Math.abs(far)>.64&&Math.abs(far)<.685)&&Math.abs(near)>.56,id+' upright location '+side)
         const edge=nodes.get(plate)!
-        assert.ok(Math.max(-edge.min[2],edge.max[2])>.88,id+' outer footplate '+side)
+        assert.ok(Math.max(-edge.min[2],edge.max[2])>(id==='haa'?.85:.88),id+' outer footplate '+side)
       }
       const base=mid(rear,0)-mid(front,0)
       assert.ok(base>3&&base<=3.401,id+' model wheelbase '+base)

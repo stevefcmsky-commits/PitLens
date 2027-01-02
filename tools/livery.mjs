@@ -1,4 +1,5 @@
 import {controls,laminate} from './steering.mjs'
+import {haasNoseCheek,haasMainplane} from './vf26-livery.mjs'
 // Hand-drawn projection atlas for three display liveries. Coordinates are in
 // model space. Both flanks are drawn separately to keep wordmarks readable.
 import {chromium} from 'playwright-core'
@@ -582,6 +583,10 @@ try{
     if(id!=='wil')writeFileSync('cache/'+id+'-crown.png',Buffer.from(await page.evaluate(crown,id),'base64')); if(id==='alp')writeFileSync('cache/alp-nose-flank.png',Buffer.from(await page.evaluate(alpineFlank),'base64'))
     if(id!=='wil')for(const item of ['sidewall','dash','slick'])writeFileSync('cache/'+id+'-'+item+'.png',Buffer.from(await page.evaluate(instruments,[id,item]),'base64'))
     if(id==='wil')writeFileSync('cache/wil-wheel.png',Buffer.from(await page.evaluate(rimPrint),'base64'))
+    if(id==='haa'){
+      writeFileSync('cache/haa-nose-cheek.png',Buffer.from(await page.evaluate(haasNoseCheek),'base64'))
+      writeFileSync('cache/haa-mainplane.png',Buffer.from(await page.evaluate(haasMainplane),'base64'))
+    }
     const image=await page.evaluate(draw,id)
     writeFileSync('cache/'+id+'-atlas.png',Buffer.from(image,'base64'))
   }
