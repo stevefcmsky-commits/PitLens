@@ -1,6 +1,7 @@
 import {LapTimer} from './course.ts'
-import {clamp} from './contact.ts'
+import {clamp,surfaceWeatherGrip} from './contact.ts'
 import {Bench} from './bench.ts'
+import {suggestedTyre} from './race-weather.ts'
 import {RaceLine,type Level} from './race-line.ts'
 
 const body=(b:Bench)=>{
@@ -93,6 +94,9 @@ export class Duel{
     if(this.result||dt<=0)return
     const a=this.player,b=this.rival,p=a.dynamics.path,q=b.dynamics.path
     if(!this.started&&!a.throttle&&!a.speed)return
+    const {water,snow,snowfall}=a.dynamics
+    b.dynamics.water=water;b.dynamics.snow=snow;b.dynamics.snowfall=snowfall
+    if(!this.started&&(water>.24||snow>.53||snowfall>.35))b.dynamics.compound=snowfall>.35?'snow':suggestedTyre(water,snow)
     this.started=true
     const track=this.line.course
     const here=track.locate(p.x,p.z),there=track.locate(q.x,q.z)
@@ -113,7 +117,7 @@ export class Duel{
     const slew=dt*(this.passing?2.9:1.45)
     this.lane+=clamp(lane-this.lane,-slew,slew)
     const blocked=gap< -5&&gap> -16&&Math.abs(offset-across)<2.3
-    const margin=this.line.sample(there.at+b.speed*.09).limit*(1-.084*Math.min(1,Math.abs(this.lane)/3))
+    const margin=this.line.sample(there.at+b.speed*.09).limit*(1-.084*Math.min(1,Math.abs(this.lane)/3))*Math.sqrt(surfaceWeatherGrip(b.dynamics.compound,water,b.speed/3.6,snow))
     const cap=blocked?Math.min(margin,a.speed/3.6+Math.max(0,-gap-8)):margin
     // A spin can leave the AI facing a wall without reverse. Rejoin from
     // rest at its last position after a delay, never on top of the player.

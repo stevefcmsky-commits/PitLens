@@ -9,7 +9,8 @@ const rubber={
   medium:{mu:.975,optimum:96, life:7.2e6},
   hard:  {mu:.95, optimum:100,life:9.4e6},
   intermediate:{mu:.91,optimum:72,life:5.8e6},
-  wet:{mu:.84,optimum:60,life:5.2e6}
+  wet:{mu:.84,optimum:60,life:5.2e6},
+  snow:{mu:.66,optimum:12,life:4.6e6}
 }
 /** Open-loop compound/condition coefficient, before load, slip or surface effects. */
 export function rubberCondition(compound:Compound,temperature:number,wear:number){
@@ -24,6 +25,14 @@ export function waterGrip(compound:Compound,water:number,speed:number){
   if(compound==='wet')return 1-.10*depth-.11*depth*velocity-.12*(1-depth)**2
   if(compound==='intermediate')return 1-.13*depth-.34*depth**2*velocity-.07*(1-depth)**2
   return Math.max(.25,1-depth*(.48+.33*velocity)-.12*depth**2)
+}
+// A studded tyre restores some traction on packed snow, but is slower and
+// wears rapidly on bare asphalt. Grip is never boosted to dry racing levels.
+export function surfaceWeatherGrip(compound:Compound,water:number,speed:number,snow=0){
+  const cover=clamp(snow),wet=waterGrip(compound,water,speed)
+  if(compound==='snow')return (1-.15*clamp(water))*(.70+.30*cover)
+  const packed=compound==='wet'||compound==='intermediate'?.33:.18
+  return wet*(1-cover*(1-packed))
 }
 export class Contact {
   // Rim speed = angular velocity times rolling radius, in m/s. This lets
@@ -67,7 +76,7 @@ export class Contact {
     this.lateral=this.vibration=0
     if(fresh){this.temperature=this.core=75;this.wear=this.flatSpot=this.phase=this.scar=0}
   }
-  step(h:number,speed:number,sideways:number,normal:number,offset:number,drive:number,brake:number,compound:Compound,flat=0,surfaceGrip=1,water=0){
+  step(h:number,speed:number,sideways:number,normal:number,offset:number,drive:number,brake:number,compound:Compound,flat=0,surfaceGrip=1,water=0,snow=0){
     this.load=normal
     this.runoff=clamp((offset-5.65)/.65)
     this.kerb=clamp((.4-Math.abs(offset-5.17))/.12)
@@ -76,7 +85,7 @@ export class Contact {
     const diff=this.temperature-rubberType.optimum
     // Vertical load sensitivity and a lower sliding coefficient beyond peak.
     const grip=this.grip=normal*(this.front?1.78:2.14)*Math.pow(Math.max(450,normal)/2000,-.115)*
-      road*surfaceGrip*waterGrip(compound,water,speed)*rubberCondition(compound,this.temperature,this.wear)*(1-.24*this.sliding)*(1-.76*flat)
+      road*surfaceGrip*surfaceWeatherGrip(compound,water,speed,snow)*rubberCondition(compound,this.temperature,this.wear)*(1-.24*this.sliding)*(1-.76*flat)
     const denom=Math.max(3,Math.abs(speed))
     this.angle=Math.atan2(sideways,denom)
     // Relax lateral deformation over a travelled length, with a finite
@@ -154,9 +163,10 @@ export class Contact {
     this.vibration=this.flatSpot*Math.exp(-10*(1-Math.cos(this.phase-this.scar)))*clamp(Math.abs(patch)/14)
     const rolling=normal*Math.abs(speed)*.012
     const conduction=(this.temperature-this.core)*95
-    const cooling=(this.temperature-28)*(6+.28*Math.abs(speed))*(1+1.6*clamp(water))
+    const ambient=28-27*clamp(snow)
+    const cooling=(this.temperature-ambient)*(6+.28*Math.abs(speed))*(1+1.6*clamp(water)+2.1*clamp(snow))
     this.temperature+=h*(.49*slipWork+.28*rolling-conduction-cooling)/3250
-    this.core+=h*(conduction+.52*rolling-8*(this.core-28))/13700
-    this.wear=clamp(this.wear+h*(slipWork+.19*rolling)*(1+clamp(diff/35,0,2))*(compound==='intermediate'||compound==='wet'?1+(1-clamp(water))*1.8:1+.7*clamp(water))/rubberType.life)
+    this.core+=h*(conduction+.52*rolling-8*(this.core-ambient))/13700
+    this.wear=clamp(this.wear+h*(slipWork+.19*rolling)*(1+clamp(diff/35,0,2))*(compound==='snow'?1+(1-clamp(snow))*2.8:compound==='intermediate'||compound==='wet'?1+(1-clamp(water))*1.8:1+.7*clamp(water)+clamp(snow))/rubberType.life)
   }
 }

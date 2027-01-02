@@ -19,7 +19,7 @@ export const rosterWithout=(humans:readonly Identity[],seed:number,count=22-huma
 export const aiCount=(v:unknown)=>Number(v)===20?20:Number(v)===6?6:0
 export type RaceEntry=Identity&{label:string,progress:number,finish:number|null,penalty:number,compound?:Compound,wear?:number,pit?:AiPitPhase,stops?:number}
 export function entryBadge(r:RaceEntry){
-  const tyre=r.compound?({soft:'S',medium:'M',hard:'H',intermediate:'I',wet:'W'})[r.compound]:''
+  const tyre=r.compound?({soft:'S',medium:'M',hard:'H',intermediate:'I',wet:'W',snow:'SN'})[r.compound]:''
   return r.pit==='service'?'BOX':r.pit==='approach'?'PIT':r.label+(tyre?' '+tyre:'')
 }
 export function classify(entries:readonly RaceEntry[]){

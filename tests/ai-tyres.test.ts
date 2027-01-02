@@ -61,7 +61,8 @@ test('six autonomous drivers retain dry tyres until they pit, then change wet to
  assert.ok(g.drivers.every(d=>d.tyres.stops>=2&&d.speed>0))
  const states=g.drivers.map(packState)
  assert.ok(validatePack(states,states.length,course.lap,5))
- assert.equal(validatePack([{...states[0],compound:'snow'},...states.slice(1)],states.length,course.lap,5),undefined)
+ assert.ok(validatePack([{...states[0],compound:'snow'},...states.slice(1)],states.length,course.lap,5))
+ assert.equal(validatePack([{...states[0],compound:'invalid'},...states.slice(1)],states.length,course.lap,5),undefined)
  assert.equal(validatePack([{...states[0],wear:1.5},...states.slice(1)],states.length,course.lap,5),undefined)
  assert.equal(validatePack([{...states[0],pit:'warp'},...states.slice(1)],states.length,course.lap,5),undefined)
 })
@@ -76,4 +77,12 @@ test('twenty computer opponents queue multiple bay positions, avoid static overl
  // Same-distance occupied bays remain separated front-to-rear even in traffic.
  for(const [i,d] of g.drivers.entries())for(const o of g.drivers.slice(i+1))
   assert.ok(Math.abs(d.lane-o.lane)>1.93||Math.abs(d.at-o.at)>=5.3)
+})
+
+test('AI chooses snow tyre only at the grid or a queued physical crossover stop',()=>{
+ const a=new AiTyres(44);a.start(0,.9);assert.equal(a.compound,'snow')
+ const b=new AiTyres(43);b.start(0)
+ for(let i=0;i<100;i++)b.decide(1500,30,0,0,0,3200,9600,.05,55+i*.05,.85)
+ assert.equal(b.phase,'queued');assert.equal(b.next,'snow');assert.equal(b.compound,'medium')
+ assert.ok(a.getGrip(0,35,1)>b.getGrip(0,35,1))
 })

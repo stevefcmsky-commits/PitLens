@@ -75,7 +75,7 @@ export class TestStand{
     studio.practice=true;studio.rotating=false
     this.oldWing=studio.targetAero
     this.state=new Bench(this.car.team.id,this.practice.path)
-    this.strategy=new RaceStrategy(this.state,this.practice,this.car,this.chassis,'dry',12345)
+    this.strategy=new RaceStrategy(this.state,this.practice,this.car,this.chassis,'dry',12345,false,14,1,1,()=>{studio.changed=true})
     studio.setWing(0,true)
     const stage=document.getElementById('stage')!
     this.root.id='stand'
@@ -647,7 +647,7 @@ export class TestStand{
     let dirty=false
     if(this.clock>.04||last!==b.gear||!this.last){this.clock=0;dirty=this.update();this.guide?.update()}
     this.recordCheckpoint()
-    return !!(this.duel?.game.started||dirty||pitActive||this.practice.fading||settling||this.chassis.moving||prev!==b.steer||speed||b.speed||this.strategy.active||this.strategy.weather!=='dry')
+    return !!(this.duel?.game.started||dirty||pitActive||this.practice.fading||settling||this.chassis.moving||prev!==b.steer||speed||b.speed||this.strategy.active||this.strategy.hasWeather)
   }
   dispose(){
     this.raceMenu?.dispose();this.fullscreen?.dispose();this.history.clear();delete this.stage.dataset.raceSimTime;delete this.stage.dataset.raceRewind

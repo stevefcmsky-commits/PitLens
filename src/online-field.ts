@@ -34,8 +34,8 @@ export class OnlineField{
       this.ready=true;this.s.changed=true
     }).catch(()=>{field=undefined})
   }
-  step(dt:number,elapsed:number,humans:Traffic[],water:number){
-    this.solver.player.dynamics.water=water;this.solver.sharedStep(dt,elapsed,humans)
+  step(dt:number,elapsed:number,humans:Traffic[],water:number,snow=0,snowfall=0){
+    this.solver.player.dynamics.water=water;this.solver.player.dynamics.snow=snow;this.solver.player.dynamics.snowfall=snowfall;this.solver.sharedStep(dt,elapsed,humans)
     this.previous=this.states=this.solver.drivers.map(packState)
   }
   receive(raw:unknown,now:number){

@@ -101,9 +101,9 @@ export class GridRace extends Duel{
     const ahead=front?front.at-start:Infinity
     const tow=front?clamp((43-ahead)/33)*clamp(1-Math.abs(front.lane-lane)/2.3)*clamp((speed-15)/35):0
     const brakingMargin=2+(1-d.aggression)*4
-    const water=this.player.dynamics.water
-    d.tyres.decide(start,speed,lane,d.across,water,lap,lap*this.laps,step,this.time)
-    const grip=d.tyres.getGrip(water,speed)
+    const {water,snow,snowfall}=this.player.dynamics
+    d.tyres.decide(start,speed,lane,d.across,water,lap,lap*this.laps,step,this.time,snow,snowfall)
+    const grip=d.tyres.getGrip(water,speed,snow)
     d.car.dynamics.compound=d.tyres.compound
     let cap=Math.min(p.cap,this.packLine.sample(d.at+Math.max(3,speed*.16+brakingMargin)).limit*d.pace*Math.sqrt(grip))
     // A dirty-air correction slows an immediately following car in a turn,
@@ -246,7 +246,7 @@ export class GridRace extends Duel{
       d.car.dynamics.yaw=step>0?turn/step:0
       const travelled=Math.hypot(Math.max(0,d.at-oldAt)*clamp(1-plan.curve*(oldLane+d.lane)*.5,.87,1.13),d.lane-oldLane)
       d.travel+=travelled
-      d.tyres.run(travelled,d.speed,step>0?(d.speed-plan.oldSpeed)/step:0,plan.curve,a.dynamics.water)
+      d.tyres.run(travelled,d.speed,step>0?(d.speed-plan.oldSpeed)/step:0,plan.curve,a.dynamics.water,a.dynamics.snow)
       for(const w of d.car.dynamics.tyres)w.wear=d.tyres.wear
       for(let i=0;i<4;i++)d.wheelTravel[i]+=Math.max(0,travelled-turn*(i%2?-1:1)*.77)
       const steer=travelled>.002?-Math.atan(d.car.dynamics.path.wheelbase*turn/travelled)/.30:0

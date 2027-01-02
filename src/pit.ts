@@ -6,7 +6,7 @@ import type {Studio} from './studio'
 import {sound} from './sound'
 
 const labels=()=>[t('左前','FL'),t('右前','FR'),t('左后','RL'),t('右后','RR')]
-const choices=()=>[t('软胎','Soft'),t('中胎','Medium'),t('硬胎','Hard'),t('半雨胎','Intermediate'),t('全雨胎','Wet')]
+const choices=()=>[t('软胎','Soft'),t('中胎','Medium'),t('硬胎','Hard'),t('半雨胎','Intermediate'),t('全雨胎','Wet'),t('带钉雪胎','Studded snow')]
 const stages=()=>[t('卸轮','Remove'),t('装轮','Fit'),t('锁紧','Lock'),t('已锁','Locked')]
 export class Pit{
   service=new Service()

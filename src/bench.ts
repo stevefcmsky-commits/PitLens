@@ -1,5 +1,5 @@
 import {Dynamics} from './dynamics.ts'
-import {clamp,rubberCondition,waterGrip} from './contact.ts'
+import {clamp,rubberCondition,surfaceWeatherGrip} from './contact.ts'
 import type {DrivePath} from './drive-path.ts'
 import {automaticStraight} from './active-aero.ts'
 import ratios from '../data/transmission.json' with {type:'json'}
@@ -58,7 +58,7 @@ export class Bench {
   setAeroAuto(on:boolean){this.aeroAuto=on;if(on){this.straight=false;this.boost=false}}
   updateAero(gas:number,brake:number,steer:number,blocked=false){
     if(!this.aeroAuto)return false
-    const next=automaticStraight({path:this.dynamics.path,speed:this.speed,gear:this.gear,gas,brake,steer,water:this.dynamics.water,blocked:blocked||this.pitLimiter,open:this.straight})
+    const next=automaticStraight({path:this.dynamics.path,speed:this.speed,gear:this.gear,gas,brake,steer,water:Math.max(this.dynamics.water,this.dynamics.snow),blocked:blocked||this.pitLimiter,open:this.straight})
     if(next===this.straight)return false
     this.straight=next;return true
   }
@@ -150,7 +150,7 @@ export class Bench {
         const tyres=d.tyres,base=rubberCondition('soft',75,0)
         const tyreFactor=(i:number)=>{
           const w=tyres[i]
-          return rubberCondition(d.compound,w.temperature,w.wear)/base*waterGrip(d.compound,d.water,this.speed/3.6)*(1-.18*w.runoff-.06*w.kerb)
+          return rubberCondition(d.compound,w.temperature,w.wear)/base*surfaceWeatherGrip(d.compound,d.water,this.speed/3.6,d.snow)*(1-.18*w.runoff-.06*w.kerb)
         }
         condition=Math.min(1,(tyreFactor(0)+tyreFactor(1))*.5,(tyreFactor(2)+tyreFactor(3))*.5)
       }

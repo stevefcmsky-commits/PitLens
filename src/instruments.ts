@@ -113,7 +113,7 @@ export class Instruments {
     if(this.rubber!.dataset.kind!==d.compound){
       this.rubber!.dataset.kind=d.compound
       this.rubber!.style.setProperty('--rubber',compounds[d.compound])
-      this.rubber!.textContent=t(({soft:'软胎',medium:'中性胎',hard:'硬胎',intermediate:'半雨胎',wet:'全雨胎'})[d.compound],d.compound.toUpperCase())+' °C'
+      this.rubber!.textContent=t(({soft:'软胎',medium:'中性胎',hard:'硬胎',intermediate:'半雨胎',wet:'全雨胎',snow:'带钉雪胎'})[d.compound],d.compound.toUpperCase())+' °C'
     }
     let worn=0,front=false,rear=false,spinning=false,sliding=false
     for(let i=0;i<4;i++){

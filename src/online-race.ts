@@ -9,8 +9,8 @@ import {compileTrack,readTrack,trackSeed,type TrackDesign} from './custom-track'
 import {trackEditor} from './track-editor'
 import {Practice} from './practice'
 import {RaceStrategy} from './race-strategy'
-import {weatherMode,weatherModes,raceTime,type RaceTime,type WeatherMode} from './race-weather'
-import {isCompound} from './service'
+import {weatherMode,weatherModes,raceTime,weatherIntensity,raceWeather,type RaceTime,type WeatherMode} from './race-weather'
+import {isCompound,tyreOptions,compoundNames,type Compound} from './service'
 import {Controls,challengeDeck} from './challenge'
 import {DriverView,Chassis} from './chassis'
 import {TCamera} from './t-camera'
@@ -36,6 +36,9 @@ export class OnlineRace implements Experiment{
   private via?:'relay'|'manual'
   private seed:number
   private weather:WeatherMode
+  private rainStrength:number
+  private snowStrength:number
+  private startTyre:Compound|'auto'
   private startTime:RaceTime
   private strategy:RaceStrategy
   private laps:number
@@ -92,7 +95,7 @@ export class OnlineRace implements Experiment{
     this.manual=this.guest&&this.via==='manual'
     this.room=this.guest?room:raceRoom()
     this.keyCode=this.guest?key:secret()
-    this.weather=weatherMode(p.get('weather'),'dynamic');this.startTime=raceTime(p.get('time'))
+    this.weather=weatherMode(p.get('weather'),'dynamic');this.startTime=raceTime(p.get('time'));this.rainStrength=weatherIntensity(p.get('rainStrength'));this.snowStrength=weatherIntensity(p.get('snowStrength'));const start=p.get('startTyre');this.startTyre=isCompound(start)?start:'auto'
     this.ai=aiCount(p.get('ai'));this.aiLevel=levels.includes(p.get('aiLevel') as Level)?p.get('aiLevel') as Level:'sport';this.performance=performanceMode(p.get('performance'))
     const n=Number(p.get('seed'))
     this.seed=Number.isInteger(n)&&n>=10000&&n<=99999?n:12345
@@ -107,7 +110,7 @@ export class OnlineRace implements Experiment{
     this.b.dynamics.compound=s.car.compound??'soft'
     this.timing=new RaceTiming(this.practice.path.course!.lap,this.laps)
     this.chassis=new Chassis(s.car)
-    this.strategy=new RaceStrategy(this.b,this.practice,s.car,this.chassis,this.weather,this.seed+parseInt(this.room.slice(0,8),16)%100000,true,this.startTime)
+    this.strategy=new RaceStrategy(this.b,this.practice,s.car,this.chassis,this.weather,this.seed+parseInt(this.room.slice(0,8),16)%100000,true,this.startTime,this.rainStrength,this.snowStrength)
     this.rival=s.rivals[0]
     this.player=identity(s.car.team.id,Number(p.get('driver'))||sampleLap(s.car.team).number)
     this.opponent=identity(this.rival.team.id,Number(p.get('leadDriver'))||sampleLap(this.rival.team).number)
@@ -130,7 +133,9 @@ export class OnlineRace implements Experiment{
   }
   private grid(){
     const {s}=this.ui,p=this.practice.path
-    this.b.grid();this.practice.reset();this.strategy.reset();this.b.setPerformance(this.performance==='equal',paceFactor(this.player.id,this.performance))
+    this.b.grid();this.practice.reset();this.strategy.reset();const forecast=raceWeather(this.weather,0,this.seed+parseInt(this.room.slice(0,8),16)%100000,this.rainStrength,this.snowStrength)
+    const fitted=this.startTyre==='auto'?(forecast.snowfall>.35?'snow':forecast.water>.63?'wet':forecast.water>.24?'intermediate':'soft'):this.startTyre
+    s.car.fit(fitted);this.b.dynamics.compound=fitted;this.b.setPerformance(this.performance==='equal',paceFactor(this.player.id,this.performance))
     this.field?.dispose();this.field=this.ai?new OnlineField(s,p.course!,this.guest?this.opponent:this.player,this.guest?this.player:this.opponent,this.ai,this.aiLevel,this.laps,this.performance):undefined
     p.z=this.guest?1.8:-1.8;p.heading=0
     this.timing=new RaceTiming(p.course!.lap,this.laps)
@@ -151,12 +156,12 @@ export class OnlineRace implements Experiment{
   private get distance(){return this.laps*this.course.lap}
   private get trackName(){return this.design?.name??'GP '+this.seed}
   private get linkKey(){return this.wire?.kind==='RELAY'?'':this.keyCode}
-  private hello(type:'hello'|'hello-ok'){return {type,v:1,key:this.linkKey,seed:this.seed,laps:this.laps,weather:this.weather,time:this.startTime,ai:this.ai,aiLevel:this.aiLevel,performance:this.performance,driver:this.player.number,leadDriver:this.opponent.number,design:this.design?JSON.stringify(this.design):'',team:this.ui.s.car.team.id,against:this.rival.team.id,host:!this.guest,length:this.course.lap}}
-  private configure(lead=this.rival.team.id,seed=this.seed,laps=this.laps,design=this.design){this.ui.show({name:'online',values:params({lead,seed,laps,weather:this.weather,time:this.startTime,ai:this.ai,aiLevel:this.aiLevel,performance:this.performance,driver:this.player.number,leadDriver:this.opponent.number,...design?{design:JSON.stringify(design)}:{}})})}
+  private hello(type:'hello'|'hello-ok'){return {type,v:1,key:this.linkKey,seed:this.seed,laps:this.laps,weather:this.weather,rainStrength:this.rainStrength,snowStrength:this.snowStrength,startTyre:this.startTyre,time:this.startTime,ai:this.ai,aiLevel:this.aiLevel,performance:this.performance,driver:this.player.number,leadDriver:this.opponent.number,design:this.design?JSON.stringify(this.design):'',team:this.ui.s.car.team.id,against:this.rival.team.id,host:!this.guest,length:this.course.lap}}
+  private configure(lead=this.rival.team.id,seed=this.seed,laps=this.laps,design=this.design){this.ui.show({name:'online',values:params({lead,seed,laps,weather:this.weather,rainStrength:this.rainStrength,snowStrength:this.snowStrength,startTyre:this.startTyre,time:this.startTime,ai:this.ai,aiLevel:this.aiLevel,performance:this.performance,driver:this.player.number,leadDriver:this.opponent.number,...design?{design:JSON.stringify(design)}:{}})})}
   private get verifiedLink(){return this.wire?.state==='connected'&&this.verified}
   private get locked(){return this.guest||!!this.wire&&!['closed','failed'].includes(this.wire.state)}
-  private invite(){return inviteLink(location.protocol==='file:'?publicUrl:new URL('./',location.href).href,this.ui.s.car.team.id,this.rival.team.id,this.seed,this.room,this.keyCode,en()?'en':'zh',this.laps,this.design,this.wire?.kind==='RELAY'?'relay':this.wire?.kind==='SDP'?'manual':undefined,this.weather,this.startTime,{ai:this.ai,level:this.aiLevel,performance:this.performance,localNumber:this.player.number,rivalNumber:this.opponent.number})}
-  settings(){return {lead:this.rival.team.id,seed:this.seed,laps:this.laps,weather:this.weather,time:this.startTime,ai:this.ai,aiLevel:this.aiLevel,performance:this.performance,driver:this.player.number,leadDriver:this.opponent.number,...this.design?{design:JSON.stringify(this.design)}:{}}}
+  private invite(){return inviteLink(location.protocol==='file:'?publicUrl:new URL('./',location.href).href,this.ui.s.car.team.id,this.rival.team.id,this.seed,this.room,this.keyCode,en()?'en':'zh',this.laps,this.design,this.wire?.kind==='RELAY'?'relay':this.wire?.kind==='SDP'?'manual':undefined,this.weather,this.startTime,{ai:this.ai,level:this.aiLevel,performance:this.performance,localNumber:this.player.number,rivalNumber:this.opponent.number},this.rainStrength,this.snowStrength,this.startTyre)}
+  settings(){return {lead:this.rival.team.id,seed:this.seed,laps:this.laps,weather:this.weather,rainStrength:this.rainStrength,snowStrength:this.snowStrength,startTyre:this.startTyre,time:this.startTime,ai:this.ai,aiLevel:this.aiLevel,performance:this.performance,driver:this.player.number,leadDriver:this.opponent.number,...this.design?{design:JSON.stringify(this.design)}:{}}}
   reset(){this.camera()}
   private camera(){
     const {s}=this.ui
@@ -202,7 +207,7 @@ export class OnlineRace implements Experiment{
     if(!data||typeof data!=='object')return
     const m=data as Record<string,unknown>
     if(m.type==='hello'||m.type==='hello-ok'){
-      if(m.v!==1||m.key!==this.linkKey||m.seed!==this.seed||m.laps!==this.laps||m.weather!==this.weather||m.time!==this.startTime||m.ai!==this.ai||m.aiLevel!==this.aiLevel||m.performance!==this.performance||m.driver!==this.opponent.number||m.leadDriver!==this.player.number||m.design!==(this.design?JSON.stringify(this.design):'')||m.length!==this.course.lap||m.team!==this.rival.team.id||m.against!==this.ui.s.car.team.id||m.host!==this.guest){
+      if(m.v!==1||m.key!==this.linkKey||m.seed!==this.seed||m.laps!==this.laps||m.weather!==this.weather||m.rainStrength!==this.rainStrength||m.snowStrength!==this.snowStrength||m.startTyre!==this.startTyre||m.time!==this.startTime||m.ai!==this.ai||m.aiLevel!==this.aiLevel||m.performance!==this.performance||m.driver!==this.opponent.number||m.leadDriver!==this.player.number||m.design!==(this.design?JSON.stringify(this.design):'')||m.length!==this.course.lap||m.team!==this.rival.team.id||m.against!==this.ui.s.car.team.id||m.host!==this.guest){
         this.abort(t('邀请不匹配，请重新创建房间','Invitation mismatch · create a fresh room'),true);return
       }
       this.verified=true;this.lastReceive=performance.now()
@@ -305,7 +310,9 @@ export class OnlineRace implements Experiment{
       const drivers=(who:Identity)=>seasonNumbers[who.id].map(n=>[String(n),'#'+n+' · '+driverLap(teamById(who.id),n).abbr] as [string,string])
       const labels=(id:string,title:string,values:[string,string][],current:string)=>'<label class="online-select">'+title+select(id,values,current)+'</label>'
       panel.insertAdjacentHTML('beforeend',labels('ai',t('赛事阵容','Race field'),[['0',t('仅真人（2人）','Humans only (2)')],['6',t('真人 + 6 AI（8车）','Humans + 6 AI (8 cars)')],['20',t('真人 + 20 AI（22车）','Humans + 20 AI (22 cars)')]],String(this.ai))+ (this.ai?labels('aiLevel',t('AI 难度','AI skill'),levels.map(l=>[l,l.toUpperCase()]),this.aiLevel):'')+labels('performance',t('赛车性能','Performance'),[['equal',t('均衡性能','Equalized')],['reference',t('排位参考','Qualifying-based')]],this.performance)+labels('playerNumber',t('你的车手','Your driver'),drivers(this.player),String(this.player.number))+labels('opponentNumber',t('对手车手','Rival driver'),drivers(this.opponent).filter(([n])=>this.opponent.id!==this.player.id||+n!==this.player.number),String(this.opponent.number)))
-      panel.insertAdjacentHTML('beforeend','<label class="online-select">'+t('比赛天气','Race weather')+'<select data-dial="weather">'+weatherModes.map(m=>'<option value="'+m+'" '+(m===this.weather?'selected':'')+'>'+t(({dry:'晴天',light:'小雨',dynamic:'动态',rain:'大雨',random:'随机'})[m],({dry:'DRY',light:'LIGHT RAIN',dynamic:'DYNAMIC',rain:'HEAVY RAIN',random:'RANDOM'})[m])+'</option>').join('')+'</select></label><label class="online-select">'+t('比赛时间','Race time')+'<select data-dial="time"><option value="random" '+(this.startTime==='random'?'selected':'')+'>'+t('随机时间','Random time')+'</option>'+Array.from({length:24},(_,i)=>'<option value="'+i+'" '+(this.startTime===i?'selected':'')+'>'+String(i).padStart(2,'0')+':00</option>').join('')+'</select></label>')
+      panel.insertAdjacentHTML('beforeend','<label class="online-select">'+t('比赛天气','Race weather')+'<select data-dial="weather">'+weatherModes.map(m=>'<option value="'+m+'" '+(m===this.weather?'selected':'')+'>'+t(({dry:'晴天',light:'小雨',dynamic:'动态',rain:'大雨',snow:'降雪（扩展）',random:'随机'})[m],({dry:'DRY',light:'LIGHT RAIN',dynamic:'DYNAMIC',rain:'HEAVY RAIN',snow:'SNOW (EXTENDED)',random:'RANDOM'})[m])+'</option>').join('')+'</select></label><label class="online-select">'+t('比赛时间','Race time')+'<select data-dial="time"><option value="random" '+(this.startTime==='random'?'selected':'')+'>'+t('随机时间','Random time')+'</option>'+Array.from({length:24},(_,i)=>'<option value="'+i+'" '+(this.startTime===i?'selected':'')+'>'+String(i).padStart(2,'0')+':00</option>').join('')+'</select></label>')
+      panel.insertAdjacentHTML('beforeend',(['rain','snow'] as const).map(kind=>{const v=this[kind==='rain'?'rainStrength':'snowStrength'];return '<label class="online-select">'+t(kind==='rain'?'降雨强度':'降雪强度',kind==='rain'?'Rain intensity':'Snow intensity')+' <output data-climate-strength="'+kind+'">'+Math.round(v*100)+'%</output><input type="range" min="0" max="1" step=".01" data-dial="'+kind+'Strength" value="'+v+'"></label>'}).join(''))
+      panel.insertAdjacentHTML('beforeend','<label class="online-select">'+t('双方起步胎','Starting tyres (both)')+'<select data-dial="startTyre"><option value="auto" '+(this.startTyre==='auto'?'selected':'')+'>'+t('自动推荐','Auto recommendation')+'</option>'+tyreOptions.map(c=>'<option value="'+c+'" '+(c===this.startTyre?'selected':'')+'>'+t(compoundNames[c],({soft:'Soft',medium:'Medium',hard:'Hard',intermediate:'Intermediate',wet:'Full wet',snow:'Studded snow'})[c])+'</option>').join('')+'</select></label>')
       panel.insertAdjacentHTML('beforeend','<label class="online-select">'+t('对手赛车','Rival car / team')+'<select data-dial="rival">'+teams.map(x=>'<option value="'+x.id+'" '+(x===this.rival.team?'selected':'')+'>'+x.car+'</option>').join('')+'</select></label><label class="online-select">'+t('赛道编号','Circuit ID')+'<input type="number" data-dial="seed" min="10000" max="99999" step="1" value="'+this.seed+'"></label><label class="online-select">'+t('比赛圈数','Race laps')+'<select data-dial="laps">'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===this.laps?'selected':'')+'>'+(i+1)+'</option>').join('')+'</select></label><div class="online-actions">'+action('shuffle',t('随机赛道','Shuffle circuit'))+action('track',t('自建赛道','Custom track'))+'</div><button data-act="create" class="lab-primary">'+t('创建房间','Create room')+'</button>'+(relayURL()?action('relay',t('通过网站转发创建','Create via site relay')):''))
     }else if(this.mode==='lobby'&&this.guest&&!wire){
       panel.insertAdjacentHTML('beforeend','<button data-act="'+(this.via==='relay'&&relayURL()?'relay':'connect')+'" class="lab-primary">'+(this.via==='relay'&&relayURL()?t('通过网站转发加入','Join via site relay'):t('加入朋友的比赛','Join friend’s race'))+'</button>')
@@ -411,6 +418,8 @@ export class OnlineRace implements Experiment{
       this.configure();return
     }
     if(id==='time'&&commit&&!this.locked){this.startTime=raceTime(value);this.configure();return}
+    if((id==='rainStrength'||id==='snowStrength')&&!this.locked){const v=weatherIntensity(value);if(commit){this[id]=v;this.configure()}else{const out=document.querySelector<HTMLOutputElement>('[data-climate-strength='+id.replace('Strength','')+']');if(out)out.textContent=Math.round(v*100)+'%'}return}
+    if(id==='startTyre'&&commit&&!this.locked){this.startTyre=isCompound(value)?value:'auto';this.configure();return}
     if(id==='weather'&&commit&&!this.locked){this.weather=weatherMode(value,'dynamic');this.configure();return}
     if(id==='signal'){this.signalIn=value;return}
     if(id==='seed'&&commit&&!this.locked&&/^\d{5}$/.test(value)&&Number(value)>=10000){this.design=undefined;this.configure(this.rival.team.id,Number(value));return}
@@ -549,13 +558,14 @@ export class OnlineRace implements Experiment{
         sound.engine(b.rpm,b.throttle,b.gear,this.view==='cockpit',b.dynamics)
       }
     }
+    if(this.mode==='finished')this.strategy.syncWeather(dt,Math.max(0,(now-this.started)/1000))
     if(this.field&&!this.guest&&(this.mode==='race'||this.mode==='finished')){
       this.elapsed=Math.max(0,(now-this.started)/1000)
       const p=this.practice.path,h=this.course.locate(p.x,p.z),lane=(p.x-h.x)*Math.sin(h.heading)+(p.z-h.z)*Math.cos(h.heading),r=this.remote
       const rh=r?this.course.locate(r.x,r.z):null
       const traffic=[{at:this.progress,lane,speed:this.finish===null?b.speed/3.6:0}]
       if(r&&rh)traffic.push({at:r.progress,lane:(r.x-rh.x)*Math.sin(rh.heading)+(r.z-rh.z)*Math.cos(rh.heading),speed:r.finish===null?r.speed/3.6:0})
-      if(this.field.states.some(d=>d.finish===null))this.field.step(dt,this.elapsed,traffic,b.dynamics.water)
+      if(this.field.states.some(d=>d.finish===null))this.field.step(dt,this.elapsed,traffic,b.dynamics.water,b.dynamics.snow,b.dynamics.snowfall)
     }
     if(this.field)this.field.place(this.practice.path.x,this.practice.path.z,now,this.guest)
     if((this.mode==='race'||this.mode==='countdown'||this.mode==='finished')&&now-this.sent>=50){

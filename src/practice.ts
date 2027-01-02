@@ -20,11 +20,17 @@ export class Practice {
   get fading(){return this.skids.fading}
   private driving={value:0}
   private wet={value:0}
+  private snow={value:0}
+  private snowfall={value:0}
   private daylight={value:1}
   private sun={value:sunVector(14)}
   private climate:TrackLight={hour:14,day:1,dusk:0,wet:0,rain:0}
   private sunset={value:0}
   private rainPhase=0
+  private snowPhase=0
+  private snowGeo=new T.BufferGeometry()
+  private snowPositions=new Float32Array(560*3)
+  private snowMesh=new T.Points(this.snowGeo,new T.PointsMaterial({color:0xe4eff7,size:.047,sizeAttenuation:true,transparent:true,opacity:0,depthWrite:false}))
   private rainGeo=new T.BufferGeometry()
   private rainPositions=new Float32Array(560*6)
   private rainMesh=new T.LineSegments(this.rainGeo,new T.LineBasicMaterial({color:0x92abb9,transparent:true,opacity:0,depthWrite:false}))
@@ -35,7 +41,7 @@ export class Practice {
   get choosing(){return !!this.picker?.open}
   private offset={value:new T.Vector2()}
   private ground=new T.Mesh(new T.PlaneGeometry(1440,1440),new T.ShaderMaterial({
-    uniforms:{offset:this.offset,driving:this.driving,wet:this.wet,day:this.daylight,dusk:this.sunset,sun:this.sun},transparent:true,depthWrite:false,
+    uniforms:{offset:this.offset,driving:this.driving,wet:this.wet,snow:this.snow,snowfall:this.snowfall,day:this.daylight,dusk:this.sunset,sun:this.sun},transparent:true,depthWrite:false,
     vertexShader:`varying vec3 ground;
       void main(){
         vec4 p=modelMatrix*vec4(position,1.);
@@ -45,7 +51,7 @@ export class Practice {
     fragmentShader:`varying vec3 ground;
       uniform vec2 offset;
       uniform float driving;
-      uniform float wet,day,dusk;
+      uniform float wet,snow,snowfall,day,dusk;
       uniform vec3 sun;
       ${landGLSL}
       float line(float d,float width){
@@ -85,6 +91,10 @@ export class Practice {
         color+=vec3(1.5,1.8,2.)*spots;
         if(driving>.5){
           color=tvGrass(p,day,dusk,wet);
+          float meadow=tvNoise(p*.55)*.5+tvNoise(p*2.6)*.3+tvNoise(p*11.)*.2;
+          float cover=smoothstep(.15,.72,snow*1.27+meadow*.37-.22);
+          vec3 powder=mix(vec3(.045,.065,.10),vec3(.72,.77,.79),day*.85+.12);
+          color=mix(color,powder*(.91+meadow*.14),cover);
         }
         if(driving<.5){color*=1.-.31*wet; color+=color*.62*day;}
         float distanceToEye=length(ground.xz);
@@ -98,7 +108,7 @@ export class Practice {
   // A camera-centred backdrop. Keep the indoor lights on the skid pad.
   private ceiling=new T.Mesh(new T.SphereGeometry(775,40,20),new T.ShaderMaterial({
     side:T.BackSide,transparent:true,depthWrite:false,
-    uniforms:{offset:this.offset,driving:this.driving,wet:this.wet,day:this.daylight,dusk:this.sunset,sun:this.sun},
+    uniforms:{offset:this.offset,driving:this.driving,wet:this.wet,snow:this.snow,snowfall:this.snowfall,day:this.daylight,dusk:this.sunset,sun:this.sun},
     vertexShader:`varying vec3 world;
       void main(){
         vec4 p=modelMatrix*vec4(position,1.);
@@ -108,7 +118,7 @@ export class Practice {
     fragmentShader:`varying vec3 world;
       uniform vec2 offset;
       uniform float driving;
-      uniform float wet,day,dusk;
+      uniform float wet,snow,snowfall,day,dusk;
       uniform vec3 sun;
       ${landGLSL}
       void main(){
@@ -135,15 +145,18 @@ export class Practice {
           vec2 p=ray.xz/(h+.21)*1.26;
           float cloud=tvNoise(p)*.64+tvNoise(p*2.8+3.5)*.27+tvNoise(p*7.2-4.)*.09;
           float over=smoothstep(.32,.69,cloud)*smoothstep(.012,.21,h);
+          float storm=max(wet,snowfall*.85);
           vec3 clouds=mix(vec3(.035,.061,.097),vec3(.75,.79,.81),day);
           clouds=mix(clouds,vec3(.68,.42,.25),dusk*.70);
-          sky=mix(sky,clouds,over*(.62+.28*wet));
+          sky=mix(sky,clouds,over*(.62+.28*storm));
           float solar=max(0.,dot(ray,sun));
-          float glare=exp(-48.*(1.-solar))*day*(1.-wet*.84);
+          float glare=exp(-48.*(1.-solar))*day*(1.-storm*.88);
           sky+=vec3(1.,.65,.34)*glare*.72;
-          sky+=vec3(3.6,3.2,2.3)*smoothstep(.99977,.99995,solar)*day*(1.-wet);
-          sky=mix(sky,mix(vec3(.021,.031,.046),vec3(.28,.34,.39),day),wet*.72);
+          sky+=vec3(3.6,3.2,2.3)*smoothstep(.99977,.99995,solar)*day*(1.-storm);
+          sky=mix(sky,mix(vec3(.029,.039,.054),mix(vec3(.40,.46,.50),vec3(.54,.57,.59),snowfall),day),storm*.75);
+          sky=mix(sky,clouds,over*storm*.25);
           vec3 hills=mix(vec3(.028,.047,.054),vec3(.12,.20,.15),day);
+          hills=mix(hills,mix(vec3(.08,.12,.16),vec3(.55,.59,.61),day),snow*.9);
           hills=mix(hills,tvHaze(day,dusk,wet),smoothstep(.0,.055,h)*.52);
           float edge=smoothstep(ridge-.002,ridge+.002,ray.y);
           vec3 distant=mix(hills,tvHaze(day,dusk,wet),.69);
@@ -185,7 +198,10 @@ export class Practice {
     this.ceiling.renderOrder=-8
     this.rainGeo.setAttribute('position',new T.BufferAttribute(this.rainPositions,3).setUsage(T.DynamicDrawUsage))
     this.rainMesh.frustumCulled=false;this.rainMesh.visible=false
-    car.root.parent!.add(this.ground,this.ceiling,this.rainMesh)
+    this.snowGeo.setAttribute('position',new T.BufferAttribute(this.snowPositions,3).setUsage(T.DynamicDrawUsage))
+    this.snowMesh.frustumCulled=false;this.snowMesh.visible=false
+    this.snowMesh.material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>','float snowRadius=length(gl_PointCoord-vec2(.5));diffuseColor.a*=1.-smoothstep(.16,.5,snowRadius);\n#include <alphatest_fragment>')}
+    car.root.parent!.add(this.ground,this.ceiling,this.rainMesh,this.snowMesh)
     this.road=new Road(car.root.parent!)
     this.skids=new Skids(car.root.parent!)
     this.choose(currentRoute())
@@ -345,11 +361,27 @@ export class Practice {
     return (degrees+360)%360
   }
   weather(state:WeatherState,dt:number,speed:number,light={hour:14,day:1,dusk:0}){
-    this.wet.value=state.water;this.daylight.value=light.day;this.sunset.value=light.dusk
-    Object.assign(this.climate,light,{wet:state.water,rain:state.rain});sunVector(light.hour,this.sun.value)
-    this.road.weather(state.water,!!this.path.course?.lap,light.day,light.dusk,this.sun.value)
+    this.wet.value=state.water;this.snow.value=state.snow;this.snowfall.value=state.snowfall;this.daylight.value=light.day;this.sunset.value=light.dusk
+    Object.assign(this.climate,light,{wet:state.water,rain:state.rain,snow:state.snow,snowfall:state.snowfall});sunVector(light.hour,this.sun.value)
+    this.road.weather(state.water,!!this.path.course?.lap,light.day,light.dusk,this.sun.value,state.rain,state.snow)
     this.rainMesh.visible=this.ground.visible&&state.rain>.01
     this.rainMesh.material.opacity=.28*Math.sqrt(state.rain)
+    this.snowMesh.visible=this.ground.visible&&state.snowfall>.01
+    this.snowMesh.material.opacity=.65*Math.sqrt(state.snowfall)
+    if(state.snowfall>.01){
+      this.snowPhase+=dt
+      const n=Math.max(0,Math.min(this.rainSeed.length,Math.ceil(state.snowfall*this.rainSeed.length)))
+      this.snowGeo.setDrawRange(0,n)
+      const wrap=(v:number,m:number)=>((v%m)+m)%m
+      for(let i=0;i<n;i++){
+        const [a,b,c]=this.rainSeed[i],phase=this.snowPhase
+        const x=wrap(a*38+phase*(speed/3.6*.64+.8),38)-19
+        const y=wrap(c*10-phase*(.65+.5*a),10)
+        const z=wrap(b*29+phase*.44+.26*Math.sin(phase*1.8+i),29)-14.5
+        this.snowPositions.set([x,y,z],i*3)
+      }
+      this.snowGeo.attributes.position.needsUpdate=true
+    }
     if(state.rain<=.01)return
     this.rainPhase+=dt
     for(let i=0;i<this.rainSeed.length;i++){
@@ -362,7 +394,7 @@ export class Practice {
   }
   step(b:Bench,dt:number){
     const {speed,dynamics:d}=b
-    if(this.rubberVisible)driveRubber(this.car.wheels,d.tyres,d.water)
+    if(this.rubberVisible)driveRubber(this.car.wheels,d.tyres,d.water,true,d.snow)
     this.skids.update(b,dt)
     const course=this.path.course
     if(this.timer&&course){
@@ -395,6 +427,7 @@ export class Practice {
     this.car.showRacer(visible)
     this.ground.visible=this.ceiling.visible=visible
     this.rainMesh.visible=visible&&this.rainMesh.material.opacity>.01
+    this.snowMesh.visible=visible&&this.snowMesh.material.opacity>.01
     this.road.mesh.visible=visible&&!!this.path.course
     const parent=this.car.root.parent
     if(parent){if(this.road.mesh.visible)parent.userData[trackLightState]=this.climate;else if(parent.userData[trackLightState]===this.climate)delete parent.userData[trackLightState]}
@@ -402,9 +435,9 @@ export class Practice {
     this.button.hidden=!visible
     this.car.root.rotation.y=visible?this.path.heading:0
   }
-  checkpoint(){return {trace:this.trace.map(v=>({...v})),spin:this.car.wheels.map(w=>w.spin.rotation.z),rainPhase:this.rainPhase,preview:this.preview}}
+  checkpoint(){return {trace:this.trace.map(v=>({...v})),spin:this.car.wheels.map(w=>w.spin.rotation.z),rainPhase:this.rainPhase,snowPhase:this.snowPhase,preview:this.preview}}
   restoreCheckpoint(saved:ReturnType<Practice['checkpoint']>){
-    this.trace=saved.trace.map(v=>({...v}));this.rainPhase=saved.rainPhase;this.preview=saved.preview
+    this.trace=saved.trace.map(v=>({...v}));this.rainPhase=saved.rainPhase;this.snowPhase=saved.snowPhase;this.preview=saved.preview
     this.car.wheels.forEach((w,i)=>w.spin.rotation.z=saved.spin[i]);this.skids.reset()
     this.car.root.rotation.y=this.path.heading;this.syncRoad();this.drawMap()
   }
@@ -426,6 +459,7 @@ export class Practice {
     this.show(false)
     this.road.dispose()
     this.rainMesh.removeFromParent();this.rainGeo.dispose();this.rainMesh.material.dispose()
+    this.snowMesh.removeFromParent();this.snowGeo.dispose();this.snowMesh.material.dispose()
     this.skids.dispose()
     this.ceiling.removeFromParent()
     this.ceiling.geometry.dispose()
