@@ -69,3 +69,19 @@ body[data-mode=parts] #horizon:before{background:linear-gradient(#ffffff05 1px,t
 #stage .race-lap-progress i,#stage .race-ers-track i{clip-path:var(--editorial-taper)}
 #stage #stand .instruments{border-color:#ffffff12;border-radius:2px;box-shadow:none;background:linear-gradient(125deg,#090d13f2,#12161cf0)}
 #stage #stand .pressure-track{border-radius:0}
+
+/* A compact camera instrument: no bezel, section separator or team-coloured
+   status stripe. Toggled tools use a quiet neutral tint, while the other glyphs
+   remain quiet. Keep existing screen-reader labels and touch targets. */
+#stage #overlay .tools,#stage #overlay .tools[data-glass]{border:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;gap:3px}
+#stage #overlay .tools hr{display:none}
+#stage #overlay .tools button.square{border:0;border-radius:5px;background:transparent;color:#b8bcc3;box-shadow:none;transition:color .16s,background-color .16s,transform .16s}
+#stage #overlay .tools button.square svg{width:19px;height:19px;stroke-width:1.4}
+#stage #overlay .tools button.square:is(:hover,:focus-visible){color:#f3f0e8;background:#ffffff14}
+#stage #overlay .tools button.square.on,body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) #overlay .tools[data-glass] button.square.on{color:#f3f0e8;background:#ffffff16;box-shadow:none}
+#stage #overlay .tools button.square.on:after,body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) #overlay .tools[data-glass] button.square.on:after{content:none;display:none}
+#stage #overlay .tools button.square:active{transform:scale(.94)}
+#stage #overlay .tools button.square:focus-visible{outline:1px solid #e9e6df;outline-offset:2px}
+@media(min-width:881px) and (min-height:551px){#stage #overlay .tools button.square{width:36px;height:36px}#stage #overlay .tools{gap:4px}}
+@media(max-height:550px){#stage #overlay .tools button.square svg{width:15px;height:15px}}
+@media(prefers-reduced-motion:reduce){#stage #overlay .tools button.square{transition:none;transform:none}}
