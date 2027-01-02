@@ -96,7 +96,7 @@ try{
  await p.waitForSelector('[data-do=wheel-guide]')
  await click('[data-do=wheel-guide]')
  await ready()
- assert.match(await p.locator('.wg-head strong small').textContent(),/WHEEL GUIDE/)
+ assert.match(await p.locator('.wg-head strong small').textContent(),/INTERACTIVE WHEEL/)
  const loaded=await p.evaluate(async()=>{await document.fonts.ready;return document.fonts.check('italic 700 26px Tomorrow')&&document.fonts.check('500 14px Space')&&getComputedStyle(document.body).fontFamily.includes('Space')})
  assert.ok(loaded,'approved typography must be available in the actual build')
  console.log('Wheel guide live inputs, fleet, responsive widths, exit/reentry, cockpit entry and typography passed.')

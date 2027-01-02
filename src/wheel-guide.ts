@@ -208,7 +208,7 @@ export class WheelGuide{
   render(){
     this.pages=stations()
     const text=(selector:string,copy:string)=>this.root.querySelector(selector)!.textContent=copy
-    text('.wg-head small',this.direct?t('交互方向盘','WHEEL GUIDE · INTERACTIVE'):t('方向盘实训','WHEEL GUIDE · ENGINEER LAB'))
+    text('.wg-head small',this.direct?t('交互方向盘','INTERACTIVE WHEEL'):t('方向盘实训','WHEEL GUIDE · ENGINEER LAB'))
     this.root.querySelector('[data-guide=exit]')!.innerHTML=(this.direct?t('返回','Back'):t('退出导览','Exit guide'))+icon('X',15)
     text('.wg-note span',t('拖动方向盘转向 · 点选标记试用控件','Drag the wheel to steer · Select a marker to try a control'))
     text('.wg-note small',t('功能示意 / 各车队键位有差异','Illustration / layouts vary by team'))
