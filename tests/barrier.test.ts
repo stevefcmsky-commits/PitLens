@@ -64,5 +64,7 @@ test('pursuit uses the outside of the actual car, not an invisible track-limit t
   const p=new Pursuit(5.5,9,245)
   for(let i=0;i<600&&!p.result;i++)p.advance(1/120,1,0,1,1)
   assert.equal(p.result,'edge')
-  assert.ok(Math.abs(p.z)>5.7&&Math.abs(p.z)<pursuitRailInner)
+  const c=Math.cos(p.heading),s=Math.sin(p.heading)
+  const edge=Math.abs(p.z)+2.75*Math.abs(s)+.95*Math.abs(c)
+  close(edge,pursuitRailInner,.002)
 })

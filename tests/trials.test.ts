@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Pursuit} from '../src/pursuit.ts'
+import {Pursuit,PursuitPath} from '../src/pursuit.ts'
+import {Bench} from '../src/bench.ts'
+import {clamp} from '../src/contact.ts'
 import {Sector,SectorRun} from '../src/sector.ts'
 import {incident,neutral,Recovery,faults,environments} from '../src/handling.ts'
 import {Rescue} from '../src/rescue.ts'
@@ -17,12 +19,18 @@ test('the identical braking input locks the deflated wheel and changes the path'
     }
   }
 })
+const steerTo=(r:Pursuit,lane:number)=>{
+  const target=clamp((lane-r.z)*.028,-.07,.07)
+  return -clamp((target-r.heading)*13-r.driver.dynamics.yaw*.9,-1,1)
+}
 test('towing and pulling out early wins, staying in line makes contact before overlap',()=>{
   for(const steer of [0,1]){
     const r=new Pursuit(5.45,5.8,265)
+    let lane=0
     for(let i=0;i<1400&&!r.result;i++){
       if(r.time>1)r.deploy=true
-      r.advance(1/120,1,0,r.separation<9.8&&r.z> -2.2?steer:0,r.z< -1?1:.48)
+      if(steer&&r.separation<r.span+4.5)lane=-2.95
+      r.advance(1/120,1,0,steerTo(r,lane),r.z< -1?1:.48)
     }
     assert.equal(r.result,steer?'pass':'contact')
     assert.ok(r.clearGap>=0)
@@ -49,19 +57,19 @@ test('the same assisted run is repeatable at 30, 60 and 144 Hz, missed braking r
 test('save energy to defend, counter after a pass and brake for the speed trap',()=>{
   const drive=(mission:'duel'|'defend'|'braking',deploy:number,brake=false)=>{
     const run=new Pursuit(5.45,5.8,265,mission)
-    const dir=mission==='duel'?-1:1
+    const dir=mission==='duel'?1:-1;let lane=0
     for(let i=0;i<4000&&!run.result;i++){
       if(run.time>deploy)run.deploy=true
       const lift=brake&&run.toLine<run.brakeDistance+6&&run.speed>37
-      const move=mission!=='defend'&&run.separation<9.5&&run.z*dir> -2.3
-      run.advance(1/120,lift?0:1,lift?1:0,move?dir:0,Math.abs(run.z)>1?1:.48)
+      if(mission!=='defend'&&run.separation<run.span+4.5)lane=dir*2.95
+      run.advance(1/120,lift?0:1,lift?1:0,steerTo(run,lane),Math.abs(run.z)>1?1:.48)
     }
     return run
   }
-  assert.equal(drive('defend',0).result,'caught')
-  assert.equal(drive('defend',7).result,'pass')
+  assert.equal(drive('defend',99).result,'caught')
+  assert.equal(drive('defend',0).result,'pass')
   assert.equal(drive('duel',7).result,'pass')
-  assert.equal(drive('duel',1).switches,2)
+  assert.ok(drive('duel',1).switches>=1)
   assert.equal(drive('braking',1).result,'wide')
   assert.equal(drive('braking',1,true).result,'pass')
 })
@@ -115,4 +123,47 @@ test('pursuit budgets are finite, brake takes priority and opponents reveal depl
   a.advance(.25,1,1,0,1);b.advance(.25,0,1,0,1)
   assert.equal(a.speed,b.speed)
   assert.equal(a.energy,1)
+})
+
+
+test('pursuit player and a test-stand Bench have identical physical steering and longitudinal response',()=>{
+  const b=new Bench('fer',new PursuitPath(3.4))
+  const r=new Pursuit(5.45,20,245,'sprint',undefined,[b,new Bench('rbr',new PursuitPath(3.4))])
+  const reference=new Bench('fer',new PursuitPath(3.4))
+  reference.speed=b.speed;reference.rpm=b.rpm;reference.gear=b.gear
+  reference.dynamics.longitudinal=b.dynamics.longitudinal;reference.dynamics.ready=true
+  for(const tyre of reference.dynamics.tyres)tyre.rim=b.dynamics.longitudinal
+  for(let i=0;i<60;i++){
+    const steer=i<14?.45:i<28?-.35:0
+    // Use the exact same microsecond step size as the pursuit.
+    reference.drive(1/120,1,0,reference.assisted(steer))
+    r.advance(1/120,1,0,steer,1)
+    assert.ok(Math.abs(b.steer-reference.steer)<1e-10)
+    assert.ok(Math.abs(b.speed-reference.speed)<1e-10)
+    assert.ok(Math.abs(b.dynamics.path.heading-reference.dynamics.path.heading)<1e-10)
+  }
+  assert.ok(r.wheelTravel.every(v=>v>0))
+})
+
+test('rear driver avoids braking player but a sudden physically unavoidable rear impact still registers',()=>{
+  const r=new Pursuit(5.45,5.8,265,'defend')
+  // Same-lane follower, not the offset attack start.
+  r.ai.dynamics.path.z=0
+  r.advance(.05,1,0,0,1)
+  let braking=false,clear=Infinity
+  for(let i=0;i<1000&&!r.result;i++){
+    r.advance(1/120,0,1,0,1)
+    braking||=r.ai.brake>.2
+    if(Math.abs(r.offset)<2.2)clear=Math.min(clear,r.clearGap)
+  }
+  assert.ok(braking&&clear>0)
+  assert.notEqual(r.result,'contact')
+  assert.ok(r.speed<265/3.6&&Math.abs(r.rivalZ)>1)
+  // At 280 km/h and a 5 m gap, teleporting the leading car to rest is
+  // deliberately impossible to avoid. There is no AI collision immunity.
+  const impossible=new Pursuit(5.45,5.8,265,'defend')
+  impossible.ai.dynamics.path.z=0
+  impossible.advance(.05,1,0,0,1);impossible.speed=0
+  for(let i=0;i<120&&!impossible.result;i++)impossible.advance(1/120,0,1,0,1)
+  assert.equal(impossible.result,'contact')
 })

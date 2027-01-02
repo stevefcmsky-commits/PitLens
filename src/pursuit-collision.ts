@@ -4,8 +4,9 @@
 // as a single invisible rectangle. Positions are metres in car-local X/Z.
 export type FootPoint=readonly [x:number,z:number]
 export type FootPiece={points:readonly FootPoint[],low:number,high:number}
-export type Footprint={pieces:readonly FootPiece[],radius:number}
-export type RelativePose={x:number,z:number,playerYaw:number,rivalYaw:number}
+export interface Surface { intersects(other:Surface,pose:RelativePose):boolean }
+export type Footprint={pieces:readonly FootPiece[],radius:number,surface?:Surface}
+export type RelativePose={x:number,z:number,playerYaw:number,rivalYaw:number,playerRack?:number,rivalRack?:number,playerWing?:number,rivalWing?:number}
 
 const cross=(a:FootPoint,b:FootPoint,c:FootPoint)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
 export function hull(input:readonly FootPoint[]):FootPoint[]{
@@ -61,7 +62,8 @@ function axes(a:readonly FootPoint[],b:readonly FootPoint[]){
   return true
 }
 export function overlaps(a:Footprint,b:Footprint,pose:RelativePose){
-  if(Math.hypot(pose.x,pose.z)>a.radius+b.radius)return false
+  if(Math.hypot(pose.x,pose.z)>a.radius+b.radius+.18)return false
+  if(a.surface&&b.surface)return a.surface.intersects(b.surface,pose)
   const player=a.pieces.map(p=>place(p,0,0,pose.playerYaw)),rival=b.pieces.map(p=>place(p,pose.x,pose.z,pose.rivalYaw))
   for(const p of player)for(const q of rival)
     if(!separated(p,q)&&axes(p.points,q.points)&&axes(q.points,p.points))return true
@@ -71,17 +73,23 @@ export function overlaps(a:Footprint,b:Footprint,pose:RelativePose){
 // separated frame. A fine sweep catches thin aero parts crossed in a step;
 // broad-phase rejection avoids this work for cars well apart.
 export function firstContact(a:Footprint,b:Footprint,start:RelativePose,end:RelativePose){
-  const reach=a.radius+b.radius
+  const reach=a.radius+b.radius+(a.surface&&b.surface ? .18 : 0)
   if(Math.min(start.x,end.x)>reach||Math.max(start.x,end.x)<-reach||
     Math.min(start.z,end.z)>reach||Math.max(start.z,end.z)<-reach)return undefined
   const pose=(t:number):RelativePose=>({
     x:start.x+t*(end.x-start.x),z:start.z+t*(end.z-start.z),
     playerYaw:start.playerYaw+t*(end.playerYaw-start.playerYaw),
-    rivalYaw:start.rivalYaw+t*(end.rivalYaw-start.rivalYaw)
+    rivalYaw:start.rivalYaw+t*(end.rivalYaw-start.rivalYaw),
+    playerRack:(start.playerRack??0)+t*((end.playerRack??0)-(start.playerRack??0)),
+    rivalRack:(start.rivalRack??0)+t*((end.rivalRack??0)-(start.rivalRack??0)),
+    playerWing:(start.playerWing??0)+t*((end.playerWing??0)-(start.playerWing??0)),
+    rivalWing:(start.rivalWing??0)+t*((end.rivalWing??0)-(start.rivalWing??0))
   })
   if(overlaps(a,b,start))return 0
   const motion=Math.hypot(end.x-start.x,end.z-start.z)+a.radius*Math.abs(end.playerYaw-start.playerYaw)+b.radius*Math.abs(end.rivalYaw-start.rivalYaw)
-  const samples=Math.max(1,Math.min(32,Math.ceil(motion/.07)))
+    +.16*(Math.abs((end.playerRack??0)-(start.playerRack??0))+Math.abs((end.rivalRack??0)-(start.rivalRack??0)))
+    +.7*(Math.abs((end.playerWing??0)-(start.playerWing??0))+Math.abs((end.rivalWing??0)-(start.rivalWing??0)))
+  const samples=Math.max(1,Math.min(32,Math.ceil(motion/(a.surface&&b.surface ? .025 : .07))))
   let low=0
   for(let i=1;i<=samples;i++){
     let high=i/samples

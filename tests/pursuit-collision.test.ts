@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {basicFootprint,firstContact,footprint,hull,overlaps,type FootPiece} from '../src/pursuit-collision.ts'
 import {Pursuit} from '../src/pursuit.ts'
 import {modelFootprint} from '../src/pursuit-footprint.ts'
-import {BoxGeometry,Group,Mesh,MeshBasicMaterial} from 'three'
+import {BoxGeometry,Group,Mesh,MeshBasicMaterial,Vector3} from 'three'
 import type {Car} from '../src/car.ts'
 
 const box=(x0:number,x1:number,z0:number,z1:number,low=0,high=1):FootPiece=>({
@@ -131,4 +131,39 @@ test('packed SF-26 and RB22 preserve five centimetres of visible width clearance
   const z=clear-.4*hit
   assert.equal(overlaps(sf,rb,pose(0,z+.003)),false)
   assert.equal(overlaps(sf,rb,pose(0,z-.003)),true)
+})
+
+
+test('separated exterior meshes within a shared convex hull cannot falsely trigger a collision',()=>{
+  const form=(positions:number[])=>{
+    const root=new Group(),group=new Group(),material=new MeshBasicMaterial()
+    root.add(group)
+    for(const z of positions){
+      const mesh=new Mesh(new BoxGeometry(.5,.12,.3),material);mesh.position.set(0,.16,z);group.add(mesh)
+    }
+    return modelFootprint({root,pieces:[{key:'front-wing',group}]} as unknown as Car)
+  }
+  const a=form([-.8,.8]),b=form([0])
+  // Both car components have overlapping convex top-view projections,
+  // yet the centre gap is empty. The rendered triangles must agree.
+  assert.equal(overlaps(a,b,pose(0)),false)
+  assert.equal(firstContact(a,b,pose(-1),pose(1)),undefined)
+  assert.equal(overlaps(a,b,pose(.49,.8)),true)
+  const hit=firstContact(a,b,pose(-.56,.8),pose(-.44,.8))
+  assert.ok(hit!==undefined&&Math.abs(hit-.5)<.002)
+})
+
+test('collision narrow phase follows steered tyre instead of a stationary enlarged box',()=>{
+  const root=new Group(),front=new Group(),rear=new Group(),pivot=new Group(),material=new MeshBasicMaterial()
+  root.add(front,rear);front.add(pivot);pivot.position.set(-1.7,.38,.8)
+  pivot.add(new Mesh(new BoxGeometry(.78,.7,.3),material))
+  const a=modelFootprint({root,pieces:[{key:'front-wheels',center:pivot.position.clone(),group:front},
+    {key:'rear-wheels',center:new Vector3(1.7,.38,.8),group:rear}],wheels:[{pivot}]} as unknown as Car)
+  const probeRoot=new Group(),probe=new Group();probeRoot.add(probe)
+  const mesh=new Mesh(new BoxGeometry(.04,.08,.04),material);mesh.position.y=.38;probe.add(mesh)
+  const b=modelFootprint({root:probeRoot,pieces:[{key:'nose',group:probe}]} as unknown as Car)
+  const p=pose(-1.39,1.02)
+  assert.equal(overlaps(a,b,p),false)
+  assert.equal(overlaps(a,b,{...p,playerRack:1}),true)
+  assert.equal(overlaps(a,b,{...p,playerRack:-1}),false)
 })

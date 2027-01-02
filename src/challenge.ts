@@ -43,6 +43,7 @@ export class Controls {
     if(!e.repeat){this.pointerDriving=false;this.held.set(e.code,k)}
     return true
   }
+  get analog(){return ![...this.held.values()].some(k=>k==='gas'||k==='brake')&&!!(this.pad.gas||this.pad.brake)}
   get deploy(){return this.pad.pressed(0)}
   clear(){
     this.held.clear();this.pad.guard()

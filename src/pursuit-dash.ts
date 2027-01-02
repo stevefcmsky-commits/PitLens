@@ -24,9 +24,7 @@ export class PursuitDash{
     if(!map||this.elapsed<.065)return
     this.elapsed=0
     const g=(map.image as HTMLCanvasElement).getContext('2d')!
-    const speed=Math.round(race.speed*3.6),limits=[111,140,175,210,245,283,319,359]
-    const gear=limits.findIndex(v=>speed<v)+1||8
-    const rpm=Math.min(12000,Math.max(3200,speed/limits[gear-1]*11800))
+    const speed=Math.round(race.driver.speed),gear=race.driver.gear,rpm=race.driver.rpm
     g.fillStyle='#070d15';g.fillRect(0,0,384,216)
     for(let i=0;i<16;i++){
       g.fillStyle=i<rpm/12000*16?(i<8?'#42ed98':i<13?'#ff4554':'#599fff'):'#26303e'
