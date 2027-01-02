@@ -1,15 +1,15 @@
-// A visible teaching cycle, not the vehicle's real crank/rotor RPM.
-// The slow preset preserves the original 2.25 rad/s inspection motion;
-// standard doubles it and fast makes the component mechanism easier to
-// watch when the viewer wants a continuous cycle.
-export const mechanicalRates=[.5,1,2] as const
-export type MechanicalRate=typeof mechanicalRates[number]
-export const defaultMechanicalRate:MechanicalRate=.5
+// Relative teaching speed, never the vehicle's actual crank/rotor RPM.
+export const minMechanicalRate=.25
+export const maxMechanicalRate=12
+export const mechanicalRateStep=.25
+export type MechanicalRate=number
+export const defaultMechanicalRate:MechanicalRate=1.5
 export const teachingAngularSpeed=4.5
 
 export function mechanicalRateOf(value:number|string):MechanicalRate|undefined{
+  if(typeof value==='string'&&!value.trim())return
   const n=Number(value)
-  return mechanicalRates.find(v=>v===n)
+  return Number.isFinite(n)&&n>=minMechanicalRate&&n<=maxMechanicalRate?n:undefined
 }
 export function advanceMechanicalAngle(theta:number,elapsed:number,rate:MechanicalRate,playing:boolean){
   if(!playing||!Number.isFinite(elapsed)||elapsed<=0)return theta

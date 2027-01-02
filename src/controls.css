@@ -116,17 +116,14 @@ details[open] summary svg{transform:rotate(180deg)}
 .engine-link small{font-size:11px;color:#a5c9e8;margin-left:auto}
 
 
-/* Native radios retain arrow-key and touch behaviour without replacing the
-   existing play/pause control or cluttering the mechanical inspection. */
-.mechanical-playback{border:0;padding:0;margin:13px 0 9px;min-width:0}
-.mechanical-playback legend{padding:0;margin-bottom:7px;color:#c7d0dc;font-size:12px;font-weight:600}
-.mechanical-rate-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.mechanical-rate-grid label{position:relative;cursor:pointer;min-width:0}
-.mechanical-rate-grid input{position:absolute;inset:0;margin:0;opacity:0;width:100%;height:100%;cursor:pointer}
-.mechanical-rate-grid label>span{display:grid;gap:2px;text-align:center;align-content:center;justify-content:center;min-height:42px;border:1px solid #ffffff22;border-radius:5px;background:#ffffff03;color:#c7cbd3}
-.mechanical-rate-grid b{font-size:14px;line-height:1.2;font-variant-numeric:tabular-nums}
-.mechanical-rate-grid small{font-size:11px;line-height:1.2;color:inherit}
-.mechanical-rate-grid input:checked+span{background:#25394c;border-color:#87bceb;color:white}
-.mechanical-rate-grid input:focus-visible+span{outline:2px solid #d8ebff;outline-offset:2px}
-.mechanical-rate-grid label:hover>span{border-color:#ffffff88}
+/* A native range offers fine keyboard and touch control without preset limits. */
+.mechanical-playback{margin:15px 0 10px;min-width:0}
+.mechanical-rate{gap:5px}
+.mechanical-rate>span{font-weight:600;color:#c7d0dc}
+.mechanical-rate output{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.mechanical-rate input{height:30px;touch-action:pan-y}
+.mechanical-rate input::-webkit-slider-thumb{width:19px;height:19px;margin-top:-7.5px}
+.mechanical-rate input::-moz-range-thumb{width:19px;height:19px}
+.mechanical-rate input:focus-visible{outline:2px solid #d8ebff;outline-offset:2px;border-radius:5px}
+.mechanical-rate-limits{display:flex;justify-content:space-between;font:var(--mono);font-size:11px;color:#99a5b4;margin-top:-2px}
 .mechanical-rate-note{display:block;margin-top:7px;color:#a8b2bf;font-size:11px;line-height:1.45}

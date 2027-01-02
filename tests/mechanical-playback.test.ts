@@ -1,12 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {advanceMechanicalAngle,mechanicalRates,defaultMechanicalRate,teachingAngularSpeed,mechanicalRateOf} from '../src/mechanical-playback.ts'
+import {advanceMechanicalAngle,minMechanicalRate,maxMechanicalRate,mechanicalRateStep,defaultMechanicalRate,teachingAngularSpeed,mechanicalRateOf} from '../src/mechanical-playback.ts'
 
-test('mechanical presets have visible teaching-rate ratios and preserve the original slow speed',()=>{
- assert.deepEqual(mechanicalRates,[.5,1,2])
- assert.equal(defaultMechanicalRate,.5)
- assert.equal(teachingAngularSpeed*defaultMechanicalRate,2.25)
- for(const rate of mechanicalRates){
+test('mechanical rate spans fine slow motion through 12x with consistent simulation-time speed',()=>{
+ assert.equal(minMechanicalRate,.25)
+ assert.equal(maxMechanicalRate,12)
+ assert.equal(defaultMechanicalRate,1.5)
+ assert.equal(mechanicalRateStep,.25)
+ for(const rate of [.25,.5,1.5,2,3.75,7.5,12]){
   assert.equal(mechanicalRateOf(rate),rate)
   assert.equal(mechanicalRateOf(String(rate)),rate)
   for(const hz of [30,60,120]){
@@ -15,7 +16,7 @@ test('mechanical presets have visible teaching-rate ratios and preserve the orig
    assert.ok(Math.abs(theta-teachingAngularSpeed*rate)<1e-9)
   }
  }
- for(const bad of ['', 'fast',-1,0,.25,3,Infinity,NaN])assert.equal(mechanicalRateOf(bad),undefined)
+ for(const bad of ['', 'fast',-1,0,.24,12.01,Infinity,NaN])assert.equal(mechanicalRateOf(bad),undefined)
 })
 
 test('speed changes and pauses keep the accumulated mechanical phase; stalled frames stay capped',()=>{

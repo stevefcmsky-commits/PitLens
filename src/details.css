@@ -16,5 +16,13 @@
 .spec-filing{margin-top:14px;border-top:1px solid #ffffff17}
 .spec-filing .spec-jump{margin-top:0}
 .spec-filing b{font-size:12px;color:#d8dfe9}
+.spec-telemetry{margin-top:12px;border-top:1px solid var(--line);font-size:12px}
+.spec-telemetry summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;list-style:none;cursor:pointer;color:#b7ccdf;font-weight:600}
+.spec-telemetry summary::-webkit-details-marker{display:none}
+.spec-telemetry summary:hover{color:white}
+.spec-telemetry summary svg{flex:none;transition:transform .18s}
+.spec-telemetry[open] summary svg{transform:rotate(180deg)}
+.description .spec-telemetry p{font-size:12px;line-height:1.6;color:#aeb6c1;margin:0}
+.spec-telemetry .spec-jump{margin-top:9px}
 .spec-jump[data-sample] b{font-family:Barlow,"Microsoft YaHei UI",sans-serif;font-size:14px}
 .spec-jump[data-sample] svg{color:#e4f5ff}

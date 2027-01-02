@@ -487,7 +487,11 @@ function events(){
   })
   panel.addEventListener('input',e=>{
     const el=e.target as HTMLInputElement
-    if(el.name==='mechanical-rate'&&el.checked)s.setMechanicalRate(el.value)
+    if(el.id==='mechanical-rate'){
+      s.setMechanicalRate(el.valueAsNumber)
+      level(el,'×')
+      el.setAttribute('aria-valuetext',el.value+'×')
+    }
     if(el.id==='wing-progress'){s.setWing(el.valueAsNumber/100,true);syncWing(s)}
     if(el.id==='split'){
       level(el,'%');s.targetSplit=el.valueAsNumber/100;s.changed=true

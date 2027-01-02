@@ -4,7 +4,7 @@ import sources from '../data/credits.json'
 import {teams,seasonSource,techSource,teamSource,fiaSource,type Team} from './teams'
 import type {Studio} from './studio'
 import {componentInfo} from './component-catalogue'
-import {mechanicalRates} from './mechanical-playback'
+import {minMechanicalRate,maxMechanicalRate,mechanicalRateStep} from './mechanical-playback'
 import {frontAxle} from './front-axle'
 import {trackPhotos,suspensionSource,underSkin,wheelPhotos} from './track-photos'
 import {groups,guide} from './parts'
@@ -28,10 +28,15 @@ const motionNotes={
   turbo:['压气机和排气涡轮同轴旋转。转到正视和后视，比较两端叶片。','Both wheels share a shaft. Try front and rear views to compare their blades.']
 } as const
 function mechanicalPlayback(s:Studio){
-  const captions:[string,string][]=[['慢速','Slow'],['正常','Normal'],['快速','Fast']]
-  return '<fieldset class="mechanical-playback"><legend>'+t('演示速度','Playback speed')+'</legend><div class="mechanical-rate-grid">'+mechanicalRates.map((rate,i)=>
-    '<label><input type="radio" name="mechanical-rate" value="'+rate+'" '+(s.mechanicalRate===rate?'checked':'')+'><span><b>'+rate+'×</b><small>'+t(...captions[i])+'</small></span></label>'
-  ).join('')+'</div><small class="mechanical-rate-note">'+t('相对教学倍率，不代表实车转速。可随时切换，暂停时保持当前位置。','Relative teaching rates, not actual vehicle RPM. Change at any time; pause holds the current phase.')+'</small></fieldset>'
+  const rate=s.mechanicalRate,label=t('演示速度','Motion speed')
+  const fill=100*(rate-minMechanicalRate)/(maxMechanicalRate-minMechanicalRate)
+  return `<div class="mechanical-playback">
+    <label class="range mechanical-rate" for="mechanical-rate"><span>${label}</span><output for="mechanical-rate">${rate}×</output>
+      <input type="range" id="mechanical-rate" min="${minMechanicalRate}" max="${maxMechanicalRate}" step="${mechanicalRateStep}" value="${rate}" aria-label="${label}" aria-valuetext="${rate}×" aria-describedby="mechanical-rate-note" style="--level:${fill}%">
+    </label>
+    <div class="mechanical-rate-limits" aria-hidden="true"><span>0.25×</span><span>12×</span></div>
+    <small id="mechanical-rate-note" class="mechanical-rate-note">${t('自由调节教学动画速度，并非实车转速。暂停时保持当前机械位置。','Adjust the teaching animation at any time; not actual vehicle RPM. Pause holds the current position.')}</small>
+  </div>`
 }
 function inspectPanel(s:Studio){
   const kit=s.kit!,k=s.active!
