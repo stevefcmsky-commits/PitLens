@@ -295,20 +295,20 @@ export class TestStand{
     const start=this.dial??this.state.steer
     this.dial=Math.max(-1,Math.min(1,start+delta/lock))
   }
-  teach(){
+  teach(onExit?:()=>void){
     if(this.duel||this.pit||this.guide)return
     if(!this.wheel)this.view(true)
     this.releaseAll()
     this.result=undefined
     this.guide=new WheelGuide(this.studio,this.state,action=>{
-      if(action==='exit'){this.closeGuide();return}
+      if(action==='exit'){if(onExit)onExit();else this.closeGuide();return}
       if(action==='up'||action==='down')this.shift(action==='up'?1:-1)
       if(action==='auto'){this.state.auto=!this.state.auto;this.sync()}
       if(action==='wing')this.wing()
       if(action==='assist')this.root.querySelector<HTMLInputElement>('[data-ease]')!.click()
       if(action==='forward'||action==='back'||action==='reset')
         this.instruments.adjustBias(action==='reset'?undefined:action==='forward'?.5:-.5)
-    })
+    },!!onExit)
     this.sync()
   }
   closeGuide(){

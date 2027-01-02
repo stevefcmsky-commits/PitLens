@@ -59,8 +59,7 @@ function inspectPanel(s:Studio){
     <div class="layers">${button('',t('全部','All'))}${kit.layers.map(l=>button(l.id,l.name[en()?1:0])).join('')}</div>
     <div class="part-actions">
       ${active?`<button data-do="only" class="soft" aria-pressed="${s.only}">${icon('Focus',15)}${s.only?t('显示全部','Show all'):t('只看此组','Isolate group')}</button>`:`<button data-do="spread" class="soft">${icon('Boxes',16)}${s.targetSplit>.95?t('合拢','Reassemble'):t('拆至最大','Fully separate')}</button>`}
-      ${k==='cockpit'&&['wheel','display'].includes(s.layer)?`<button data-do="wheel-test" class="soft">${icon('Gauge',15)}${t('试转方向盘','Test wheel')}</button>
-      <button data-do="wheel-guide" class="soft">${icon('Markers',15)}${t('方向盘导览','Wheel guide')}</button>`:''}
+      ${k==='cockpit'&&['wheel','display'].includes(s.layer)?`<button data-do="wheel-test" class="soft">${icon('Gauge',15)}${t('试转方向盘','Test wheel')}</button>`:''}
       ${k==='brakes'&&s.layer==='hub'?`<button data-do="pit" class="soft">${t('进站换胎','Pit stop')}</button>`:''}
       ${motion?`<button data-do="drive" class="soft" aria-pressed="${s.driving}">${icon(s.driving?'Pause':'Play',15)}${s.driving?t('暂停演示','Pause'):t('播放演示','Play motion')}</button>`:''}
     </div>
@@ -91,6 +90,7 @@ export function renderParts(s:Studio){
     ${s.car.tail&&['exhaust','rear-wing','ftm'].includes(key)?tailLink(key):''}
     ${key==='halo'&&s.car.team.id==='haa'?`<small>${t('VF-26 外观参考 · 从侧面看白色上弧如何过渡到黑色柱脚，再看后支座与座舱边缘的衔接。轮廓按公开照片估绘。','VF-26 · In profile, follow the white arch to the black lower pillar and the rear shoulders at the cockpit rim. Contours estimated from public photos.')}</small>`:''}
     ${key==='halo'&&s.car.team.id==='alp'?`<small>${t('A526 外观参考 · 正面看粉色中柱在底部逐渐变宽，侧面看上弧如何接入蓝色后支座。轮廓按公开照片估绘。','A526 · From the front, look for the flared foot of the pink upright. From the side, follow the arc into the blue rear mounts. Contours estimated from public photos.')}</small>`:''}
+    ${key==='cockpit'?`<div class="part-actions"><button class="plain" data-do="wheel-guide">${icon('Wheel',16)} ${t('交互方向盘','Interactive wheel')}</button></div>`:''}
     ${key==='cockpit'&&s.plate?`<div class="part-actions"><button class="soft" data-do="plate">${icon('Focus',16)}${t('铭牌特写','Chassis plate')}</button></div>`:''}
     ${key==='cockpit'&&['vca','alp'].includes(s.car.team.id)?`<small>${t('肩带、腰带和胯带汇入中央旋转锁扣。织带走向与头枕形状为示意。','Shoulder, lap and crotch straps meet at the rotary buckle. Belt routing and headrest contours are illustrative.')}</small>`:''}
     ${!s.solo&&internal.includes(key)||key==='exhaust'||key==='rain-light'?`<small>${t('内部结构及安装位置为教学示意。','Internal geometry and placement are illustrative.')}</small>`:''}

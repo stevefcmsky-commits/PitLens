@@ -102,6 +102,7 @@ async function selectCar(next:Team,keepTest=false){
 let s:Studio,replay:Replay|undefined,stand:TestStand|undefined
 let tunnel:Tunnel|undefined,archive:Archive|undefined
 let busy=false,markers=true,freeView=false
+let returnWheel:(()=>void)|undefined
 const stage=$('#stage'),overlay=$('#overlay'),panel=$('#panel'),dock=$('#dock')
 const car=()=>s.car.team
 const buttons=(name:string)=>document.querySelectorAll<HTMLButtonElement>(`button[data-${name}]`)
@@ -185,7 +186,7 @@ function hero(team:Team){
   const info=visiblePins(team).map(([key,,,,cls])=>`<button data-part="${key}" class="pin ${cls}" aria-label="${nameOf(key)}"><i></i><span>${key==='rear-wing'&&wing(team.id)?(team.id==='mcl'?'H-wing':team.id==='fer'?'Macarena':t('中央抬升','Central lift'))+' · ':''}${nameOf(key)}</span></button>`)
   overlay.innerHTML=`<div class="heading hero">${label(team)}
     <h1 class="${team.car.length>6?'wide':''}">${team.car}</h1>
-    <div class="facts"><span>${t('2026 赛季','Season 2026')}</span><i></i>${team.pu} &nbsp;V6 &nbsp;HYBRID</div><div class="hero-tours"><button class="tour-link" data-do="tour">${icon('Layers',16)} ${t('技术导览','Tech tour')}</button><button class="reel" data-do="opening">${icon('Play',13)} ${t('重播发车','Play intro')}</button></div></div>
+    <div class="facts"><span>${t('2026 赛季','Season 2026')}</span><i></i>${team.pu} &nbsp;V6 &nbsp;HYBRID</div><div class="hero-tours"><button class="tour-link" data-do="tour">${icon('Layers',16)} ${t('技术导览','Tech tour')}</button><button class="reel" data-do="opening">${icon('Play',13)} ${t('重播发车','Play intro')}</button><button class="reel wheel-link" data-do="wheel-guide">${icon('Wheel',15)} ${t('交互方向盘','Interactive wheel')}</button></div></div>
     <div class="driver"><strong>${lap.number}</strong><div>${lap.driver.split(' ')[0]}<b>${lap.driver.split(' ').slice(1).join(' ')}</b></div>
     <button class="driver-swap" data-glass data-switch="${team.id}" aria-label="${t('切换队友','Switch teammate')} ${other.driver} ${other.number}" title="${other.driver} · ${other.number}">${icon('ArrowLeftRight',14)}${other.abbr} <span>${other.number}</span></button></div>
     <div id="pins" hidden>${info.join('')}</div>
@@ -246,6 +247,7 @@ function selectPart(key:Part,layer?:string,point?:Vector3){
     else if(key.includes('wing')||key.includes('plates'))stand.wing()
     return
   }
+  if((s.view==='studio'||s.view==='parts')&&key==='cockpit'&&['wheel','display'].includes(layer??'')){openWheelInteraction();return}
   if(layer&&s.solo&&s.kit&&s.active===key){selectLayer(layer);return}
   if(s.view==='compare'){
     if(!s.fleet.every(c=>c.specimen(key))){
@@ -274,6 +276,33 @@ function camera(pose:Pose){
   s.setView(pose);freeView=false
   updateTools()
 }
+function openWheelInteraction(){
+  if(stand||busy||opening||tour||!['studio','parts'].includes(s.view))return
+  const state={view:s.view,active:s.active,solo:s.solo,ghost:s.ghost,layer:s.layer,only:s.only,
+    split:s.split,targetSplit:s.targetSplit,explode:s.explode,targetExplode:s.targetExplode,
+    driving:s.driving,angle:s.angle,currentPose:s.currentPose,rotating:s.rotating,
+    rig:{...s.rig},desired:{...s.desired}}
+  const poseFree=freeView,scroll=panel.scrollTop,aero=s.targetAero,flip=s.car.flip,tail=s.car.tail?.variant
+  returnWheel=()=>{
+    s.setMode(state.view)
+    s.car.flip=flip
+    if(tail!==undefined)s.car.tail?.set(tail)
+    Object.assign(s,state)
+    s.setWing(aero,true)
+    freeView=poseFree
+    render()
+    panel.scrollTop=scroll
+  }
+  s.setMode('studio')
+  render()
+  startTest('guide')
+}
+function closeWheelInteraction(){
+  const restore=returnWheel
+  returnWheel=undefined
+  endTest()
+  restore?.()
+}
 function startTest(view:Scene['test']='car',duel?:Scene['duel'],grid=false,slot=12){
   if(stand||s.view!=='studio')return
   freeView=false
@@ -281,7 +310,7 @@ function startTest(view:Scene['test']='car',duel?:Scene['duel'],grid=false,slot=
   s.setView('hero')
   stand=new TestStand(s,()=>{freeView=false;updateTools()},duel,grid,slot)
   if(view==='wheel')stand.view(true)
-  if(view==='guide')stand.teach()
+  if(view==='guide')stand.teach(returnWheel?closeWheelInteraction:undefined)
   if(view==='driver'||view==='tcam')stand.seat(view==='tcam')
   if(view==='pit')stand.enterPit()
   updateTools()
@@ -303,6 +332,7 @@ async function change(mode:Mode,primary=car(),others?:Team[],keepTest=false,laun
   if(mode==='lab'&&!launch)launch=lab?.snapshot()
   lab?.dispose()
   lab=undefined
+  returnWheel=undefined
   endTest()
   const different=primary!==car()
   const requested=others??(s.rivals.length?replaceSlot(s.fleet.map(c=>c.team),0,primary).slice(1):
@@ -361,8 +391,8 @@ function actions(key:string){
     else void change('studio').then(()=>startTest('pit'))
   }
   if(key==='wheel-test')void change('studio').then(()=>startTest('wheel'))
-  if(key==='wheel-guide')void change('studio').then(()=>startTest('guide'))
-  if(key==='end-test'){endTest();camera('hero')}
+  if(key==='wheel-guide')openWheelInteraction()
+  if(key==='end-test'){if(returnWheel)closeWheelInteraction();else{endTest();camera('hero')}}
   if(key==='engine'&&s.view==='parts'){
     s.solo=true;s.ghost=false;s.rotating=false
     s.focus('v6');s.targetSplit=0
@@ -540,7 +570,7 @@ function events(){
   document.addEventListener('keydown',e=>{
     if(s.showroomSwitching&&e.key==='Escape'){s.skipShowroomSwap();e.preventDefault();return}
     if(opening||tour||busy||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
-    if(stand&&e.key==='Escape'){if(stand.guide)stand.closeGuide();else actions('end-test');return}
+    if(stand&&e.key==='Escape'){if(returnWheel)closeWheelInteraction();else if(stand.guide)stand.closeGuide();else actions('end-test');return}
     if(e.code==='KeyF'&&stand&&!stand.pit&&!e.repeat&&!(e.target as HTMLElement).matches('input,select,textarea')){
       e.preventDefault();actions('freeze');return
     }
