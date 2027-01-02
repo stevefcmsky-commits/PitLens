@@ -502,15 +502,14 @@ mix("V6 internal parts shared slider travel","internal-travel",["v6"],"lift",
 mix("gearbox internal parts shared shaft travel","internal-travel",["gearbox"],"motor",
     36/30,23.0,(54-36)/30+.09,.033,-.22,1850,.25,.065,.10,.84)
 
-# Full genuine engine catch and rev decay: original continuous source
-# f1start.wav from 0.58–2.94s, tempo-compressed to 1.3835s using atempo
-# 1.70 (pitch preserved). Never loop or pad this recorded phrase. The
-# original rise and natural falling amplitude are retained through 5.7s.
-stereo_mix("Finished car engine catch, rise and tail","reveal","f1tail",
-           4.32,0,AUDIO_SECONDS-4.32,.226,3850,.32,.019,.115,hp=55)
+# Alternate historical ignition begins after frame 130, when the car is
+# down and the support carrier has withdrawn. Use a fuller, less shrill
+# continuous take, with a short controlled decay rather than a hard cut.
+stereo_mix("Finished car engine ignition and controlled rev","reveal","f1catch-new",
+           4.34,0,AUDIO_SECONDS-4.34,.214,4400,.39,.012,.27,hp=46)
 
-# Independent assembly and engine buses. Preserve the previous accepted
-# engine master exactly (1.024453) and the scene's room/travel level.
+# Independent assembly and engine buses. Preserve the existing
+# engine bus gain (1.024453) and the scene's room/travel level.
 # Only the physical seat / fixture / screw foreground receives +2.6dB.
 # A linked, fast contact-only peak guard leaves the remaining beds untouched.
 BASE_GAIN=.940741

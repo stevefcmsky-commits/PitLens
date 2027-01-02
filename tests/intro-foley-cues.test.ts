@@ -47,7 +47,7 @@ test('Foley map covers every mechanical transport channel and physical contact p
  assert.ok(individual.every(c=>['latch','hydraulic','pneumatic'].includes(c.source)))
  for(const phase of report.individualTrackSeats){
    const contact=phase.primary?report.voices.find(c=>c.label===phase.group+' seat / latch'):
-         individual.find(c=>c.tracks.includes(phase.track))
+         individual.find(c=>(c.tracks as readonly string[]).includes(phase.track))
    assert.ok(contact,phase.track)
    assert.ok('alignedSeatFrame' in contact)
    assert.equal(contact.alignedSeatFrame,phase.seatFrame)
@@ -86,7 +86,9 @@ test('Foley map covers every mechanical transport channel and physical contact p
  assert.ok(Math.max(...parallelFrames)<=8)
  const hero=report.voices.find(c=>c.kind==='reveal')!
  assert.ok(hero.start>=report.motionGroups.find(c=>c.group==='support table lowering')!.seatSeconds)
- assert.equal(hero.start,4.32)
+ assert.equal(hero.start,4.34)
+ assert.ok(hero.start>=130/30)
+ assert.equal(hero.source,'f1catch-new')
  assert.ok(hero.duration>=1.35)
  assert.ok(hero.start+hero.duration>seconds+.6)
  assert.ok(Math.abs(hero.start+hero.duration-report.audioSeconds)<.0001)

@@ -2734,12 +2734,12 @@
       "onsetLeadMs": 6.0
     },
     {
-      "label": "Finished car engine catch, rise and tail",
+      "label": "Finished car engine ignition and controlled rev",
       "kind": "reveal",
       "tracks": [],
-      "source": "f1tail",
-      "start": 4.32,
-      "duration": 1.38,
+      "source": "f1catch-new",
+      "start": 4.34,
+      "duration": 1.36,
       "pan": "recorded stereo",
       "sourceStart": 0
     }
