@@ -1,5 +1,5 @@
 /* A curated, continuous vehicle index. Equal cells never shift on selection. */
-#dock{background:#090b0e;border-top-color:#ffffff15}
+#dock{background:#050608;border-top-color:transparent}
 .garage{
   --rail-gap:clamp(5px,.65vw,12px);--inset:clamp(5px,.8vh,10px);
   position:relative;display:flex;align-items:stretch;flex:1;min-width:0;
@@ -23,7 +23,7 @@
   transition:opacity .18s,transform .24s
 }
 .garage [aria-pressed=true] .bay{opacity:1;transform:scaleX(1)}
-.silhouette{display:grid;place-items:center;position:relative;align-self:stretch;min-height:0;pointer-events:none}
+.silhouette{display:grid;place-items:center;position:relative;align-self:stretch;min-height:0;overflow:hidden;pointer-events:none}
 .garage img{
   display:block;position:absolute;width:108%;max-height:98%;max-width:244px;object-fit:contain;
   opacity:.84;filter:brightness(1.14) saturate(1.05);

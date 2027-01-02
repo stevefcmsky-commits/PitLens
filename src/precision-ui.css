@@ -13,8 +13,8 @@
   padding:12px 0;
 }
 :is(body[data-mode=parts],body[data-mode=wind],body[data-mode=evo]) .panel-title h2{
-  font:700 22px/1.1 Cond,var(--ui);
-  letter-spacing:.03em;text-transform:uppercase;
+  font:550 21px/1.15 var(--ui);
+  letter-spacing:.045em;text-transform:uppercase;
   display:flex;align-items:center;gap:10px
 }
 :is(body[data-mode=parts],body[data-mode=wind],body[data-mode=evo]) .panel-title h2::before{
@@ -27,7 +27,7 @@
 :is(body[data-mode=parts],body[data-mode=wind],body[data-mode=evo]) .panel-title .square:hover{color:white;background:#ffffff0e}
 body[data-mode=parts] .description .eyebrow{letter-spacing:.12em;color:#aeb8c5}
 body[data-mode=parts] .description h2{
-  font:700 clamp(24px,2.1vw,31px)/1.08 Cond,var(--ui);
+  font:550 clamp(23px,2vw,29px)/1.15 var(--ui);
   color:#f2f4f7;letter-spacing:.012em;margin-top:10px
 }
 body[data-mode=parts] .description p{font-weight:450;line-height:1.72;color:#ced5df}
@@ -101,7 +101,7 @@ body[data-mode=wind] .wind-power button[aria-pressed=true]{
   color:white;background:#ffffff0d;box-shadow:inset 0 -2px var(--team)
 }
 #stage:is([data-experiment=freeze],[data-experiment=photo],[data-experiment=setup],[data-experiment=incident],[data-experiment=build]) .lab-intro h2{
-  font:700 29px/1.05 Cond,var(--ui);letter-spacing:.013em;
+  font:550 27px/1.12 var(--ui);letter-spacing:.025em;
   color:#f1f4f7
 }
 #stage:is([data-experiment=freeze],[data-experiment=photo],[data-experiment=setup],[data-experiment=incident],[data-experiment=build]) .lab-intro p{
