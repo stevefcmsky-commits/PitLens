@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {advanceSurface} from '../src/studio-surface.ts'
+import {advanceSurface,advanceBodySurface} from '../src/studio-surface.ts'
 test('puddles and snow accumulate gradually, never beyond full cover',()=>{
   const dry={water:0,snow:0}
   const rain=advanceSurface(dry,'rain',6)
@@ -23,4 +23,16 @@ test('clear leaves deposits that physically diminish, weather switches do not re
   assert.ok(clearing.water<state.water&&clearing.water>0)
   assert.ok(clearing.snow<state.snow&&clearing.snow>0)
   assert.deepEqual(advanceSurface(clearing,'clear',60),{water:0,snow:0})
+})
+
+test('studio precipitation intensity governs body and ground deposition, zero behaves as clear',()=>{
+  const dry={water:0,snow:0}
+  for(const advance of [advanceSurface,advanceBodySurface]){
+    const normal=advance(dry,'rain',6,1), light=advance(dry,'rain',6,.2)
+    assert.ok(light.water>0&&light.water<normal.water*.25)
+    assert.equal(advance(dry,'rain',6,0).water,0)
+    for(const v of ['snow'] as const){assert.ok(advance(dry,v,6,.25).snow<advance(dry,v,6,1).snow)}
+    const old={water:.5,snow:.5}
+    assert.deepEqual(advance(old,'snow',5,0),advance(old,'clear',5))
+  }
 })

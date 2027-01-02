@@ -22,6 +22,8 @@ export class Photo implements Experiment{
   private shellDeposit:SurfaceDeposit
   private bodyWeather:BodyWeather
   private weather:StudioWeather
+  private rainIntensity:number
+  private snowIntensity:number
   private weatherClock=0
   private previousWeatherTick=0
   private lights:T.DirectionalLight[]
@@ -49,6 +51,8 @@ export class Photo implements Experiment{
     this.f=numeric(p,'ap',photoShots[this.shot].ap,1.2,16)
     this.ev=numeric(p,'ev',0,-2,2)
     this.weather=choice(p,'weather',['clear','rain','snow'] as const,p.get('rain')==='1'?'rain':'clear')
+    this.rainIntensity=numeric(p,'rainIntensity',100,0,100)
+    this.snowIntensity=numeric(p,'snowIntensity',100,0,100)
     this.surface={water:numeric(p,'water',0,0,1),snow:numeric(p,'snow',0,0,1)}
     this.shellDeposit={water:numeric(p,'bodyWater',this.surface.water*.7,0,1),snow:numeric(p,'bodySnow',this.surface.snow*.8,0,1)}
     this.bodyWeather=new BodyWeather(s.car,s.renderer)
@@ -71,7 +75,7 @@ export class Photo implements Experiment{
   }
   settings(){
     const {x,y,z,zoom,yaw,elevation}=this.ui.s.desired
-    const base={shot:this.shot,light:this.preset,format:this.shape,mm:this.mm,ap:this.f,az:this.yaw,ev:this.ev,rain:+(this.weather==='rain'),weather:this.weather,water:round(this.surface.water),snow:round(this.surface.snow),bodyWater:round(this.shellDeposit.water),bodySnow:round(this.shellDeposit.snow),grain:+this.grain,
+    const base={shot:this.shot,light:this.preset,format:this.shape,mm:this.mm,ap:this.f,az:this.yaw,ev:this.ev,rain:+(this.weather==='rain'),weather:this.weather,rainIntensity:this.rainIntensity,snowIntensity:this.snowIntensity,water:round(this.surface.water),snow:round(this.surface.snow),bodyWater:round(this.shellDeposit.water),bodySnow:round(this.shellDeposit.snow),grain:+this.grain,
       camx:round(x),camy:round(y),camz:round(z),camzoom:round(zoom),camyaw:round(yaw),camelevation:round(elevation)}
     return this.focus?{...base,fx:round(this.focus.x),fy:round(this.focus.y),fz:round(this.focus.z)}:base
   }
@@ -105,6 +109,7 @@ export class Photo implements Experiment{
       field(t('布光','Lighting'),buttons('light',[['midnight',t('曜黑','Noir')],['ice',t('冷调','Ice')],['dusk',t('落日','Dusk')],['paper',t('白棚','White')]],this.preset))+
       field(t('天气 / 地表','Weather / surface'),
         '<div class="lab-options">'+action('rain',t('降雨','Rain'),'Cloud',this.weather==='rain')+action('snow',t('降雪','Snow'),undefined,this.weather==='snow')+action('clear-weather',t('晴朗','Clear'),undefined,this.weather==='clear')+'</div>'+
+        (this.weather==='rain'?dial('rainIntensity',t('降雨强度','Rain intensity'),0,100,this.rainIntensity,'%'):this.weather==='snow'?dial('snowIntensity',t('降雪强度','Snow intensity'),0,100,this.snowIntensity,'%'):'')+
         '<p class="lab-note" id="studio-surface-level"></p><p class="lab-note" id="studio-body-level"></p>')+
       dial('az',t('主光方位','Key angle'),-180,180,this.yaw,'°')+
       dial('ev',t('曝光补偿','Exposure'),-2,2,this.ev,' EV',.1)+
@@ -128,7 +133,7 @@ export class Photo implements Experiment{
   private paintSurface(){
     const u=(this.ui.s.floor.material as T.ShaderMaterial).uniforms
     u.studioWater.value=this.surface.water;u.studioSnow.value=this.surface.snow
-    u.studioRain.value=this.weather==='rain'?1:0;u.studioTime.value=this.weatherClock
+    u.studioRain.value=this.weather==='rain'?this.rainIntensity/100:0;u.studioTime.value=this.weatherClock
   }
   private frame(){
     const {s,deck}=this.ui
@@ -146,10 +151,12 @@ export class Photo implements Experiment{
     const at=this.focus??new T.Vector3(s.rig.x,s.rig.y,s.rig.z)
     const depth=Math.max(.22,-at.clone().applyMatrix4(cam.matrixWorldInverse).z)
     textAt(deck.querySelector('#focus-distance'),(this.focus?'MF ':'AF ')+depth.toFixed(2)+' m')
-    this.shower.mesh.visible=this.weather==='rain'
-    this.snowfall.mesh.visible=this.weather==='snow'
+    this.shower.mesh.visible=this.weather==='rain'&&this.rainIntensity>0
+    this.snowfall.mesh.visible=this.weather==='snow'&&this.snowIntensity>0
+    this.shower.mesh.geometry.setDrawRange(0,2*Math.round(3400*this.rainIntensity/100))
+    this.snowfall.mesh.geometry.setDrawRange(0,Math.round(1900*this.snowIntensity/100))
     this.paintSurface()
-    this.bodyWeather.update(this.shellDeposit,this.weatherClock,this.weather==='rain')
+    this.bodyWeather.update(this.shellDeposit,this.weatherClock,this.weather==='rain'&&this.rainIntensity>0)
     this.lens.render(s.scene,cam,depth,this.f,top,horizon,this.grain?.018:0)
   }
   select(_part:Part,point?:T.Vector3){
@@ -273,6 +280,8 @@ export class Photo implements Experiment{
     if(id==='mm')this.mm=+value
     if(id==='ap')this.f=+value
     if(id==='az')this.yaw=+value
+    if(id==='rainIntensity')this.rainIntensity=Math.max(0,Math.min(100,+value))
+    if(id==='snowIntensity')this.snowIntensity=Math.max(0,Math.min(100,+value))
     this.ui.s.changed=true
   }
   tick(dt:number){
@@ -285,8 +294,9 @@ export class Photo implements Experiment{
     if(this.weather==='rain')this.shower.tick(Math.min(elapsed,.1))
     if(this.weather==='snow')this.snowfall.tick(Math.min(elapsed,.1))
     const old=this.surface,oldBody=this.shellDeposit
-    this.surface=advanceSurface(old,this.weather,elapsed)
-    this.shellDeposit=advanceBodySurface(oldBody,this.weather,elapsed)
+    const strength=(this.weather==='snow'?this.snowIntensity:this.rainIntensity)/100
+    this.surface=advanceSurface(old,this.weather,elapsed,strength)
+    this.shellDeposit=advanceBodySurface(oldBody,this.weather,elapsed,strength)
     const changed=this.surface.water!==old.water||this.surface.snow!==old.snow||this.shellDeposit.water!==oldBody.water||this.shellDeposit.snow!==oldBody.snow
     if(this.weather!=='clear'||this.shellDeposit.water>0)this.weatherClock+=elapsed
     if(changed)this.readSurface()
