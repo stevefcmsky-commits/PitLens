@@ -1,0 +1,36 @@
+/* Model names and driver numbers use the italic cut. Keep controls upright. */
+@font-face{font-family:Tomorrow;src:url('../assets/type/tomorrow.woff2') format('woff2');font-weight:700;font-style:italic;font-display:swap}
+@font-face{font-family:Space;src:url('../assets/type/SpaceGrotesk.woff2') format('woff2');font-weight:300 700;font-display:swap}
+@font-face{font-family:PitSC;src:url('../assets/type/pitlens-sc.woff2') format('woff2');font-weight:400 750;font-display:swap;unicode-range:U+3000-303F,U+3400-9FFF,U+FF01-FF60}
+:root{--ui:Space,PitSC,"PingFang SC","Microsoft YaHei UI",sans-serif;--display:Tomorrow,Cond,var(--ui)}
+body{font-family:var(--ui);font-weight:500}
+:is(#bar,#opening) .brand b,#load-brand b,.brand b{font-family:var(--display);font-weight:700;font-style:italic;transform:none;letter-spacing:-.04em}
+.hero h1,.small-head h2,.driver strong,.driver div b,.launch-title b,.lineup b,.garage [aria-pressed=true] .identity b,.wg-head strong{
+  font-family:var(--display);font-weight:700;font-style:italic;letter-spacing:-.054em
+}
+.hero h1,.driver strong,.driver div b{line-height:1}
+.hero h1{padding-right:.13em}
+.driver div b{letter-spacing:-.025em}
+.driver,.team-line{font-weight:600;letter-spacing:-.01em}
+nav button,.hero-action button,.views button,.hero-tours :is(.tour-link,.reel),.garage button,.lineup button{
+  font-family:var(--ui);font-weight:500;letter-spacing:.035em
+}
+.hero .facts{font-family:var(--ui);font-weight:600;letter-spacing:.1em}
+.hero .facts span,.hero-tours .tour-link{font-weight:500}
+.garage [aria-pressed=true] .identity b{font-size:clamp(14px,1.25vw,22px)}
+.bench-meter,.launch-meter,.dash,.instruments,.wg-reading,.lap-time,.crew-state{font-variant-numeric:tabular-nums}
+@media(min-width:1040px) and (min-height:680px){
+  nav button{font-size:clamp(13px,.95vw,16px)}
+  .hero h1{font-size:clamp(68px,min(7vw,11vh),125px);margin-top:5px}
+  .hero h1.wide{font-size:clamp(36px,min(4.5vw,8vh),85px)}
+  .driver strong{font-size:clamp(38px,3.5vw,65px)}
+  .driver div b{font-size:clamp(15px,1.12vw,22px);margin-top:3px}
+  .hero-action button{font-size:clamp(13px,.93vw,16px)}
+}
+@media(max-width:840px){
+  .driver div b{font-size:clamp(11px,2.5vw,15px)}
+  .driver strong{font-size:clamp(24px,5vw,34px)}
+  .lineup b{font-size:17px}
+  .garage [aria-pressed=true] .identity b{font-size:13px}
+  .hero .facts{letter-spacing:.04em}
+}

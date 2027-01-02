@@ -55,7 +55,7 @@ test('front inside wheel turns further, opposite steering mirrors it',()=>{
 })
 test('test rig links are scoped to the showroom',()=>{
   const read=(hash:string)=>readScene(hash,['wil'],['cockpit'])?.test
-  for(const view of ['wheel','car'] as const){
+  for(const view of ['wheel','guide','car'] as const){
     const url=sceneLink({team:'wil',mode:'studio',test:view})
     assert.equal(read(new URL(url).hash),view)
   }

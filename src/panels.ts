@@ -46,7 +46,8 @@ function inspectPanel(s:Studio){
     <div class="layers">${button('',t('全部','All'))}${kit.layers.map(l=>button(l.id,l.name[en()?1:0])).join('')}</div>
     <div class="part-actions">
       ${active?`<button data-do="only" class="soft" aria-pressed="${s.only}">${icon('Focus',15)}${s.only?t('显示全部','Show all'):t('只看此组','Isolate group')}</button>`:`<button data-do="spread" class="soft">${icon('Boxes',16)}${s.targetSplit>.95?t('合拢','Reassemble'):t('拆至最大','Fully separate')}</button>`}
-      ${k==='cockpit'&&['wheel','display'].includes(s.layer)?`<button data-do="wheel-test" class="soft">${icon('Gauge',15)}${t('试转方向盘','Test wheel')}</button>`:''}
+      ${k==='cockpit'&&['wheel','display'].includes(s.layer)?`<button data-do="wheel-test" class="soft">${icon('Gauge',15)}${t('试转方向盘','Test wheel')}</button>
+      <button data-do="wheel-guide" class="soft">${icon('Markers',15)}${t('方向盘导览','Wheel guide')}</button>`:''}
       ${k==='brakes'&&s.layer==='hub'?`<button data-do="pit" class="soft">${t('进站换胎','Pit stop')}</button>`:''}
       ${motion?`<button data-do="drive" class="soft" aria-pressed="${s.driving}">${icon(s.driving?'Pause':'Play',15)}${s.driving?t('暂停演示','Pause'):t('慢速演示','Slow motion')}</button>`:''}
     </div>

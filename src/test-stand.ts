@@ -1,4 +1,5 @@
 import {Instruments} from './instruments'
+import {WheelGuide} from './wheel-guide'
 import {DrivingPad} from './gamepad'
 import * as T from 'three'
 import type {Studio} from './studio'
@@ -37,6 +38,7 @@ export class TestStand{
   private oldWing:number
   private car
   wheel=false
+  guide?:WheelGuide
   driver?:DriverView|TCamera
   private clean=false
   private barrierUntil=0
@@ -48,7 +50,7 @@ export class TestStand{
   private duel?:DuelView
   get level(){return this.duel?.game.level}
   private get stage(){return document.getElementById('stage')!}
-  get mode():'car'|'wheel'|'driver'|'tcam'|'pit'{return this.pit?'pit':this.driver instanceof TCamera?'tcam':this.driver?'driver':this.wheel?'wheel':'car'}
+  get mode(){return this.pit?'pit':this.driver instanceof TCamera?'tcam':this.driver?'driver':this.guide?'guide':this.wheel?'wheel':'car'}
   constructor(private studio:Studio,private refresh:()=>void,level?:Level,public grid=false,public slot=12){
     const {signal}=this.controller
     sound.driving()
@@ -91,6 +93,7 @@ export class TestStand{
       if(button.dataset.rig==='seat')this.cycleCamera()
       if(button.dataset.rig==='pit')this.enterPit()
       if(button.dataset.rig==='wheel')this.view(!this.wheel)
+      if(button.dataset.rig==='guide')this.teach()
     }
     window.addEventListener('blur',()=>this.releaseAll(),{signal})
     document.addEventListener('visibilitychange',()=>this.releaseAll(),{signal})
@@ -162,7 +165,7 @@ export class TestStand{
     this.releaseAll()
     const hold=(id:Input,key:string,text:string)=>`<button data-hold="${id}" aria-pressed="false"><kbd>${key}</kbd>${text}</button>`
     this.angle=undefined
-    this.root.innerHTML=`<div class="bench-mode">
+    this.root.innerHTML=`<button data-rig="guide">${icon('Markers',16)} ${t('方向盘导览','Wheel guide')}</button><div class="bench-mode">
       <button data-rig="wheel">${icon('Focus',17)}<span></span><kbd>C</kbd></button>
       <button data-rig="seat">${icon('Eye',17)}<span></span><kbd>V</kbd></button>
       <button data-rig="pit">${t('换胎','Pit')}<kbd>P</kbd></button>
@@ -199,6 +202,7 @@ export class TestStand{
       else this.startDuel(this.duel.game.level)
     })
     this.instruments.mount(this.root,this.state)
+    this.guide?.render()
     this.root.insertAdjacentHTML('beforeend','<output class="gamepad-guide" hidden></output><output class="barrier-impact" role="status" hidden>'+t('护栏接触','BARRIER CONTACT')+'</output>')
     this.pit?.render()
     this.root.querySelector('[data-hold=left]')!.setAttribute('aria-label',t('向左转','Steer left'))
@@ -276,8 +280,33 @@ export class TestStand{
     const start=this.dial??this.state.steer
     this.dial=Math.max(-1,Math.min(1,start+delta/lock))
   }
+  teach(){
+    if(this.duel||this.pit||this.guide)return
+    if(!this.wheel)this.view(true)
+    this.releaseAll()
+    this.result=undefined
+    this.guide=new WheelGuide(this.studio,this.state,action=>{
+      if(action==='exit'){this.closeGuide();return}
+      if(action==='up'||action==='down')this.shift(action==='up'?1:-1)
+      if(action==='auto'){this.state.auto=!this.state.auto;this.sync()}
+      if(action==='wing')this.wing()
+      if(action==='assist')this.root.querySelector<HTMLInputElement>('[data-ease]')!.click()
+      if(action==='forward'||action==='back'||action==='reset')
+        this.instruments.adjustBias(action==='reset'?undefined:action==='forward'?.5:-.5)
+    })
+    this.sync()
+  }
+  closeGuide(){
+    if(!this.guide)return
+    this.guide.dispose()
+    this.guide=undefined
+    this.studio.testView(this.wheel)
+    this.studio.changed=true
+    this.root.querySelector<HTMLButtonElement>('[data-rig=guide]')?.focus({preventScroll:true})
+  }
   view(wheel:boolean){
     if(wheel&&this.duel)return
+    this.closeGuide()
     this.leaveSeat()
     this.wheel=wheel
     this.stage.dataset.driveView=wheel?'wheel':'car'
@@ -294,6 +323,7 @@ export class TestStand{
     this.sync()
   }
   private launch(){
+    this.closeGuide()
     if(this.duel){this.startDuel(this.duel.game.level);return}
     if(this.lights){this.lights=undefined;this.sync();return}
     this.releaseAll()
@@ -437,7 +467,7 @@ export class TestStand{
     if(connected!==pad.connected)this.last=''
     if(this.driver?.look.step(dt,pad.lookX,pad.lookY))this.studio.changed=true
     if(!pad.connected)return
-    if(!this.driver)pad.orbit(this.studio,dt,this.pit?.15:.035)
+    if(!this.driver&&!this.guide)pad.orbit(this.studio,dt,this.pit?.15:.035)
     if(this.pit){this.pit.gamepad(pad);return}
     if(pad.pressed(1)){this.enterPit();return}
     if(pad.pressed(3))this.cycleCamera()
@@ -502,10 +532,12 @@ export class TestStand{
     }
     this.clock+=dt
     let dirty=false
-    if(this.clock>.04||last!==b.gear||!this.last){this.clock=0;dirty=this.update()}
+    if(this.clock>.04||last!==b.gear||!this.last){this.clock=0;dirty=this.update();this.guide?.update()}
     return !!(this.duel?.game.started||dirty||pitActive||this.practice.fading||settling||this.chassis.moving||prev!==b.steer||speed||b.speed)
   }
   dispose(){
+    this.guide?.dispose()
+    this.guide=undefined
     this.duel?.dispose()
     this.leavePit(false)
     this.leaveSeat()

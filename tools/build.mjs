@@ -20,7 +20,8 @@ const licenses=['peerjs','three','lucide','@fontsource/barlow','@fontsource/barl
     '\n\nqrcode\n'+read('node_modules/qrcode/license')+
     '\n\nfflate 0.8.2\n'+read('src/fflate-LICENSE.txt')+
     '\n\nMeshoptimizer decoder, Copyright (c) 2016-2024 Arseny Kapoulkine. MIT, same terms as Three.js.'+
-    '\n\n'+read('assets/irb4600-LICENSE.txt')
+    '\n\n'+read('assets/irb4600-LICENSE.txt')+
+    ['tomorrow','spacegrotesk','notosanssc'].map(name=>'\n\n'+read('assets/type/'+name+'-OFL.txt')).join('')
 async function bundle(entry,define={}){
  const r=await build({entryPoints:[entry],bundle:true,write:false,minify:true,legalComments:'inline',target:'es2022',define,
    loader:{'.wav':'binary','.hdr':'binary','.glb':'binary','.woff2':'dataurl','.txt':'text'}})

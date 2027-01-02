@@ -25,6 +25,12 @@ export class Instruments {
   private on=false
   get gas(){return this.active.get(0)??0}
   get brake(){return this.active.get(1)??0}
+  adjustBias(change?:number){
+    const bar=this.trim
+    if(!bar)return
+    bar.valueAsNumber=change==null?60:bar.valueAsNumber+change
+    bar.dispatchEvent(new Event('input'))
+  }
   clear(){this.active.clear()}
   mount(parent:HTMLElement,rig?:Bench){
     const interactive=!!rig

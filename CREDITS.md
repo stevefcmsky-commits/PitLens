@@ -47,6 +47,8 @@ FW48 选用 23 号赛车的巴林测试外观作为参考。[威廉姆斯车队]
 ## 软件和字体
 
 Three.js、Meshoptimizer 解码器、fflate、PeerJS、qrcode、Lucide，以及经 Fontsource 加载的 Barlow、Barlow Condensed、IBM Plex Mono 和 Orbitron。开源许可随页面内嵌，在信息面板中可查看。构建依赖见源码包的 package.json 与 pnpm-lock.yaml。
+
+车型和车号使用 [Tomorrow Bold Italic](https://github.com/google/fonts/tree/main/ofl/tomorrow)，界面使用 [Space Grotesk](https://github.com/google/fonts/tree/main/ofl/spacegrotesk) 与 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc)。英文 WOFF2 来自 Fontsource，中文字体用 `tools/ui-font.py` 按界面用字和字重裁剪。三个字体包都遵循 SIL Open Font License 1.1，完整许可在 `assets/type` 及网页内。
 ## 前悬架和冷却系统
 
 前悬架参考 [PlanetF1 各队布局](https://www.planetf1.com/f1-tech/push-rod-vs-pull-rod-how-f1-teams-are-shaping-2026-suspension-strategies)、[FW48 实车分析](https://www.auto-motor-und-sport.de/formel-1/williams-fw48-technik-details-infos/)和 [Craig Scarborough 的车队分析](https://motorsport.tech/formula-1/f1-team-tech-previews-2026)。车身侧支点采自各车的展示网格，内部摇臂、扭杆、减振器和转向机构为按这些支点构建的近似结构。对比中的高度为模型坐标。

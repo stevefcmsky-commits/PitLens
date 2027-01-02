@@ -262,13 +262,14 @@ function camera(pose:Pose){
   s.setView(pose);freeView=false
   updateTools()
 }
-function startTest(view:'car'|'wheel'|'driver'|'tcam'|'pit'='car',duel?:Scene['duel'],grid=false,slot=12){
+function startTest(view:Scene['test']='car',duel?:Scene['duel'],grid=false,slot=12){
   if(stand||s.view!=='studio')return
   freeView=false
   s.explode=s.targetExplode=0
   s.setView('hero')
   stand=new TestStand(s,()=>{freeView=false;updateTools()},duel,grid,slot)
   if(view==='wheel')stand.view(true)
+  if(view==='guide')stand.teach()
   if(view==='driver'||view==='tcam')stand.seat(view==='tcam')
   if(view==='pit')stand.enterPit()
   updateTools()
@@ -346,6 +347,7 @@ function actions(key:string){
     else void change('studio').then(()=>startTest('pit'))
   }
   if(key==='wheel-test')void change('studio').then(()=>startTest('wheel'))
+  if(key==='wheel-guide')void change('studio').then(()=>startTest('guide'))
   if(key==='end-test'){endTest();camera('hero')}
   if(key==='engine'&&s.view==='parts'){
     s.solo=true;s.ghost=false;s.rotating=false
@@ -511,7 +513,7 @@ function events(){
   document.onfullscreenchange=()=>{if(s.view!=='telemetry')updateTools()}
   document.addEventListener('keydown',e=>{
     if(opening||tour||busy||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
-    if(stand&&e.key==='Escape'){actions('end-test');return}
+    if(stand&&e.key==='Escape'){if(stand.guide)stand.closeGuide();else actions('end-test');return}
     if(e.code==='KeyF'&&stand&&!stand.pit&&!e.repeat&&!(e.target as HTMLElement).matches('input,select,textarea')){
       e.preventDefault();actions('freeze');return
     }
@@ -529,7 +531,7 @@ function events(){
   })
   s.onMove=()=>{if(!freeView||$('.tools .on[data-do=rotate]')){freeView=true;if(s.view!=='telemetry')updateTools()}}
   s.onFrame=(dt,elapsed)=>{if(opening)return opening.tick(Math.min(elapsed,.12));if(tour)return tour.tick(Math.min(elapsed,.09));replay?.tick(dt);return lab?.tool.tick?.(dt)??stand?.tick(dt)??tunnel?.tick(dt)??false}
-  s.onDraw=()=>{lab?.tool.draw?.();markersPosition();if(s.view==='parts'&&s.active==='rear-wing')syncWing(s)}
+  s.onDraw=()=>{lab?.tool.draw?.();stand?.guide?.draw();markersPosition();if(s.view==='parts'&&s.active==='rear-wing')syncWing(s)}
 }
 
 function share(){

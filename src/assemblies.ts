@@ -95,6 +95,11 @@ export class Assemblies{
   }
   steering=0
   private column=new T.Vector3()
+  private rim=new T.Vector3()
+  get handwheel(){
+    const frame=this.layers.get('cockpit_wheel')?.frame
+    if(frame)return {frame,centre:this.column,size:this.rim}
+  }
   get steeringHub(){
     return this.layers.get('cockpit_wheel')?.frame.localToWorld(this.column.clone())
   }
@@ -198,7 +203,10 @@ export class Assemblies{
       const {frame,part,centre}=info
       if(!centres.has(part))centres.set(part,new T.Box3().setFromObject(car.specimen(part)!.group).getCenter(new T.Vector3()))
       const bounds=new T.Box3().setFromObject(frame)
-      if(part==='cockpit'&&info.layer.id==='wheel')bounds.getCenter(this.column)
+      if(part==='cockpit'&&info.layer.id==='wheel'){
+        bounds.getCenter(this.column)
+        bounds.getSize(this.rim)
+      }
       info.size=bounds.getSize(new T.Vector3()).length()
       centre.copy(centres.get(part)!).sub(bounds.getCenter(new T.Vector3()))
     }
