@@ -40,6 +40,34 @@ test('Foley map covers every mechanical transport channel and physical contact p
  assert.deepEqual(report.illustrativeInternalGroups.map(g=>[g.firstTravelFrame,g.seatFrame]),[[19,30],[21,33],[24,35],[27,37],[28,38],[36,48],[38,50],[41,51],[43,53],[44,54]])
  assert.equal(report.voices.filter(c=>c.kind==='internal-contact').length,10)
  assert.equal(report.voices.filter(c=>c.kind==='internal-travel').length,2)
+ assert.equal(report.individualTrackSeats.length,51)
+ assert.deepEqual([...new Set(report.individualTrackSeats.map(g=>g.track))].sort(),expected)
+ const individual=report.voices.filter(c=>c.kind==='track-contact')
+ assert.equal(individual.length,19)
+ assert.ok(individual.every(c=>['latch','hydraulic','pneumatic'].includes(c.source)))
+ for(const phase of report.individualTrackSeats){
+   const contact=phase.primary?report.voices.find(c=>c.label===phase.group+' seat / latch'):
+         individual.find(c=>c.tracks.includes(phase.track))
+   assert.ok(contact,phase.track)
+   assert.ok('alignedSeatFrame' in contact)
+   assert.equal(contact.alignedSeatFrame,phase.seatFrame)
+ }
+ for(const group of report.illustrativeInternalGroups){
+   const contact=report.voices.find(c=>c.label===group.part+' illustrative internal seat')!
+   assert.ok('alignedSeatFrame' in contact)
+   assert.equal(contact.alignedSeatFrame,group.seatFrame)
+ }
+ const a=report.alignment
+ assert.equal(a.priorComparable.count,58)
+ assert.ok(a.priorComparable.p95Ms>1000/30)
+ assert.equal(a.alignedComparable.count,58)
+ assert.equal(a.alignedComparable.withinOneFrame,58)
+ assert.equal(a.alignedAll.count,77)
+ assert.equal(a.alignedAll.withinOneFrame,77)
+ assert.ok(a.alignedAll.maxMs<=4)
+ const aligned=report.voices.filter(c=>'alignedPeakErrorMs' in c)
+ assert.equal(aligned.length,77)
+ assert.ok(aligned.every(c=>Math.abs(c.alignedPeakErrorMs!)<=4))
  for(const group of report.motionGroups){
    assert.ok(group.firstTravelFrame<=group.seatFrame,group.group)
    assert.ok(Math.abs(group.seatSeconds-group.seatFrame/30)<.0001,group.group)

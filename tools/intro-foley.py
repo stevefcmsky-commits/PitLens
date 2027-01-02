@@ -107,7 +107,31 @@ metal_boost={
 }
 
 
-def mix(label,kind,keys,name,t,start,dur,rms,pan=0,lp=1850,body=.25,fi=.014,fo=.06,rate=1.,env=None,hp=45):
+def transient_offset(rendered):
+    # Detect the first dominant local maximum on the 4 ms RMS envelope
+    # of the actual filtered, EQ'ed, faded recorded waveform. A frame
+    # starts at the chosen audible attack, not the arbitrary source-file
+    # cut. For a ratchet burst this is its first meaningful click, not
+    # the strongest of its later clicks.
+    hop=round(.004*SR)
+    bins=[]
+    for i in range(0,len(rendered),hop):
+        q=rendered[i:i+hop]
+        bins.append(math.sqrt(sum(x*x for x in q)/len(q)))
+    peak=max(bins)
+    candidate=next((i for i,v in enumerate(bins)
+                    if v>=.64*peak and
+                    (i==0 or v>=bins[i-1]) and
+                    (i==len(bins)-1 or v>=bins[i+1])),
+                   max(range(len(bins)),key=bins.__getitem__))
+    attack=candidate
+    while attack>0 and bins[attack-1]>=.32*bins[candidate]:
+        attack-=1
+    # 4ms block center for the peak, block start for the onset.
+    return min(len(rendered)-1,candidate*hop+hop//2)/SR,attack*hop/SR
+
+
+def mix(label,kind,keys,name,t,start,dur,rms,pan=0,lp=1850,body=.25,fi=.014,fo=.06,rate=1.,env=None,hp=45,target_frame=None):
     a=list(filtered(cut(name,start,dur,rate),hp,lp,body))
     if not a:
         raise ValueError(name)
@@ -115,7 +139,7 @@ def mix(label,kind,keys,name,t,start,dur,rms,pan=0,lp=1850,body=.25,fi=.014,fo=.
         a=list(soften_screw_edges(a))
         fi=max(.011,fi)
     gain=rms/max(.0001,math.sqrt(sum(x*x for x in a)/len(a)))
-    foreground=kind in ("contact","accent","internal-contact")
+    foreground=kind in ("contact","accent","internal-contact","track-contact")
     dest_l,dest_r=(CL,CR) if foreground else (L,R)
     # Final listening revision: the individual tightening sounds were
     # too forward. Trim only actual socket/ratchet foreground and the
@@ -132,19 +156,49 @@ def mix(label,kind,keys,name,t,start,dur,rms,pan=0,lp=1850,body=.25,fi=.014,fo=.
         assert source_name==name and trim_db==0.,label
     trim=10**((trim_db+boost_db)/20)
     l,r=math.sqrt((1-pan)/2),math.sqrt((1+pan)/2)
+    # Build actual rendered source prior to placing it in the timeline.
+    # This keeps the pre-existing gain/EQ/softening and only changes
+    # placement to correct recorded sample transient latency.
+    rendered=[]
     for i,x in enumerate(a):
-        k=round(t*SR)+i
+        sec=i/SR
+        y=math.tanh(x*gain)*smooth(0,fi,sec)*(1-smooth(dur-fo,dur,sec))*trim
+        if env:
+            y*=env(sec)
+        rendered.append(y)
+    metadata={}
+    peak_offset=0.
+    if foreground and target_frame is not None:
+        peak_offset,onset_offset=transient_offset(rendered)
+        target=target_frame/30
+        old_time=t
+        t=max(0.,target-peak_offset)
+        sample_at=round(t*SR)/SR
+        metadata={
+            "alignedSeatFrame":target_frame,"alignedSeatSeconds":round(target,5),
+            "sourcePeakOffsetSeconds":round(peak_offset,5),
+            "sourceOnsetOffsetSeconds":round(onset_offset,5),
+            "previousNominalStartSeconds":round(old_time,5),
+            "beforePeakErrorMs":round((old_time+peak_offset-target)*1000,2),
+            "alignedPeakErrorMs":round((sample_at+peak_offset-target)*1000,2),
+            "onsetLeadMs":round(max(0.,peak_offset-onset_offset)*1000,1)
+        }
+    start_sample=round(t*SR)
+    for i,y in enumerate(rendered):
+        k=start_sample+i
         if k>=N:
             break
-        s=i/SR
-        y=math.tanh(x*gain)*smooth(0,fi,s)*(1-smooth(dur-fo,dur,s))*trim
-        if env:
-            y*=env(s)
+        # Suppress excessive leading recorded slack if a very delayed
+        # sample attack required more than 45ms of pre-roll. The aligned
+        # dominant attack itself is unchanged.
+        if metadata and peak_offset>.045:
+            y*=smooth(peak_offset-.045,peak_offset-.009,i/SR)
         dest_l[k]+=l*y
         dest_r[k]+=r*y
     cues.append({"label":label,"kind":kind,"tracks":keys,"source":name,
                  "start":round(t,4),"duration":round(min(AUDIO_SECONDS-t,dur),4),
-                 "pan":pan,"sourceStart":start,"trimDb":trim_db,"metalSeatBoostDb":boost_db})
+                 "pan":pan,"sourceStart":start,"trimDb":trim_db,
+                 "metalSeatBoostDb":boost_db,**metadata})
 
 
 def stereo_mix(label,kind,name,t,start,dur,rms,lp=3200,body=.25,fi=.025,fo=.12,hp=45):
@@ -183,6 +237,7 @@ def sample(rows,t):
 # individual assembly arrival. The sound does not imply extra moving parts.
 positions={k:[sample(v,t) for t in range(150)] for k,v in tracks.items() if k not in ("camera","key","strip")}
 spans=[]
+track_seats=[]
 
 
 def span(keys,phase_start=0,phase_end=115):
@@ -255,9 +310,14 @@ def event(label,keys,travel="light",contact="tab",pan=0,weight=1.,phase_start=0,
     # longer real tool response span adjacent motions instead of plinks.
     mix(label+" seat / latch","contact",keys,typ,max(0,sec-.02),
         choices[variation%len(choices)],cd,level*weight*foreground,
-        max(-.52,min(.52,pan*1.40)),lp,body,.008,.072,.91+.024*(variation%4))
+        max(-.52,min(.52,pan*1.40)),lp,body,.008,.072,.91+.024*(variation%4),target_frame=seat)
     spans.append({"group":label,"tracks":keys,"firstTravelFrame":start,"seatFrame":seat,
                   "seatSeconds":round(seat/30,4),"contactOffsetSeconds":contact_slip})
+    for key in keys:
+        fs,cs,_=span([key],phase_start,phase_end)
+        track_seats.append({"group":label,"track":key,"firstTravelFrame":fs,"seatFrame":cs,
+                            "primary":key==keys[0]})
+
 
 
 # One actual workshop recording maintains audible space underneath every
@@ -368,8 +428,49 @@ for label,name,source_start,dur,rms,pan,lp in [
     group=by_name[label]
     t=group["seatFrame"]/30-.022
     mix(label+" sustained fitting","accent",group["tracks"],name,t,source_start,
-        dur,rms,pan,lp,.25,.016,.085,.88)
+        dur,rms,pan,lp,.25,.016,.085,.88,target_frame=group["seatFrame"])
 
+
+
+# A group contact remains the primary weighted impact. Distinct secondary
+# tracks that actually appear/seat in that group now get their own quiet
+# low-mid closure/landing, aligned to that individual track. These are
+# deliberately quiet; they are not new or equally loud generic noises.
+secondary_contacts={
+    "electric-P":("latch",25.70,.115,.041,.24,1750),
+    "boards-N":("latch",8.22,.11,.035,-.42,1800),
+    "boards-P":("latch",33.88,.11,.035,.42,1800),
+    "exhaust":("latch",31.55,.12,.044,.17,1850),
+    "rear-plates-P":("latch",47.45,.11,.031,.42,1800),
+    "rear-plates-N":("latch",59.26,.11,.031,-.42,1800),
+    "front-wing":("hydraulic",4.76,.16,.045,.13,900),
+    "front-plates-P":("latch",8.22,.11,.031,.42,1800),
+    "front-plates-N":("latch",25.70,.11,.031,-.42,1800),
+    "ram-rear-wheels-P":("pneumatic",1.70,.14,.035,.36,1400),
+    "ram-front-wheels-P":("pneumatic",2.16,.14,.035,.36,1400),
+}
+# Each already independent visible suspension and wheel hub gains a
+# subdued seat/contact distinct from its existing fastening sound.
+seat_details={
+    "front-suspension-N":("latch",31.55,.12,.043,-.39,1750),
+    "front-suspension-P":("hydraulic",4.76,.15,.044,.39,900),
+    "rear-suspension-N":("hydraulic",5.025,.15,.044,-.33,900),
+    "rear-suspension-P":("latch",25.70,.12,.043,.33,1750),
+    "rear-wheels-N":("latch",47.45,.12,.039,-.41,1750),
+    "rear-wheels-P":("latch",59.26,.12,.039,.41,1750),
+    "front-wheels-N":("latch",31.55,.12,.039,-.41,1750),
+    "front-wheels-P":("latch",33.88,.12,.039,.41,1750),
+}
+for entry in track_seats:
+    key=entry["track"]
+    selected=(seat_details if entry["primary"] else secondary_contacts).get(key)
+    if selected is None:
+        continue
+    name,source_start,dur,rms,pan,lp=selected
+    f=entry["seatFrame"]
+    mix(key+" individual seated detail","track-contact",[key],name,
+        f/30-.02,source_start,dur,rms,pan,lp,.26,.007,.05,1.,
+        target_frame=f)
 
 # The two new internal illustrative subassembly sequences are the actual
 # visible 30 Hz keyframe times supplied with this revision. Their shared
@@ -392,7 +493,7 @@ for label,outer,a,b,name,source_start,dur,rms,pan,lp in internal_groups:
     # The individually seated pieces share real carrier ambience but
     # retain separate localized small latches, seals, clacks and fittings.
     mix(label+" illustrative internal seat","internal-contact",[outer],name,
-        b/30-.022,source_start,dur,rms,pan,lp,.24,.013,.067,.91)
+        b/30-.022,source_start,dur,rms,pan,lp,.24,.013,.067,.91,target_frame=b)
     internal_report.append({"part":label,"outerTrack":outer,"firstTravelFrame":a,
                             "seatFrame":b,"seatSeconds":round(b/30,4),
                             "illustrative":True})
@@ -441,7 +542,19 @@ with wave.open(str(out),"wb") as f:
     f.writeframes(pcm.tobytes())
 rms=math.sqrt(sum(x*x for x in pcm)/len(pcm))/32767
 coverage={k for s in spans for k in s["tracks"]}
-report={"frameRate":30,"seconds":ANIMATION_SECONDS,"audioSeconds":AUDIO_SECONDS,"motionGroups":spans,"illustrativeInternalGroups":internal_report,
+comparable=[c for c in cues if "alignedPeakErrorMs" in c and c["kind"]!="track-contact"]
+all_aligned=[c for c in cues if "alignedPeakErrorMs" in c]
+def error_stats(key,items):
+    e=sorted(abs(c[key]) for c in items)
+    return {"count":len(e),"meanMs":round(sum(e)/len(e),2),"medianMs":round(e[len(e)//2],2),
+            "p95Ms":round(e[min(len(e)-1,math.ceil(.95*len(e))-1)],2),
+            "maxMs":round(e[-1],2),
+            "withinOneFrame":sum(x<=1000/30 for x in e)}
+alignment={"measurement":"First dominant peak of 4ms RMS envelope on rendered filtered individual source; visual target is actual 30Hz near-seat frame. Timing is pre-mix measurement, not claimed perceived audiovisual precision.",
+           "priorComparable":error_stats("beforePeakErrorMs",comparable),
+           "alignedComparable":error_stats("alignedPeakErrorMs",comparable),
+           "alignedAll":error_stats("alignedPeakErrorMs",all_aligned)}
+report={"frameRate":30,"seconds":ANIMATION_SECONDS,"audioSeconds":AUDIO_SECONDS,"motionGroups":spans,"individualTrackSeats":track_seats,"illustrativeInternalGroups":internal_report,"alignment":alignment,
         "voices":sorted(cues,key=lambda c:c["start"]),"coveredTracks":sorted(coverage),
         "uncoveredMotionTracks":sorted(set(positions)-coverage),
         "foregroundGainDb":2.6,"screwEdgeEqDb":-4.5,"fastenerTrimDb":-4,"wheelGunTrimDb":-3,"metalSeatBoostDb":metal_boost,"travelPerspective":"Four sustained recorded roles; every group track contributes its actual movement to the corresponding role. Foreground prioritized contacts are physically grouped. No new assembly motion is implied.",

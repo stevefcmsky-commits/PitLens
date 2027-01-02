@@ -415,6 +415,365 @@
       "contactOffsetSeconds": 0
     }
   ],
+  "individualTrackSeats": [
+    {
+      "group": "survival cell",
+      "track": "cell-core",
+      "firstTravelFrame": 1,
+      "seatFrame": 15,
+      "primary": true
+    },
+    {
+      "group": "support table raises",
+      "track": "table",
+      "firstTravelFrame": 8,
+      "seatFrame": 17,
+      "primary": true
+    },
+    {
+      "group": "battery",
+      "track": "battery",
+      "firstTravelFrame": 9,
+      "seatFrame": 24,
+      "primary": true
+    },
+    {
+      "group": "lower cell structure",
+      "track": "cell-lower",
+      "firstTravelFrame": 17,
+      "seatFrame": 31,
+      "primary": true
+    },
+    {
+      "group": "power unit / electric module",
+      "track": "v6",
+      "firstTravelFrame": 13,
+      "seatFrame": 39,
+      "primary": true
+    },
+    {
+      "group": "power unit / electric module",
+      "track": "electric-P",
+      "firstTravelFrame": 13,
+      "seatFrame": 39,
+      "primary": false
+    },
+    {
+      "group": "turbo / induction module",
+      "track": "turbo",
+      "firstTravelFrame": 28,
+      "seatFrame": 47,
+      "primary": true
+    },
+    {
+      "group": "gearbox",
+      "track": "gearbox",
+      "firstTravelFrame": 33,
+      "seatFrame": 55,
+      "primary": true
+    },
+    {
+      "group": "floor",
+      "track": "floor",
+      "firstTravelFrame": 35,
+      "seatFrame": 58,
+      "primary": true
+    },
+    {
+      "group": "front suspension - near",
+      "track": "front-suspension-N",
+      "firstTravelFrame": 41,
+      "seatFrame": 65,
+      "primary": true
+    },
+    {
+      "group": "front suspension - far",
+      "track": "front-suspension-P",
+      "firstTravelFrame": 41,
+      "seatFrame": 65,
+      "primary": true
+    },
+    {
+      "group": "cockpit",
+      "track": "cockpit",
+      "firstTravelFrame": 50,
+      "seatFrame": 66,
+      "primary": true
+    },
+    {
+      "group": "rear suspension - near",
+      "track": "rear-suspension-N",
+      "firstTravelFrame": 48,
+      "seatFrame": 70,
+      "primary": true
+    },
+    {
+      "group": "rear suspension - far",
+      "track": "rear-suspension-P",
+      "firstTravelFrame": 48,
+      "seatFrame": 70,
+      "primary": true
+    },
+    {
+      "group": "rear cell structure",
+      "track": "cell-rear",
+      "firstTravelFrame": 61,
+      "seatFrame": 78,
+      "primary": true
+    },
+    {
+      "group": "Halo",
+      "track": "halo",
+      "firstTravelFrame": 63,
+      "seatFrame": 80,
+      "primary": true
+    },
+    {
+      "group": "front brake - near",
+      "track": "brakes-N-F",
+      "firstTravelFrame": 67,
+      "seatFrame": 86,
+      "primary": true
+    },
+    {
+      "group": "front brake - far",
+      "track": "brakes-P-F",
+      "firstTravelFrame": 67,
+      "seatFrame": 86,
+      "primary": true
+    },
+    {
+      "group": "rear brake - near",
+      "track": "brakes-N-R",
+      "firstTravelFrame": 67,
+      "seatFrame": 86,
+      "primary": true
+    },
+    {
+      "group": "rear brake - far",
+      "track": "brakes-P-R",
+      "firstTravelFrame": 67,
+      "seatFrame": 86,
+      "primary": true
+    },
+    {
+      "group": "sidepod / boards - near",
+      "track": "sidepods-N",
+      "firstTravelFrame": 66,
+      "seatFrame": 87,
+      "primary": true
+    },
+    {
+      "group": "sidepod / boards - near",
+      "track": "boards-N",
+      "firstTravelFrame": 66,
+      "seatFrame": 87,
+      "primary": false
+    },
+    {
+      "group": "sidepod / boards - far",
+      "track": "sidepods-P",
+      "firstTravelFrame": 66,
+      "seatFrame": 87,
+      "primary": true
+    },
+    {
+      "group": "sidepod / boards - far",
+      "track": "boards-P",
+      "firstTravelFrame": 66,
+      "seatFrame": 87,
+      "primary": false
+    },
+    {
+      "group": "engine cover / exhaust",
+      "track": "engine-cover",
+      "firstTravelFrame": 70,
+      "seatFrame": 92,
+      "primary": true
+    },
+    {
+      "group": "engine cover / exhaust",
+      "track": "exhaust",
+      "firstTravelFrame": 70,
+      "seatFrame": 92,
+      "primary": false
+    },
+    {
+      "group": "camera assembly",
+      "track": "cameras",
+      "firstTravelFrame": 83,
+      "seatFrame": 94,
+      "primary": true
+    },
+    {
+      "group": "mirror - near",
+      "track": "mirrors-N",
+      "firstTravelFrame": 82,
+      "seatFrame": 95,
+      "primary": true
+    },
+    {
+      "group": "mirror - far",
+      "track": "mirrors-P",
+      "firstTravelFrame": 82,
+      "seatFrame": 95,
+      "primary": true
+    },
+    {
+      "group": "rear wing / endplates",
+      "track": "rear-wing",
+      "firstTravelFrame": 81,
+      "seatFrame": 101,
+      "primary": true
+    },
+    {
+      "group": "rear wing / endplates",
+      "track": "rear-plates-P",
+      "firstTravelFrame": 81,
+      "seatFrame": 101,
+      "primary": false
+    },
+    {
+      "group": "rear wing / endplates",
+      "track": "rear-plates-N",
+      "firstTravelFrame": 81,
+      "seatFrame": 101,
+      "primary": false
+    },
+    {
+      "group": "nose / front wing / endplates",
+      "track": "nose",
+      "firstTravelFrame": 81,
+      "seatFrame": 103,
+      "primary": true
+    },
+    {
+      "group": "nose / front wing / endplates",
+      "track": "front-wing",
+      "firstTravelFrame": 81,
+      "seatFrame": 103,
+      "primary": false
+    },
+    {
+      "group": "nose / front wing / endplates",
+      "track": "front-plates-P",
+      "firstTravelFrame": 81,
+      "seatFrame": 103,
+      "primary": false
+    },
+    {
+      "group": "nose / front wing / endplates",
+      "track": "front-plates-N",
+      "firstTravelFrame": 81,
+      "seatFrame": 103,
+      "primary": false
+    },
+    {
+      "group": "rain light",
+      "track": "rain-light",
+      "firstTravelFrame": 90,
+      "seatFrame": 104,
+      "primary": true
+    },
+    {
+      "group": "rear wheel/hub - near",
+      "track": "rear-wheels-N",
+      "firstTravelFrame": 88,
+      "seatFrame": 111,
+      "primary": true
+    },
+    {
+      "group": "rear wheel/hub - far",
+      "track": "rear-wheels-P",
+      "firstTravelFrame": 89,
+      "seatFrame": 111,
+      "primary": true
+    },
+    {
+      "group": "front wheel/hub - near",
+      "track": "front-wheels-N",
+      "firstTravelFrame": 91,
+      "seatFrame": 113,
+      "primary": true
+    },
+    {
+      "group": "front wheel/hub - far",
+      "track": "front-wheels-P",
+      "firstTravelFrame": 92,
+      "seatFrame": 113,
+      "primary": true
+    },
+    {
+      "group": "cell carrier withdraws",
+      "track": "rail-cell-core",
+      "firstTravelFrame": 21,
+      "seatFrame": 30,
+      "primary": true
+    },
+    {
+      "group": "power unit carrier withdraws",
+      "track": "rail-v6",
+      "firstTravelFrame": 44,
+      "seatFrame": 53,
+      "primary": true
+    },
+    {
+      "group": "gearbox carrier withdraws",
+      "track": "rail-gearbox",
+      "firstTravelFrame": 58,
+      "seatFrame": 68,
+      "primary": true
+    },
+    {
+      "group": "cockpit carrier withdraws",
+      "track": "rail-cockpit",
+      "firstTravelFrame": 69,
+      "seatFrame": 78,
+      "primary": true
+    },
+    {
+      "group": "cover carrier withdraws",
+      "track": "rail-engine-cover",
+      "firstTravelFrame": 95,
+      "seatFrame": 104,
+      "primary": true
+    },
+    {
+      "group": "rear wheel rams withdraw",
+      "track": "ram-rear-wheels-N",
+      "firstTravelFrame": 113,
+      "seatFrame": 125,
+      "primary": true
+    },
+    {
+      "group": "rear wheel rams withdraw",
+      "track": "ram-rear-wheels-P",
+      "firstTravelFrame": 113,
+      "seatFrame": 125,
+      "primary": false
+    },
+    {
+      "group": "front wheel rams withdraw",
+      "track": "ram-front-wheels-N",
+      "firstTravelFrame": 116,
+      "seatFrame": 126,
+      "primary": true
+    },
+    {
+      "group": "front wheel rams withdraw",
+      "track": "ram-front-wheels-P",
+      "firstTravelFrame": 116,
+      "seatFrame": 126,
+      "primary": false
+    },
+    {
+      "group": "support table lowering",
+      "track": "table",
+      "firstTravelFrame": 118,
+      "seatFrame": 128,
+      "primary": true
+    }
+  ],
   "illustrativeInternalGroups": [
     {
       "part": "V6 headers",
@@ -497,6 +856,33 @@
       "illustrative": true
     }
   ],
+  "alignment": {
+    "measurement": "First dominant peak of 4ms RMS envelope on rendered filtered individual source; visual target is actual 30Hz near-seat frame. Timing is pre-mix measurement, not claimed perceived audiovisual precision.",
+    "priorComparable": {
+      "count": 58,
+      "meanMs": 36.05,
+      "medianMs": 24.0,
+      "p95Ms": 94.0,
+      "maxMs": 256.0,
+      "withinOneFrame": 38
+    },
+    "alignedComparable": {
+      "count": 58,
+      "meanMs": 0.0,
+      "medianMs": 0.0,
+      "p95Ms": 0.0,
+      "maxMs": 0.0,
+      "withinOneFrame": 58
+    },
+    "alignedAll": {
+      "count": 77,
+      "meanMs": 0.0,
+      "medianMs": 0.0,
+      "p95Ms": 0.0,
+      "maxMs": 0.0,
+      "withinOneFrame": 77
+    }
+  },
   "voices": [
     {
       "label": "Workshop continuous field ambience",
@@ -530,32 +916,48 @@
       "metalSeatBoostDb": 0.0
     },
     {
-      "label": "survival cell sustained fitting",
-      "kind": "accent",
-      "tracks": [
-        "cell-core"
-      ],
-      "source": "socket",
-      "start": 0.478,
-      "duration": 0.2,
-      "pan": 0.23,
-      "sourceStart": 1.46,
-      "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
-    },
-    {
       "label": "survival cell seat / latch",
       "kind": "contact",
       "tracks": [
         "cell-core"
       ],
       "source": "hydraulic",
-      "start": 0.48,
+      "start": 0.386,
       "duration": 0.24,
       "pan": -0.21,
       "sourceStart": 5.015,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 2.2
+      "metalSeatBoostDb": 2.2,
+      "alignedSeatFrame": 15,
+      "alignedSeatSeconds": 0.5,
+      "sourcePeakOffsetSeconds": 0.114,
+      "sourceOnsetOffsetSeconds": 0.072,
+      "previousNominalStartSeconds": 0.48,
+      "beforePeakErrorMs": 94.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 42.0
+    },
+    {
+      "label": "survival cell sustained fitting",
+      "kind": "accent",
+      "tracks": [
+        "cell-core"
+      ],
+      "source": "socket",
+      "start": 0.446,
+      "duration": 0.2,
+      "pan": 0.23,
+      "sourceStart": 1.46,
+      "trimDb": -4.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 15,
+      "alignedSeatSeconds": 0.5,
+      "sourcePeakOffsetSeconds": 0.054,
+      "sourceOnsetOffsetSeconds": 0.052,
+      "previousNominalStartSeconds": 0.478,
+      "beforePeakErrorMs": 32.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "left pneumatic transport",
@@ -583,12 +985,20 @@
         "table"
       ],
       "source": "latch",
-      "start": 0.5467,
+      "start": 0.5247,
       "duration": 0.145,
       "pan": 0.0,
       "sourceStart": 8.22,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 1.9
+      "metalSeatBoostDb": 1.9,
+      "alignedSeatFrame": 17,
+      "alignedSeatSeconds": 0.56667,
+      "sourcePeakOffsetSeconds": 0.042,
+      "sourceOnsetOffsetSeconds": 0.04,
+      "previousNominalStartSeconds": 0.54667,
+      "beforePeakErrorMs": 22.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "V6 internal parts shared slider travel",
@@ -611,12 +1021,20 @@
         "battery"
       ],
       "source": "socket",
-      "start": 0.78,
+      "start": 0.782,
       "duration": 0.19,
       "pan": 0.33599999999999997,
       "sourceStart": 3.72,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 24,
+      "alignedSeatSeconds": 0.8,
+      "sourcePeakOffsetSeconds": 0.018,
+      "sourceOnsetOffsetSeconds": 0.004,
+      "previousNominalStartSeconds": 0.78,
+      "beforePeakErrorMs": -2.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 14.0
     },
     {
       "label": "right electric carrier",
@@ -652,32 +1070,48 @@
       "metalSeatBoostDb": 0.0
     },
     {
-      "label": "V6 headers illustrative internal seat",
-      "kind": "internal-contact",
-      "tracks": [
-        "v6"
-      ],
-      "source": "pneumatic",
-      "start": 0.978,
-      "duration": 0.17,
-      "pan": -0.31,
-      "sourceStart": 0.13,
-      "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
-    },
-    {
       "label": "cell carrier withdraws seat / latch",
       "kind": "contact",
       "tracks": [
         "rail-cell-core"
       ],
       "source": "pneumatic",
-      "start": 0.98,
+      "start": 0.882,
       "duration": 0.2,
       "pan": -0.182,
       "sourceStart": 2.16,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 30,
+      "alignedSeatSeconds": 1.0,
+      "sourcePeakOffsetSeconds": 0.118,
+      "sourceOnsetOffsetSeconds": 0.116,
+      "previousNominalStartSeconds": 0.98,
+      "beforePeakErrorMs": 98.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
+    },
+    {
+      "label": "V6 headers illustrative internal seat",
+      "kind": "internal-contact",
+      "tracks": [
+        "v6"
+      ],
+      "source": "pneumatic",
+      "start": 0.986,
+      "duration": 0.17,
+      "pan": -0.31,
+      "sourceStart": 0.13,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 30,
+      "alignedSeatSeconds": 1.0,
+      "sourcePeakOffsetSeconds": 0.014,
+      "sourceOnsetOffsetSeconds": 0.004,
+      "previousNominalStartSeconds": 0.978,
+      "beforePeakErrorMs": -8.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 10.0
     },
     {
       "label": "lower cell structure seat / latch",
@@ -686,12 +1120,20 @@
         "cell-lower"
       ],
       "source": "ratchet2",
-      "start": 1.0133,
+      "start": 1.0073,
       "duration": 0.29,
       "pan": -0.364,
       "sourceStart": 3.26,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 31,
+      "alignedSeatSeconds": 1.03333,
+      "sourcePeakOffsetSeconds": 0.026,
+      "sourceOnsetOffsetSeconds": 0.024,
+      "previousNominalStartSeconds": 1.01333,
+      "beforePeakErrorMs": 6.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "V6 cam covers illustrative internal seat",
@@ -700,12 +1142,20 @@
         "v6"
       ],
       "source": "latch",
-      "start": 1.078,
+      "start": 1.062,
       "duration": 0.14,
       "pan": 0.26,
       "sourceStart": 25.7,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 1.9
+      "metalSeatBoostDb": 1.9,
+      "alignedSeatFrame": 33,
+      "alignedSeatSeconds": 1.1,
+      "sourcePeakOffsetSeconds": 0.038,
+      "sourceOnsetOffsetSeconds": 0.032,
+      "previousNominalStartSeconds": 1.078,
+      "beforePeakErrorMs": 16.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
     },
     {
       "label": "V6 fuel injection illustrative internal seat",
@@ -714,12 +1164,64 @@
         "v6"
       ],
       "source": "socket",
-      "start": 1.1447,
+      "start": 1.1127,
       "duration": 0.15,
       "pan": -0.2,
       "sourceStart": 1.46,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 35,
+      "alignedSeatSeconds": 1.16667,
+      "sourcePeakOffsetSeconds": 0.054,
+      "sourceOnsetOffsetSeconds": 0.048,
+      "previousNominalStartSeconds": 1.14467,
+      "beforePeakErrorMs": 32.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
+    },
+    {
+      "label": "V6 intake plenum illustrative internal seat",
+      "kind": "internal-contact",
+      "tracks": [
+        "v6"
+      ],
+      "source": "hydraulic",
+      "start": 1.1313,
+      "duration": 0.19,
+      "pan": 0.03,
+      "sourceStart": 5.025,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 37,
+      "alignedSeatSeconds": 1.23333,
+      "sourcePeakOffsetSeconds": 0.102,
+      "sourceOnsetOffsetSeconds": 0.064,
+      "previousNominalStartSeconds": 1.21133,
+      "beforePeakErrorMs": 80.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 38.0
+    },
+    {
+      "label": "V6 coolant hoses illustrative internal seat",
+      "kind": "internal-contact",
+      "tracks": [
+        "v6"
+      ],
+      "source": "pneumatic",
+      "start": 1.1687,
+      "duration": 0.18,
+      "pan": 0.38,
+      "sourceStart": 1.7,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 38,
+      "alignedSeatSeconds": 1.26667,
+      "sourcePeakOffsetSeconds": 0.098,
+      "sourceOnsetOffsetSeconds": 0.076,
+      "previousNominalStartSeconds": 1.24467,
+      "beforePeakErrorMs": 76.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 22.0
     },
     {
       "label": "gearbox internal parts shared shaft travel",
@@ -736,34 +1238,6 @@
       "metalSeatBoostDb": 0.0
     },
     {
-      "label": "V6 intake plenum illustrative internal seat",
-      "kind": "internal-contact",
-      "tracks": [
-        "v6"
-      ],
-      "source": "hydraulic",
-      "start": 1.2113,
-      "duration": 0.19,
-      "pan": 0.03,
-      "sourceStart": 5.025,
-      "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
-    },
-    {
-      "label": "V6 coolant hoses illustrative internal seat",
-      "kind": "internal-contact",
-      "tracks": [
-        "v6"
-      ],
-      "source": "pneumatic",
-      "start": 1.2447,
-      "duration": 0.18,
-      "pan": 0.38,
-      "sourceStart": 1.7,
-      "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
-    },
-    {
       "label": "power unit / electric module sustained fitting",
       "kind": "accent",
       "tracks": [
@@ -771,12 +1245,20 @@
         "electric-P"
       ],
       "source": "ratchet2",
-      "start": 1.278,
+      "start": 1.222,
       "duration": 0.37,
       "pan": -0.3,
       "sourceStart": 2.23,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 39,
+      "alignedSeatSeconds": 1.3,
+      "sourcePeakOffsetSeconds": 0.078,
+      "sourceOnsetOffsetSeconds": 0.072,
+      "previousNominalStartSeconds": 1.278,
+      "beforePeakErrorMs": 56.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
     },
     {
       "label": "power unit / electric module seat / latch",
@@ -786,12 +1268,42 @@
         "electric-P"
       ],
       "source": "hydraulic",
-      "start": 1.28,
+      "start": 1.262,
       "duration": 0.24,
       "pan": 0.154,
       "sourceStart": 5.27,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 2.2
+      "metalSeatBoostDb": 2.2,
+      "alignedSeatFrame": 39,
+      "alignedSeatSeconds": 1.3,
+      "sourcePeakOffsetSeconds": 0.038,
+      "sourceOnsetOffsetSeconds": 0.012,
+      "previousNominalStartSeconds": 1.28,
+      "beforePeakErrorMs": 18.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 26.0
+    },
+    {
+      "label": "electric-P individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "electric-P"
+      ],
+      "source": "latch",
+      "start": 1.266,
+      "duration": 0.115,
+      "pan": 0.24,
+      "sourceStart": 25.7,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 39,
+      "alignedSeatSeconds": 1.3,
+      "sourcePeakOffsetSeconds": 0.034,
+      "sourceOnsetOffsetSeconds": 0.032,
+      "previousNominalStartSeconds": 1.28,
+      "beforePeakErrorMs": 14.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "rear axle tooling",
@@ -829,12 +1341,20 @@
         "turbo"
       ],
       "source": "socket",
-      "start": 1.5467,
+      "start": 1.5487,
       "duration": 0.19,
       "pan": 0.154,
       "sourceStart": 5.71,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 47,
+      "alignedSeatSeconds": 1.56667,
+      "sourcePeakOffsetSeconds": 0.018,
+      "sourceOnsetOffsetSeconds": 0.016,
+      "previousNominalStartSeconds": 1.54667,
+      "beforePeakErrorMs": -2.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "gearbox input shaft illustrative internal seat",
@@ -843,12 +1363,20 @@
         "gearbox"
       ],
       "source": "latch",
-      "start": 1.578,
+      "start": 1.554,
       "duration": 0.16,
       "pan": -0.25,
       "sourceStart": 31.55,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 1.9
+      "metalSeatBoostDb": 1.9,
+      "alignedSeatFrame": 48,
+      "alignedSeatSeconds": 1.6,
+      "sourcePeakOffsetSeconds": 0.046,
+      "sourceOnsetOffsetSeconds": 0.04,
+      "previousNominalStartSeconds": 1.578,
+      "beforePeakErrorMs": 24.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
     },
     {
       "label": "gearbox output cluster illustrative internal seat",
@@ -857,12 +1385,20 @@
         "gearbox"
       ],
       "source": "ratchet2",
-      "start": 1.6447,
+      "start": 1.6047,
       "duration": 0.23,
       "pan": 0.26,
       "sourceStart": 1.23,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 50,
+      "alignedSeatSeconds": 1.66667,
+      "sourcePeakOffsetSeconds": 0.062,
+      "sourceOnsetOffsetSeconds": 0.056,
+      "previousNominalStartSeconds": 1.64467,
+      "beforePeakErrorMs": 40.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
     },
     {
       "label": "gearbox selector / forks illustrative internal seat",
@@ -871,12 +1407,20 @@
         "gearbox"
       ],
       "source": "socket",
-      "start": 1.678,
+      "start": 1.682,
       "duration": 0.14,
       "pan": -0.3,
       "sourceStart": 3.72,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 51,
+      "alignedSeatSeconds": 1.7,
+      "sourcePeakOffsetSeconds": 0.018,
+      "sourceOnsetOffsetSeconds": 0.008,
+      "previousNominalStartSeconds": 1.678,
+      "beforePeakErrorMs": -4.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 10.0
     },
     {
       "label": "gearbox rear casing illustrative internal seat",
@@ -885,54 +1429,20 @@
         "gearbox"
       ],
       "source": "hydraulic",
-      "start": 1.7447,
+      "start": 1.7127,
       "duration": 0.19,
       "pan": 0.02,
       "sourceStart": 4.75,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 2.2
-    },
-    {
-      "label": "power unit carrier withdraws seat / latch",
-      "kind": "contact",
-      "tracks": [
-        "rail-v6"
-      ],
-      "source": "pneumatic",
-      "start": 1.7467,
-      "duration": 0.2,
-      "pan": 0.13999999999999999,
-      "sourceStart": 0.15,
-      "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
-    },
-    {
-      "label": "gearbox output couplings illustrative internal seat",
-      "kind": "internal-contact",
-      "tracks": [
-        "gearbox"
-      ],
-      "source": "socket",
-      "start": 1.778,
-      "duration": 0.16,
-      "pan": 0.29,
-      "sourceStart": 6.42,
-      "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
-    },
-    {
-      "label": "gearbox sustained fitting",
-      "kind": "accent",
-      "tracks": [
-        "gearbox"
-      ],
-      "source": "ratchet2",
-      "start": 1.8113,
-      "duration": 0.32,
-      "pan": 0.31,
-      "sourceStart": 3.25,
-      "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 2.2,
+      "alignedSeatFrame": 53,
+      "alignedSeatSeconds": 1.76667,
+      "sourcePeakOffsetSeconds": 0.054,
+      "sourceOnsetOffsetSeconds": 0.04,
+      "previousNominalStartSeconds": 1.74467,
+      "beforePeakErrorMs": 32.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 14.0
     },
     {
       "label": "gearbox seat / latch",
@@ -941,12 +1451,86 @@
         "gearbox"
       ],
       "source": "hydraulic",
-      "start": 1.8133,
+      "start": 1.7513,
       "duration": 0.24,
       "pan": 0.11199999999999999,
       "sourceStart": 5.015,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 2.2
+      "metalSeatBoostDb": 2.2,
+      "alignedSeatFrame": 55,
+      "alignedSeatSeconds": 1.83333,
+      "sourcePeakOffsetSeconds": 0.082,
+      "sourceOnsetOffsetSeconds": 0.068,
+      "previousNominalStartSeconds": 1.81333,
+      "beforePeakErrorMs": 62.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 14.0
+    },
+    {
+      "label": "power unit carrier withdraws seat / latch",
+      "kind": "contact",
+      "tracks": [
+        "rail-v6"
+      ],
+      "source": "pneumatic",
+      "start": 1.7567,
+      "duration": 0.2,
+      "pan": 0.13999999999999999,
+      "sourceStart": 0.15,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 53,
+      "alignedSeatSeconds": 1.76667,
+      "sourcePeakOffsetSeconds": 0.01,
+      "sourceOnsetOffsetSeconds": 0.004,
+      "previousNominalStartSeconds": 1.74667,
+      "beforePeakErrorMs": -10.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
+    },
+    {
+      "label": "gearbox output couplings illustrative internal seat",
+      "kind": "internal-contact",
+      "tracks": [
+        "gearbox"
+      ],
+      "source": "socket",
+      "start": 1.766,
+      "duration": 0.16,
+      "pan": 0.29,
+      "sourceStart": 6.42,
+      "trimDb": -4.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 54,
+      "alignedSeatSeconds": 1.8,
+      "sourcePeakOffsetSeconds": 0.034,
+      "sourceOnsetOffsetSeconds": 0.004,
+      "previousNominalStartSeconds": 1.778,
+      "beforePeakErrorMs": 12.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 30.0
+    },
+    {
+      "label": "gearbox sustained fitting",
+      "kind": "accent",
+      "tracks": [
+        "gearbox"
+      ],
+      "source": "ratchet2",
+      "start": 1.7953,
+      "duration": 0.32,
+      "pan": 0.31,
+      "sourceStart": 3.25,
+      "trimDb": -4.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 55,
+      "alignedSeatSeconds": 1.83333,
+      "sourcePeakOffsetSeconds": 0.038,
+      "sourceOnsetOffsetSeconds": 0.036,
+      "previousNominalStartSeconds": 1.81133,
+      "beforePeakErrorMs": 16.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "floor sustained fitting",
@@ -955,12 +1539,20 @@
         "floor"
       ],
       "source": "latch",
-      "start": 1.9113,
+      "start": 1.8873,
       "duration": 0.19,
       "pan": -0.46,
       "sourceStart": 31.55,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 1.9
+      "metalSeatBoostDb": 1.9,
+      "alignedSeatFrame": 58,
+      "alignedSeatSeconds": 1.93333,
+      "sourcePeakOffsetSeconds": 0.046,
+      "sourceOnsetOffsetSeconds": 0.044,
+      "previousNominalStartSeconds": 1.91133,
+      "beforePeakErrorMs": 24.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "floor seat / latch",
@@ -969,12 +1561,20 @@
         "floor"
       ],
       "source": "hydraulic",
-      "start": 1.9133,
+      "start": 1.8953,
       "duration": 0.24,
       "pan": 0.322,
       "sourceStart": 5.27,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 2.2
+      "metalSeatBoostDb": 2.2,
+      "alignedSeatFrame": 58,
+      "alignedSeatSeconds": 1.93333,
+      "sourcePeakOffsetSeconds": 0.038,
+      "sourceOnsetOffsetSeconds": 0.012,
+      "previousNominalStartSeconds": 1.91333,
+      "beforePeakErrorMs": 18.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 26.0
     },
     {
       "label": "front suspension - near seat / latch",
@@ -983,12 +1583,64 @@
         "front-suspension-N"
       ],
       "source": "ratchet2",
-      "start": 2.1467,
+      "start": 2.0927,
       "duration": 0.29,
       "pan": -0.476,
       "sourceStart": 2.23,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 65,
+      "alignedSeatSeconds": 2.16667,
+      "sourcePeakOffsetSeconds": 0.074,
+      "sourceOnsetOffsetSeconds": 0.072,
+      "previousNominalStartSeconds": 2.14667,
+      "beforePeakErrorMs": 54.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
+    },
+    {
+      "label": "front-suspension-N individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "front-suspension-N"
+      ],
+      "source": "latch",
+      "start": 2.1247,
+      "duration": 0.12,
+      "pan": -0.39,
+      "sourceStart": 31.55,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 65,
+      "alignedSeatSeconds": 2.16667,
+      "sourcePeakOffsetSeconds": 0.042,
+      "sourceOnsetOffsetSeconds": 0.036,
+      "previousNominalStartSeconds": 2.14667,
+      "beforePeakErrorMs": 22.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
+    },
+    {
+      "label": "front-suspension-P individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "front-suspension-P"
+      ],
+      "source": "hydraulic",
+      "start": 2.1287,
+      "duration": 0.15,
+      "pan": 0.39,
+      "sourceStart": 4.76,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 65,
+      "alignedSeatSeconds": 2.16667,
+      "sourcePeakOffsetSeconds": 0.038,
+      "sourceOnsetOffsetSeconds": 0.028,
+      "previousNominalStartSeconds": 2.14667,
+      "beforePeakErrorMs": 18.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 10.0
     },
     {
       "label": "front suspension - far seat / latch",
@@ -997,12 +1649,20 @@
         "front-suspension-P"
       ],
       "source": "ratchet2",
-      "start": 2.1587,
+      "start": 2.1407,
       "duration": 0.23,
       "pan": 0.42,
       "sourceStart": 3.26,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 65,
+      "alignedSeatSeconds": 2.16667,
+      "sourcePeakOffsetSeconds": 0.026,
+      "sourceOnsetOffsetSeconds": 0.024,
+      "previousNominalStartSeconds": 2.15867,
+      "beforePeakErrorMs": 18.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "cockpit seat / latch",
@@ -1011,12 +1671,20 @@
         "cockpit"
       ],
       "source": "socket",
-      "start": 2.18,
+      "start": 2.142,
       "duration": 0.19,
       "pan": 0.0,
       "sourceStart": 9.06,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 66,
+      "alignedSeatSeconds": 2.2,
+      "sourcePeakOffsetSeconds": 0.058,
+      "sourceOnsetOffsetSeconds": 0.028,
+      "previousNominalStartSeconds": 2.18,
+      "beforePeakErrorMs": 38.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 30.0
     },
     {
       "label": "gearbox carrier withdraws seat / latch",
@@ -1025,26 +1693,42 @@
         "rail-gearbox"
       ],
       "source": "pneumatic",
-      "start": 2.2467,
+      "start": 2.1727,
       "duration": 0.2,
       "pan": 0.16799999999999998,
       "sourceStart": 1.7,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 68,
+      "alignedSeatSeconds": 2.26667,
+      "sourcePeakOffsetSeconds": 0.094,
+      "sourceOnsetOffsetSeconds": 0.044,
+      "previousNominalStartSeconds": 2.24667,
+      "beforePeakErrorMs": 74.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 50.0
     },
     {
-      "label": "rear suspension - near seat / latch",
-      "kind": "contact",
+      "label": "rear-suspension-N individual seated detail",
+      "kind": "track-contact",
       "tracks": [
         "rear-suspension-N"
       ],
-      "source": "ratchet2",
-      "start": 2.3133,
-      "duration": 0.29,
-      "pan": -0.40599999999999997,
-      "sourceStart": 4.93,
-      "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "source": "hydraulic",
+      "start": 2.2393,
+      "duration": 0.15,
+      "pan": -0.33,
+      "sourceStart": 5.025,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 70,
+      "alignedSeatSeconds": 2.33333,
+      "sourcePeakOffsetSeconds": 0.094,
+      "sourceOnsetOffsetSeconds": 0.056,
+      "previousNominalStartSeconds": 2.31333,
+      "beforePeakErrorMs": 74.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 38.0
     },
     {
       "label": "rear suspension - far seat / latch",
@@ -1053,26 +1737,64 @@
         "rear-suspension-P"
       ],
       "source": "ratchet2",
-      "start": 2.3253,
+      "start": 2.2993,
       "duration": 0.23,
       "pan": 0.434,
       "sourceStart": 0.13,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 70,
+      "alignedSeatSeconds": 2.33333,
+      "sourcePeakOffsetSeconds": 0.034,
+      "sourceOnsetOffsetSeconds": 0.032,
+      "previousNominalStartSeconds": 2.32533,
+      "beforePeakErrorMs": 26.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 2.0
     },
     {
-      "label": "rear cell structure seat / latch",
+      "label": "rear-suspension-P individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "rear-suspension-P"
+      ],
+      "source": "latch",
+      "start": 2.2993,
+      "duration": 0.12,
+      "pan": 0.33,
+      "sourceStart": 25.7,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 70,
+      "alignedSeatSeconds": 2.33333,
+      "sourcePeakOffsetSeconds": 0.034,
+      "sourceOnsetOffsetSeconds": 0.032,
+      "previousNominalStartSeconds": 2.31333,
+      "beforePeakErrorMs": 14.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 2.0
+    },
+    {
+      "label": "rear suspension - near seat / latch",
       "kind": "contact",
       "tracks": [
-        "cell-rear"
+        "rear-suspension-N"
       ],
-      "source": "hydraulic",
-      "start": 2.58,
-      "duration": 0.24,
-      "pan": 0.13999999999999999,
-      "sourceStart": 5.27,
-      "trimDb": 0.0,
-      "metalSeatBoostDb": 2.2
+      "source": "ratchet2",
+      "start": 2.3033,
+      "duration": 0.29,
+      "pan": -0.40599999999999997,
+      "sourceStart": 4.93,
+      "trimDb": -4.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 70,
+      "alignedSeatSeconds": 2.33333,
+      "sourcePeakOffsetSeconds": 0.03,
+      "sourceOnsetOffsetSeconds": 0.024,
+      "previousNominalStartSeconds": 2.31333,
+      "beforePeakErrorMs": 10.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 6.0
     },
     {
       "label": "cockpit carrier withdraws seat / latch",
@@ -1081,12 +1803,42 @@
         "rail-cockpit"
       ],
       "source": "pneumatic",
-      "start": 2.58,
+      "start": 2.49,
       "duration": 0.2,
       "pan": 0.0,
       "sourceStart": 2.16,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 78,
+      "alignedSeatSeconds": 2.6,
+      "sourcePeakOffsetSeconds": 0.11,
+      "sourceOnsetOffsetSeconds": 0.104,
+      "previousNominalStartSeconds": 2.58,
+      "beforePeakErrorMs": 90.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
+    },
+    {
+      "label": "rear cell structure seat / latch",
+      "kind": "contact",
+      "tracks": [
+        "cell-rear"
+      ],
+      "source": "hydraulic",
+      "start": 2.562,
+      "duration": 0.24,
+      "pan": 0.13999999999999999,
+      "sourceStart": 5.27,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 2.2,
+      "alignedSeatFrame": 78,
+      "alignedSeatSeconds": 2.6,
+      "sourcePeakOffsetSeconds": 0.038,
+      "sourceOnsetOffsetSeconds": 0.012,
+      "previousNominalStartSeconds": 2.58,
+      "beforePeakErrorMs": 18.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 26.0
     },
     {
       "label": "Halo sustained fitting",
@@ -1095,12 +1847,20 @@
         "halo"
       ],
       "source": "ratchet2",
-      "start": 2.6447,
+      "start": 2.6087,
       "duration": 0.32,
       "pan": 0.27,
       "sourceStart": 4.38,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 80,
+      "alignedSeatSeconds": 2.66667,
+      "sourcePeakOffsetSeconds": 0.058,
+      "sourceOnsetOffsetSeconds": 0.044,
+      "previousNominalStartSeconds": 2.64467,
+      "beforePeakErrorMs": 36.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 14.0
     },
     {
       "label": "Halo seat / latch",
@@ -1109,68 +1869,20 @@
         "halo"
       ],
       "source": "socket",
-      "start": 2.6467,
+      "start": 2.6167,
       "duration": 0.19,
       "pan": 0.0,
       "sourceStart": 1.46,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
-    },
-    {
-      "label": "rear brake - near seat / latch",
-      "kind": "contact",
-      "tracks": [
-        "brakes-N-R"
-      ],
-      "source": "ratchet2",
-      "start": 2.8267,
-      "duration": 0.29,
-      "pan": -0.364,
-      "sourceStart": 4.93,
-      "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
-    },
-    {
-      "label": "front brake - near seat / latch",
-      "kind": "contact",
-      "tracks": [
-        "brakes-N-F"
-      ],
-      "source": "ratchet2",
-      "start": 2.8387,
-      "duration": 0.23,
-      "pan": -0.48999999999999994,
-      "sourceStart": 3.26,
-      "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
-    },
-    {
-      "label": "front brake - far seat / latch",
-      "kind": "contact",
-      "tracks": [
-        "brakes-P-F"
-      ],
-      "source": "socket",
-      "start": 2.8607,
-      "duration": 0.19,
-      "pan": 0.476,
-      "sourceStart": 3.72,
-      "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
-    },
-    {
-      "label": "rear brake - far seat / latch",
-      "kind": "contact",
-      "tracks": [
-        "brakes-P-R"
-      ],
-      "source": "latch",
-      "start": 2.8697,
-      "duration": 0.145,
-      "pan": 0.33599999999999997,
-      "sourceStart": 25.7,
-      "trimDb": 0.0,
-      "metalSeatBoostDb": 1.9
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 80,
+      "alignedSeatSeconds": 2.66667,
+      "sourcePeakOffsetSeconds": 0.05,
+      "sourceOnsetOffsetSeconds": 0.044,
+      "previousNominalStartSeconds": 2.64667,
+      "beforePeakErrorMs": 30.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
     },
     {
       "label": "sidepod / boards - near sustained fitting",
@@ -1180,12 +1892,108 @@
         "boards-N"
       ],
       "source": "pneumatic",
-      "start": 2.878,
+      "start": 2.622,
       "duration": 0.3,
       "pan": -0.5,
       "sourceStart": 1.68,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 87,
+      "alignedSeatSeconds": 2.9,
+      "sourcePeakOffsetSeconds": 0.278,
+      "sourceOnsetOffsetSeconds": 0.272,
+      "previousNominalStartSeconds": 2.878,
+      "beforePeakErrorMs": 256.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
+    },
+    {
+      "label": "rear brake - near seat / latch",
+      "kind": "contact",
+      "tracks": [
+        "brakes-N-R"
+      ],
+      "source": "ratchet2",
+      "start": 2.8247,
+      "duration": 0.29,
+      "pan": -0.364,
+      "sourceStart": 4.93,
+      "trimDb": -4.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 86,
+      "alignedSeatSeconds": 2.86667,
+      "sourcePeakOffsetSeconds": 0.042,
+      "sourceOnsetOffsetSeconds": 0.04,
+      "previousNominalStartSeconds": 2.82667,
+      "beforePeakErrorMs": 2.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
+    },
+    {
+      "label": "rear brake - far seat / latch",
+      "kind": "contact",
+      "tracks": [
+        "brakes-P-R"
+      ],
+      "source": "latch",
+      "start": 2.8327,
+      "duration": 0.145,
+      "pan": 0.33599999999999997,
+      "sourceStart": 25.7,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 1.9,
+      "alignedSeatFrame": 86,
+      "alignedSeatSeconds": 2.86667,
+      "sourcePeakOffsetSeconds": 0.034,
+      "sourceOnsetOffsetSeconds": 0.032,
+      "previousNominalStartSeconds": 2.86967,
+      "beforePeakErrorMs": 37.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
+    },
+    {
+      "label": "front brake - far seat / latch",
+      "kind": "contact",
+      "tracks": [
+        "brakes-P-F"
+      ],
+      "source": "socket",
+      "start": 2.8367,
+      "duration": 0.19,
+      "pan": 0.476,
+      "sourceStart": 3.72,
+      "trimDb": -4.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 86,
+      "alignedSeatSeconds": 2.86667,
+      "sourcePeakOffsetSeconds": 0.03,
+      "sourceOnsetOffsetSeconds": 0.012,
+      "previousNominalStartSeconds": 2.86067,
+      "beforePeakErrorMs": 24.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 18.0
+    },
+    {
+      "label": "front brake - near seat / latch",
+      "kind": "contact",
+      "tracks": [
+        "brakes-N-F"
+      ],
+      "source": "ratchet2",
+      "start": 2.8407,
+      "duration": 0.23,
+      "pan": -0.48999999999999994,
+      "sourceStart": 3.26,
+      "trimDb": -4.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 86,
+      "alignedSeatSeconds": 2.86667,
+      "sourcePeakOffsetSeconds": 0.026,
+      "sourceOnsetOffsetSeconds": 0.024,
+      "previousNominalStartSeconds": 2.83867,
+      "beforePeakErrorMs": -2.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "sidepod / boards - near seat / latch",
@@ -1195,12 +2003,64 @@
         "boards-N"
       ],
       "source": "latch",
-      "start": 2.88,
+      "start": 2.858,
       "duration": 0.145,
       "pan": -0.476,
       "sourceStart": 31.55,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 87,
+      "alignedSeatSeconds": 2.9,
+      "sourcePeakOffsetSeconds": 0.042,
+      "sourceOnsetOffsetSeconds": 0.04,
+      "previousNominalStartSeconds": 2.88,
+      "beforePeakErrorMs": 22.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
+    },
+    {
+      "label": "boards-P individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "boards-P"
+      ],
+      "source": "latch",
+      "start": 2.858,
+      "duration": 0.11,
+      "pan": 0.42,
+      "sourceStart": 33.88,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 87,
+      "alignedSeatSeconds": 2.9,
+      "sourcePeakOffsetSeconds": 0.042,
+      "sourceOnsetOffsetSeconds": 0.036,
+      "previousNominalStartSeconds": 2.88,
+      "beforePeakErrorMs": 22.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
+    },
+    {
+      "label": "boards-N individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "boards-N"
+      ],
+      "source": "latch",
+      "start": 2.862,
+      "duration": 0.11,
+      "pan": -0.42,
+      "sourceStart": 8.22,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 87,
+      "alignedSeatSeconds": 2.9,
+      "sourcePeakOffsetSeconds": 0.038,
+      "sourceOnsetOffsetSeconds": 0.036,
+      "previousNominalStartSeconds": 2.88,
+      "beforePeakErrorMs": 18.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "sidepod / boards - far seat / latch",
@@ -1210,12 +2070,20 @@
         "boards-P"
       ],
       "source": "socket",
-      "start": 2.894,
+      "start": 2.866,
       "duration": 0.19,
       "pan": 0.44799999999999995,
       "sourceStart": 6.42,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 87,
+      "alignedSeatSeconds": 2.9,
+      "sourcePeakOffsetSeconds": 0.034,
+      "sourceOnsetOffsetSeconds": 0.004,
+      "previousNominalStartSeconds": 2.894,
+      "beforePeakErrorMs": 28.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 30.0
     },
     {
       "label": "engine cover / exhaust seat / latch",
@@ -1225,12 +2093,42 @@
         "exhaust"
       ],
       "source": "hydraulic",
-      "start": 3.0467,
+      "start": 2.9567,
       "duration": 0.24,
       "pan": 0.06999999999999999,
       "sourceStart": 5.015,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 2.2
+      "metalSeatBoostDb": 2.2,
+      "alignedSeatFrame": 92,
+      "alignedSeatSeconds": 3.06667,
+      "sourcePeakOffsetSeconds": 0.11,
+      "sourceOnsetOffsetSeconds": 0.072,
+      "previousNominalStartSeconds": 3.04667,
+      "beforePeakErrorMs": 90.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 38.0
+    },
+    {
+      "label": "exhaust individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "exhaust"
+      ],
+      "source": "latch",
+      "start": 3.0247,
+      "duration": 0.12,
+      "pan": 0.17,
+      "sourceStart": 31.55,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 92,
+      "alignedSeatSeconds": 3.06667,
+      "sourcePeakOffsetSeconds": 0.042,
+      "sourceOnsetOffsetSeconds": 0.036,
+      "previousNominalStartSeconds": 3.04667,
+      "beforePeakErrorMs": 22.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 6.0
     },
     {
       "label": "camera assembly seat / latch",
@@ -1239,26 +2137,20 @@
         "cameras"
       ],
       "source": "latch",
-      "start": 3.1133,
+      "start": 3.0993,
       "duration": 0.145,
       "pan": 0.06999999999999999,
       "sourceStart": 59.26,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
-    },
-    {
-      "label": "mirror - near seat / latch",
-      "kind": "contact",
-      "tracks": [
-        "mirrors-N"
-      ],
-      "source": "latch",
-      "start": 3.1467,
-      "duration": 0.145,
-      "pan": -0.504,
-      "sourceStart": 60.97,
-      "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 94,
+      "alignedSeatSeconds": 3.13333,
+      "sourcePeakOffsetSeconds": 0.034,
+      "sourceOnsetOffsetSeconds": 0.032,
+      "previousNominalStartSeconds": 3.11333,
+      "beforePeakErrorMs": 14.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "mirror - far seat / latch",
@@ -1267,12 +2159,110 @@
         "mirrors-P"
       ],
       "source": "socket",
-      "start": 3.1607,
+      "start": 3.1327,
       "duration": 0.19,
       "pan": 0.504,
       "sourceStart": 9.06,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 95,
+      "alignedSeatSeconds": 3.16667,
+      "sourcePeakOffsetSeconds": 0.034,
+      "sourceOnsetOffsetSeconds": 0.02,
+      "previousNominalStartSeconds": 3.16067,
+      "beforePeakErrorMs": 28.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 14.0
+    },
+    {
+      "label": "mirror - near seat / latch",
+      "kind": "contact",
+      "tracks": [
+        "mirrors-N"
+      ],
+      "source": "latch",
+      "start": 3.1407,
+      "duration": 0.145,
+      "pan": -0.504,
+      "sourceStart": 60.97,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 95,
+      "alignedSeatSeconds": 3.16667,
+      "sourcePeakOffsetSeconds": 0.026,
+      "sourceOnsetOffsetSeconds": 0.024,
+      "previousNominalStartSeconds": 3.14667,
+      "beforePeakErrorMs": 6.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
+    },
+    {
+      "label": "rear wing / endplates seat / latch",
+      "kind": "contact",
+      "tracks": [
+        "rear-wing",
+        "rear-plates-P",
+        "rear-plates-N"
+      ],
+      "source": "ratchet2",
+      "start": 3.3047,
+      "duration": 0.29,
+      "pan": 0.16799999999999998,
+      "sourceStart": 1.23,
+      "trimDb": -4.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 101,
+      "alignedSeatSeconds": 3.36667,
+      "sourcePeakOffsetSeconds": 0.062,
+      "sourceOnsetOffsetSeconds": 0.056,
+      "previousNominalStartSeconds": 3.34667,
+      "beforePeakErrorMs": 42.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
+    },
+    {
+      "label": "rear-plates-P individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "rear-plates-P"
+      ],
+      "source": "latch",
+      "start": 3.3287,
+      "duration": 0.11,
+      "pan": 0.42,
+      "sourceStart": 47.45,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 101,
+      "alignedSeatSeconds": 3.36667,
+      "sourcePeakOffsetSeconds": 0.038,
+      "sourceOnsetOffsetSeconds": 0.036,
+      "previousNominalStartSeconds": 3.34667,
+      "beforePeakErrorMs": 18.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
+    },
+    {
+      "label": "rear-plates-N individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "rear-plates-N"
+      ],
+      "source": "latch",
+      "start": 3.3367,
+      "duration": 0.11,
+      "pan": -0.42,
+      "sourceStart": 59.26,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 101,
+      "alignedSeatSeconds": 3.36667,
+      "sourcePeakOffsetSeconds": 0.03,
+      "sourceOnsetOffsetSeconds": 0.028,
+      "previousNominalStartSeconds": 3.34667,
+      "beforePeakErrorMs": 10.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "rear wing / endplates sustained fitting",
@@ -1288,23 +2278,15 @@
       "pan": 0.33,
       "sourceStart": 4.95,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
-    },
-    {
-      "label": "rear wing / endplates seat / latch",
-      "kind": "contact",
-      "tracks": [
-        "rear-wing",
-        "rear-plates-P",
-        "rear-plates-N"
-      ],
-      "source": "ratchet2",
-      "start": 3.3467,
-      "duration": 0.29,
-      "pan": 0.16799999999999998,
-      "sourceStart": 1.23,
-      "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 101,
+      "alignedSeatSeconds": 3.36667,
+      "sourcePeakOffsetSeconds": 0.022,
+      "sourceOnsetOffsetSeconds": 0.008,
+      "previousNominalStartSeconds": 3.34467,
+      "beforePeakErrorMs": 0.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 14.0
     },
     {
       "label": "nose / front wing / endplates seat / latch",
@@ -1316,12 +2298,86 @@
         "front-plates-N"
       ],
       "source": "socket",
-      "start": 3.4133,
+      "start": 3.3913,
       "duration": 0.19,
       "pan": -0.16799999999999998,
       "sourceStart": 10.36,
       "trimDb": -4.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 103,
+      "alignedSeatSeconds": 3.43333,
+      "sourcePeakOffsetSeconds": 0.042,
+      "sourceOnsetOffsetSeconds": 0.036,
+      "previousNominalStartSeconds": 3.41333,
+      "beforePeakErrorMs": 22.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
+    },
+    {
+      "label": "front-wing individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "front-wing"
+      ],
+      "source": "hydraulic",
+      "start": 3.3953,
+      "duration": 0.16,
+      "pan": 0.13,
+      "sourceStart": 4.76,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 103,
+      "alignedSeatSeconds": 3.43333,
+      "sourcePeakOffsetSeconds": 0.038,
+      "sourceOnsetOffsetSeconds": 0.028,
+      "previousNominalStartSeconds": 3.41333,
+      "beforePeakErrorMs": 18.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 10.0
+    },
+    {
+      "label": "front-plates-P individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "front-plates-P"
+      ],
+      "source": "latch",
+      "start": 3.3953,
+      "duration": 0.11,
+      "pan": 0.42,
+      "sourceStart": 8.22,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 103,
+      "alignedSeatSeconds": 3.43333,
+      "sourcePeakOffsetSeconds": 0.038,
+      "sourceOnsetOffsetSeconds": 0.036,
+      "previousNominalStartSeconds": 3.41333,
+      "beforePeakErrorMs": 18.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
+    },
+    {
+      "label": "front-plates-N individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "front-plates-N"
+      ],
+      "source": "latch",
+      "start": 3.3993,
+      "duration": 0.11,
+      "pan": -0.42,
+      "sourceStart": 25.7,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 103,
+      "alignedSeatSeconds": 3.43333,
+      "sourcePeakOffsetSeconds": 0.034,
+      "sourceOnsetOffsetSeconds": 0.032,
+      "previousNominalStartSeconds": 3.41333,
+      "beforePeakErrorMs": 14.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "rain light seat / latch",
@@ -1330,12 +2386,20 @@
         "rain-light"
       ],
       "source": "latch",
-      "start": 3.4467,
+      "start": 3.4247,
       "duration": 0.145,
       "pan": 0.13999999999999999,
       "sourceStart": 31.55,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 104,
+      "alignedSeatSeconds": 3.46667,
+      "sourcePeakOffsetSeconds": 0.042,
+      "sourceOnsetOffsetSeconds": 0.04,
+      "previousNominalStartSeconds": 3.44667,
+      "beforePeakErrorMs": 22.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "cover carrier withdraws seat / latch",
@@ -1344,12 +2408,20 @@
         "rail-engine-cover"
       ],
       "source": "pneumatic",
-      "start": 3.4467,
+      "start": 3.4527,
       "duration": 0.2,
       "pan": 0.11199999999999999,
       "sourceStart": 0.15,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 104,
+      "alignedSeatSeconds": 3.46667,
+      "sourcePeakOffsetSeconds": 0.014,
+      "sourceOnsetOffsetSeconds": 0.004,
+      "previousNominalStartSeconds": 3.44667,
+      "beforePeakErrorMs": -6.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 10.0
     },
     {
       "label": "rear wheel/hub - near seat / latch",
@@ -1358,12 +2430,64 @@
         "rear-wheels-N"
       ],
       "source": "airlow",
-      "start": 3.69,
+      "start": 3.65,
       "duration": 0.21,
       "pan": -0.518,
       "sourceStart": 1.375,
       "trimDb": -3.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 111,
+      "alignedSeatSeconds": 3.7,
+      "sourcePeakOffsetSeconds": 0.05,
+      "sourceOnsetOffsetSeconds": 0.044,
+      "previousNominalStartSeconds": 3.69,
+      "beforePeakErrorMs": 40.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 6.0
+    },
+    {
+      "label": "rear-wheels-N individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "rear-wheels-N"
+      ],
+      "source": "latch",
+      "start": 3.662,
+      "duration": 0.12,
+      "pan": -0.41,
+      "sourceStart": 47.45,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 111,
+      "alignedSeatSeconds": 3.7,
+      "sourcePeakOffsetSeconds": 0.038,
+      "sourceOnsetOffsetSeconds": 0.036,
+      "previousNominalStartSeconds": 3.68,
+      "beforePeakErrorMs": 18.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 2.0
+    },
+    {
+      "label": "rear-wheels-P individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "rear-wheels-P"
+      ],
+      "source": "latch",
+      "start": 3.67,
+      "duration": 0.12,
+      "pan": 0.41,
+      "sourceStart": 59.26,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 111,
+      "alignedSeatSeconds": 3.7,
+      "sourcePeakOffsetSeconds": 0.03,
+      "sourceOnsetOffsetSeconds": 0.028,
+      "previousNominalStartSeconds": 3.68,
+      "beforePeakErrorMs": 10.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "rear wheel/hub - far seat / latch",
@@ -1372,40 +2496,20 @@
         "rear-wheels-P"
       ],
       "source": "heavy",
-      "start": 3.705,
+      "start": 3.678,
       "duration": 0.16,
       "pan": 0.476,
       "sourceStart": 0.355,
       "trimDb": -3.0,
-      "metalSeatBoostDb": 0.0
-    },
-    {
-      "label": "front wheel/hub - far sustained fitting",
-      "kind": "accent",
-      "tracks": [
-        "front-wheels-P"
-      ],
-      "source": "heavy",
-      "start": 3.7447,
-      "duration": 0.22,
-      "pan": -0.33,
-      "sourceStart": 0.075,
-      "trimDb": -3.0,
-      "metalSeatBoostDb": 0.0
-    },
-    {
-      "label": "front wheel/hub - near seat / latch",
-      "kind": "contact",
-      "tracks": [
-        "front-wheels-N"
-      ],
-      "source": "heavy",
-      "start": 3.7567,
-      "duration": 0.16,
-      "pan": -0.434,
-      "sourceStart": 0.075,
-      "trimDb": -3.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 111,
+      "alignedSeatSeconds": 3.7,
+      "sourcePeakOffsetSeconds": 0.022,
+      "sourceOnsetOffsetSeconds": 0.012,
+      "previousNominalStartSeconds": 3.705,
+      "beforePeakErrorMs": 27.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 10.0
     },
     {
       "label": "front wheel/hub - far seat / latch",
@@ -1414,12 +2518,108 @@
         "front-wheels-P"
       ],
       "source": "airlow",
-      "start": 3.7717,
+      "start": 3.7207,
       "duration": 0.21,
       "pan": 0.476,
       "sourceStart": 1.375,
       "trimDb": -3.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 113,
+      "alignedSeatSeconds": 3.76667,
+      "sourcePeakOffsetSeconds": 0.046,
+      "sourceOnsetOffsetSeconds": 0.044,
+      "previousNominalStartSeconds": 3.77167,
+      "beforePeakErrorMs": 51.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
+    },
+    {
+      "label": "front-wheels-N individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "front-wheels-N"
+      ],
+      "source": "latch",
+      "start": 3.7247,
+      "duration": 0.12,
+      "pan": -0.41,
+      "sourceStart": 31.55,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 113,
+      "alignedSeatSeconds": 3.76667,
+      "sourcePeakOffsetSeconds": 0.042,
+      "sourceOnsetOffsetSeconds": 0.036,
+      "previousNominalStartSeconds": 3.74667,
+      "beforePeakErrorMs": 22.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
+    },
+    {
+      "label": "front-wheels-P individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "front-wheels-P"
+      ],
+      "source": "latch",
+      "start": 3.7247,
+      "duration": 0.12,
+      "pan": 0.41,
+      "sourceStart": 33.88,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 113,
+      "alignedSeatSeconds": 3.76667,
+      "sourcePeakOffsetSeconds": 0.042,
+      "sourceOnsetOffsetSeconds": 0.036,
+      "previousNominalStartSeconds": 3.74667,
+      "beforePeakErrorMs": 22.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
+    },
+    {
+      "label": "front wheel/hub - far sustained fitting",
+      "kind": "accent",
+      "tracks": [
+        "front-wheels-P"
+      ],
+      "source": "heavy",
+      "start": 3.7367,
+      "duration": 0.22,
+      "pan": -0.33,
+      "sourceStart": 0.075,
+      "trimDb": -3.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 113,
+      "alignedSeatSeconds": 3.76667,
+      "sourcePeakOffsetSeconds": 0.03,
+      "sourceOnsetOffsetSeconds": 0.02,
+      "previousNominalStartSeconds": 3.74467,
+      "beforePeakErrorMs": 8.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 10.0
+    },
+    {
+      "label": "front wheel/hub - near seat / latch",
+      "kind": "contact",
+      "tracks": [
+        "front-wheels-N"
+      ],
+      "source": "heavy",
+      "start": 3.7447,
+      "duration": 0.16,
+      "pan": -0.434,
+      "sourceStart": 0.075,
+      "trimDb": -3.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 113,
+      "alignedSeatSeconds": 3.76667,
+      "sourcePeakOffsetSeconds": 0.022,
+      "sourceOnsetOffsetSeconds": 0.02,
+      "previousNominalStartSeconds": 3.75667,
+      "beforePeakErrorMs": 12.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
     },
     {
       "label": "rear wheel rams withdraw seat / latch",
@@ -1429,12 +2629,20 @@
         "ram-rear-wheels-P"
       ],
       "source": "pneumatic",
-      "start": 4.1467,
+      "start": 4.0727,
       "duration": 0.2,
       "pan": -0.238,
       "sourceStart": 1.7,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 125,
+      "alignedSeatSeconds": 4.16667,
+      "sourcePeakOffsetSeconds": 0.094,
+      "sourceOnsetOffsetSeconds": 0.072,
+      "previousNominalStartSeconds": 4.14667,
+      "beforePeakErrorMs": 74.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 22.0
     },
     {
       "label": "front wheel rams withdraw seat / latch",
@@ -1444,12 +2652,64 @@
         "ram-front-wheels-P"
       ],
       "source": "pneumatic",
-      "start": 4.18,
+      "start": 4.09,
       "duration": 0.2,
       "pan": 0.196,
       "sourceStart": 2.16,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 126,
+      "alignedSeatSeconds": 4.2,
+      "sourcePeakOffsetSeconds": 0.11,
+      "sourceOnsetOffsetSeconds": 0.108,
+      "previousNominalStartSeconds": 4.18,
+      "beforePeakErrorMs": 90.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
+    },
+    {
+      "label": "ram-front-wheels-P individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "ram-front-wheels-P"
+      ],
+      "source": "pneumatic",
+      "start": 4.094,
+      "duration": 0.14,
+      "pan": 0.36,
+      "sourceStart": 2.16,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 126,
+      "alignedSeatSeconds": 4.2,
+      "sourcePeakOffsetSeconds": 0.106,
+      "sourceOnsetOffsetSeconds": 0.104,
+      "previousNominalStartSeconds": 4.18,
+      "beforePeakErrorMs": 86.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 2.0
+    },
+    {
+      "label": "ram-rear-wheels-P individual seated detail",
+      "kind": "track-contact",
+      "tracks": [
+        "ram-rear-wheels-P"
+      ],
+      "source": "pneumatic",
+      "start": 4.1167,
+      "duration": 0.14,
+      "pan": 0.36,
+      "sourceStart": 1.7,
+      "trimDb": 0.0,
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 125,
+      "alignedSeatSeconds": 4.16667,
+      "sourcePeakOffsetSeconds": 0.05,
+      "sourceOnsetOffsetSeconds": 0.012,
+      "previousNominalStartSeconds": 4.14667,
+      "beforePeakErrorMs": 30.0,
+      "alignedPeakErrorMs": -0.0,
+      "onsetLeadMs": 38.0
     },
     {
       "label": "support table lowering seat / latch",
@@ -1458,12 +2718,20 @@
         "table"
       ],
       "source": "pneumatic",
-      "start": 4.2467,
+      "start": 4.2567,
       "duration": 0.2,
       "pan": 0.0,
       "sourceStart": 0.15,
       "trimDb": 0.0,
-      "metalSeatBoostDb": 0.0
+      "metalSeatBoostDb": 0.0,
+      "alignedSeatFrame": 128,
+      "alignedSeatSeconds": 4.26667,
+      "sourcePeakOffsetSeconds": 0.01,
+      "sourceOnsetOffsetSeconds": 0.004,
+      "previousNominalStartSeconds": 4.24667,
+      "beforePeakErrorMs": -10.0,
+      "alignedPeakErrorMs": 0.0,
+      "onsetLeadMs": 6.0
     },
     {
       "label": "Finished car engine catch, rise and tail",
