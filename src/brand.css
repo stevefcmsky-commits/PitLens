@@ -1,17 +1,19 @@
-/* APEXFORM / Frontier: preserve the extended A wordmark's single sweep.
-   The B signature is an independent compact mark, never a second decorative
-   shape in the horizontal header. Additional subpixel stroke is optical only. */
-.brand{flex:none;gap:0;line-height:0}
-.brand .sign{display:none;flex:none;width:50px;height:auto;color:#f3ede3}
+/* APEXFORM / Stacked Frontier: the B peak sits above the elongated A
+   signature. The short racing-line gesture replaces the long orbital sweep.
+   The compact optical peak remains the sole mark on the smallest screens. */
+.brand{flex:none;gap:2px;line-height:0;flex-direction:column;align-items:center;justify-content:center}
+.brand .sign{display:block;flex:none;width:clamp(55px,5.1vw,72px);height:auto;color:#f3ede3}
+.brand .sign .compact{display:none}
 .brand .wordmark{display:block;flex:none;width:clamp(165px,15.3vw,230px);height:auto;color:#f3ede3;overflow:visible}
 .brand .wordmark .glyphs{stroke:currentColor;stroke-width:1.2;stroke-linejoin:round}
-.brand .wordmark .sweep{stroke:currentColor;stroke-width:1.1;stroke-linejoin:round}
+.brand .wordmark .sweep{stroke:currentColor;stroke-width:.65;stroke-linejoin:round}
+#load-brand,#opening .brand{height:auto;gap:3px}
 #load-brand .wordmark,#opening .wordmark{color:#f3ede3}
 #remote .brand .wordmark{width:clamp(145px,43vw,202px)}
-@media(max-width:880px) and (min-height:551px){.brand .wordmark{width:clamp(145px,38vw,165px)}}
-@media(max-height:550px){.brand .wordmark{width:clamp(112px,15vw,135px)}}
-@media(max-width:374px){#opening .brand .wordmark{display:none}#opening .brand .sign{display:block;width:48px}}
-@media(max-width:340px){#bar .brand .wordmark,#remote .brand .wordmark{display:none}#bar .brand .sign,#remote .brand .sign{display:block;width:46px}}
+@media(max-width:880px) and (min-height:551px){.brand .wordmark{width:clamp(145px,38vw,165px)}.brand .sign{width:52px}}
+@media(max-height:550px){.brand .wordmark{width:clamp(112px,15vw,135px)}.brand .sign{width:43px}.brand{gap:1px}#opening .brand,#load-brand{gap:1px}}
+@media(max-width:374px){#opening .brand .wordmark{display:none}#opening .brand .sign{width:62px}#opening .brand .sign .peak{display:none}#opening .brand .sign .compact{display:block}}
+@media(max-width:340px){#bar .brand .wordmark,#remote .brand .wordmark{display:none}#bar .brand .sign,#remote .brand .sign{width:62px}#bar .brand .sign .peak,#remote .brand .sign .peak{display:none}#bar .brand .sign .compact,#remote .brand .sign .compact{display:block}}
 
 /* APEXFORM control language: matte, flat, small accents, no chrome bezels.
    Keep the actual button dimensions, view travel indicator and hit targets. */
