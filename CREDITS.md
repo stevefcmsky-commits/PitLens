@@ -17,23 +17,22 @@
 
 ### Opening assembly Foley
 
-The five-second opening progresses from restrained carrier movement to hydraulic seating, panel closure and wheel-tool locks, then briefly reveals the finished car with a historical racing engine sound. The mechanical and vehicle field recordings are edited to match the current 30 Hz assembly timeline. They are not current team-specific factory or engine recordings; no music or broadcast audio is used.
+The five-second opening uses a continuous workshop ambience, with recorded carrier movement, assembly contacts and fastener sounds aligned to every current 30 Hz motion track. The finished car is briefly revealed with an edited historical racing engine sound. The mix is an illustrative sound design, not a recording of a real current team's assembly line or engine. No music or broadcast audio is used.
 
-- [scissor lifts machines up down hydraulic movements2.flac](https://freesound.org/people/kyles/sounds/637811/) by kyles ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): hydraulic lifting machinery.
-- [Motors_Linear_Actuator_Table_Lifter](https://freesound.org/people/SoundsofTheMachine/sounds/754342/) by SoundsofTheMachine ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): electric actuator.
-- [ElectricMotor.wav](https://freesound.org/people/derjuli/sounds/824119/) by derjuli ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): electric motor.
-- [Mechanical Piston.wav](https://freesound.org/people/elzbth.ep/sounds/623275/) by elzbth.ep ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): mechanical field recording.
-- [Impact wrench - Chicago Pneumatic model A - Start on bench 1](https://freesound.org/people/ldezem/sounds/386315/) by ldezem ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): pneumatic tool contacting a bench.
-- [Air Impact Wrench](https://freesound.org/people/sevenbsb/sounds/349398/) by sevenbsb ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): pneumatic wrench.
-- [Pneumatic sound effect of screen printing machine](https://freesound.org/people/JappeHallunken/sounds/501304/) by JappeHallunken ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): pneumatic release.
+- [factory workshop large room ambience loud power hum buzz machines idle1.flac](https://freesound.org/people/kyles/sounds/635533/) by kyles ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): workshop (workshop.wav).
+- [scissor lifts machines up down hydraulic movements2.flac](https://freesound.org/people/kyles/sounds/637811/) by kyles ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): hydraulic lifting machinery (hydraulic.wav).
+- [Motors_Linear_Actuator_Table_Lifter](https://freesound.org/people/SoundsofTheMachine/sounds/754342/) by SoundsofTheMachine ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): electric actuator (lift.wav).
+- [ElectricMotor.wav](https://freesound.org/people/derjuli/sounds/824119/) by derjuli ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): electric motor (motor.wav).
+- [Socket set Attach socket and tighten](https://freesound.org/people/jameswrowles/sounds/516581/) by jameswrowles ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): socket fitment and fastener operation (socket.wav).
+- [Metal Latch](https://freesound.org/people/mm4wood/sounds/760626/) by mm4wood ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): locking contacts (latch.wav).
+- [Ratchet Wrench Fast Multiple](https://freesound.org/people/Rudmer_Rotteveel/sounds/591529/) by Rudmer_Rotteveel ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): fastening clicks (ratchet.wav).
+- [Tools Ratchet.wav](https://freesound.org/people/CapsLok/sounds/181634/) by CapsLok ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): recorded close-up ratchet operation (ratchet2.wav).
+- [Air Tool SFX](https://freesound.org/people/MamickaBeeGames/sounds/801592/) by MamickaBeeGames ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): low-pitched tightening tool (airlow.wav).
+- [Impact wrench - Chicago Pneumatic model A - Start on bench 1](https://freesound.org/people/ldezem/sounds/386315/) by ldezem ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): pneumatic tool contacting a bench (heavy.wav).
+- [Pneumatic sound effect of screen printing machine](https://freesound.org/people/JappeHallunken/sounds/501304/) by JappeHallunken ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): pneumatic release (pneumatic.wav).
+- [F1 BR 06 Engine Starts 3.wav](https://freesound.org/people/rfhache/sounds/44764/) by rfhache ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): historical 2006 Brazil Formula 1 engine start, used as a short trimmed, slowed, filtered, mixed stylistic reveal; not a recording of the 2026 SF-26, or any other current car (f1start.wav).
 
-- [Metal Latch](https://freesound.org/people/mm4wood/sounds/760626/) by mm4wood ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): damped individual locking contacts.
-- [Ratchet Wrench Fast Multiple](https://freesound.org/people/Rudmer_Rotteveel/sounds/591529/) by Rudmer_Rotteveel ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): short fastening clicks.
-
-- [ServoMotor.wav](https://freesound.org/people/derjuli/sounds/824121/) by derjuli ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): recorded servo motion.
-- [F1 BR 06 Engine Starts 3.wav](https://freesound.org/people/rfhache/sounds/44764/) by rfhache ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): historical 2006 Brazil Formula 1 engine start, used as a short trimmed, slowed, filtered, mixed stylistic reveal; not a recording of the 2026 SF-26, or any other current car.
-
-The high-quality public previews were decoded to 48 kHz, 16-bit PCM and edited with tools/intro-foley.py. Use the WAV filenames hydraulic, lift, motor, piston, heavy, air, pneumatic, latch, ratchet, servo and f1start respectively. Export the resulting WAV as AAC at 160 kbps with a -1.5 dB output trim. The operating sound preference, autoplay policy and Escape behaviour are unchanged.
+The high-quality public previews were decoded to 48 kHz, 16-bit PCM. Rebuild and generate the motion/cue map using tools/intro-foley.py SOURCE_DIRECTORY OUTPUT_WAV tools/intro-foley-cues.json, then export the resulting WAV as AAC at 160 kbps with a -1.4 dB output trim. The operating sound preference, autoplay policy and Escape behaviour are unchanged.
 ## 展厅模型
 
 PitLens 参考 [Alpine A526 图集](https://www.formula1.com/en/latest/article/gallery-see-all-the-angles-of-alpines-2026-f1-car.29Ovl5O6FJcTNQgwE4Fuwx)、[F1 技术解析](https://www.formula1.com/en/latest/article/the-fascinating-tech-secrets-of-the-2026-regulations-revealed-by-ferrari-and.3cMuqQXJ7RTqHvGkyV1H8t.3cMuqQXJ7RTqHvGkyV1H8t)、[Haas VF-26 车队资料](https://www.haasf1team.com/season/machine/vf-26)和[哈斯技术分析](https://www.gpblog.com/en/tech/f1-tech-inside-the-technical-solutions-shaping-the-new-haas-vf-26)独立绘制这两辆车。侧面轮廓、公开技术特征用于定位，未公开的截面与内部尺度为近似值。轮胎、管件、紧固件、座椅和操控件使用通用建模工具。方向盘的按钮与屏幕为示意。

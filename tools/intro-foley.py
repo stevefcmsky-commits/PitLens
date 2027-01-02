@@ -1,22 +1,24 @@
-"""Render a five-second machine-to-motorsport Foley arc from field recordings.
+"""Render assembly Foley from the actual 30 Hz transport tracks.
 
-Usage: python tools/intro-foley.py <48 kHz PCM WAV directory> <output WAV>
-Source names and license links are in CREDITS.md. Real field recordings only,
-edited, filtered, time-warped; no music or synthetic pitch progression.
+Usage: python tools/intro-foley.py <48kHz PCM WAV directory> <output.wav> [cue.json]
+Recorded CC0 machines and hand tools; historical CC BY 4.0 engine recording
+only after assembly. Source names/links in CREDITS.md. No musical layers.
 """
 import array
+import json
 import math
 import sys
 import wave
 from pathlib import Path
 
-src, out = map(Path, sys.argv[1:3])
+src, out = map(Path,sys.argv[1:3])
 SR=48000
-N=SR*5
-B=[0.]*N
+N=5*SR
 L=[0.]*N
 R=[0.]*N
 sources={}
+cues=[]
+tracks=json.loads((Path(__file__).resolve().parent.parent/"assets/intro/assembly.json").read_text(encoding="utf-8"))
 
 
 def sound(name):
@@ -35,15 +37,7 @@ def smooth(a,b,x):
     return q*q*(3-2*q)
 
 
-def contour(points,t):
-    for (a,v),(b,w) in zip(points,points[1:]):
-        if t<=b:
-            return v+(w-v)*smooth(a,b,t)
-    return points[-1][1]
-
-
 def filtered(frames,hp,lp,body):
-    # Damp narrow metallic peaks, but retain the mechanics in the mids.
     dc=lo=lo2=thick=0.
     h=1-math.exp(-2*math.pi*hp/SR)
     l=1-math.exp(-2*math.pi*lp/SR)
@@ -60,19 +54,21 @@ def filtered(frames,hp,lp,body):
 def cut(name,start,dur,rate=1.):
     a=sound(name)
     j=start*SR
-    out=[]
+    samples=[]
     for i in range(round(dur*SR)):
         k=int(j)
         if k+1>=len(a):
             break
         u=j-k
-        out.append(a[k]*(1-u)+a[k+1]*u)
+        samples.append(a[k]*(1-u)+a[k+1]*u)
         j+=rate
-    return out
+    return samples
 
 
-def mix(name,t,start,dur,rms,pan=0,lp=1900,body=.25,fi=.015,fo=.08,rate=1.,env=None,hp=45):
+def mix(label,kind,keys,name,t,start,dur,rms,pan=0,lp=1850,body=.25,fi=.014,fo=.06,rate=1.,env=None,hp=45):
     a=list(filtered(cut(name,start,dur,rate),hp,lp,body))
+    if not a:
+        raise ValueError(name)
     gain=rms/max(.0001,math.sqrt(sum(x*x for x in a)/len(a)))
     l,r=math.sqrt((1-pan)/2),math.sqrt((1+pan)/2)
     for i,x in enumerate(a):
@@ -85,65 +81,156 @@ def mix(name,t,start,dur,rms,pan=0,lp=1900,body=.25,fi=.015,fo=.08,rate=1.,env=N
             y*=env(s)
         L[k]+=l*y
         R[k]+=r*y
+    cues.append({"label":label,"kind":kind,"tracks":keys,"source":name,
+                 "start":round(t,4),"duration":round(min(5-t,dur),4),
+                 "pan":pan,"sourceStart":start})
 
 
-# ACT I — restrained physical approach / fixture lifts, not a constant drone.
-# Opening survival cell seats at 18/30 s. A real linear actuator runs in
-# the foreground while the heavier motor is deliberately only approaching.
-mix("lift",0,1.15,1.5,.08,-.21,1500,.30,.14,.25,1.,
-    lambda s:contour([(0,.35),(.44,.72),(.62,.45),(1.12,1.),(1.5,.7)],s))
-mix("servo",0,0,.52,.048,-.30,2200,.15,.025,.09)
-mix("piston",.49,.08,.32,.077,-.13,700,.72,.025,.10)
-mix("latch",.577,.35,.10,.067,-.13,1550,.30,.006,.027)
+def sample(rows,t):
+    for l,r in zip(rows,rows[1:]):
+        if t<=r[0]:
+            w=max(0,min(1,(t-l[0])/(r[0]-l[0])))
+            return [l[j]+w*(r[j]-l[j]) for j in range(1,4)]
+    return rows[-1][1:4]
 
-# ACT II — V6 arrives at the cell. One mechanically plausible weight-bearing
-# hydraulic pressure event is larger than the opening detail, at 42/30 s.
-# The motor continues moving under it, then eases as travel stops.
-mix("hydraulic",.43,29.,1.25,.225,.08,1450,.45,.21,.26,1.1,
-    lambda s:contour([(0,.19),(.5,.62),(.86,1.),(1.02,.48),(1.25,.1)],s))
-mix("hydraulic",1.345,5.0,.36,.26,.06,900,.90,.011,.14,.92)
-mix("heavy",1.375,.066,.155,.095,.10,1050,.60,.009,.07)
-mix("latch",1.397,8.224,.105,.082,.12,1750,.20,.006,.034)
 
-# ACT III — gearbox, floor and body sections close in accelerating stages.
-# Overlapping recorded drive mechanisms keep continuity while envelope and
-# placement change. Specific seated parts get tactile, less-ringing stops.
-mix("hydraulic",1.52,31.1,1.02,.13,.12,1250,.3,.10,.24,.86,
-    lambda s:contour([(0,.48),(.35,.78),(.47,.55),(.9,.8),(1.02,.82)],s))
-mix("heavy",1.875,.072,.16,.124,.07,1080,.52,.007,.058)
-mix("latch",1.88,25.71,.10,.075,.06,1750,.30,.006,.035)
-mix("pneumatic",2.055,.12,.39,.104,-.20,1810,.18,.035,.087)
-mix("latch",2.247,31.56,.11,.085,-.19,1740,.35,.006,.032)
-mix("motor",2.12,21.8,1.36,.13,.10,2200,.22,.15,.20,1.14,
-    lambda s:contour([(0,.35),(.40,.54),(.75,.76),(1.1,1.),(1.36,.66)],s))
-mix("hydraulic",2.44,29.1,1.2,.17,-.10,1250,.28,.12,.18,1.3,
-    lambda s:contour([(0,.42),(.48,.73),(.76,.9),(1.0,1.),(1.2,.65)],s))
-mix("pneumatic",2.72,1.69,.35,.095,.14,1810,.13,.02,.095)
-mix("latch",2.904,33.886,.10,.09,.16,1760,.30,.006,.033)
-mix("latch",3.401,47.45,.12,.12,-.19,2050,.24,.005,.035)
-mix("ratchet",3.46,1.925,.17,.105,.14,2260,.14,.008,.042)
+# Sample original pose tracks, then identify first travel and near-seat.
+# 2.5cm tolerance avoids mistaking the later shared stage descent for
+# individual assembly arrival. The sound does not imply extra moving parts.
+positions={k:[sample(v,t) for t in range(150)] for k,v in tracks.items() if k not in ("camera","key","strip")}
+spans=[]
 
-# ACT IV — unmistakable pit tool double-hit. Rear and front hub locks
-# land at 112 and 115 frames. Short, directional air-wrench recordings.
-# Mechanical stages build to a peak, then quickly give the reveal room.
-mix("heavy",3.678,.054,.19,.235,-.32,2500,.18,.006,.046)
-mix("air",3.793,1.953,.215,.225,.29,2600,.17,.008,.055)
-mix("ratchet",3.858,4.517,.16,.104,.19,2550,.18,.007,.040)
-mix("pneumatic",3.91,2.09,.25,.093,0,1550,.28,.025,.10)
-mix("piston",4.09,.89,.33,.082,0,730,.50,.037,.13)
-mix("latch",4.235,60.973,.11,.080,0,1520,.35,.006,.05)
 
-# ACT V — the tool bed has dropped back; the completed car gets a short
-# actual race-engine catch and flare. This is a historical F1 field
-# recording, not an SF-26 recording, cropped and softened for the reveal.
-# Audio starts only as the support table has finished lowering at 128/30.
-mix("f1start",4.273,.607,.727,.305,0,3650,.36,.026,.19,.79,
-    lambda s:contour([(0,.50),(.17,1.),(.46,.9),(.727,.48)],s),hp=55)
+def span(keys,phase_start=0,phase_end=115):
+    s=positions[keys[0]]
+    a,b=s[phase_start],s[phase_end]
+    start=next((i for i in range(phase_start,phase_end+1)
+                if math.dist(s[i],a)>.025),phase_start)
+    end=next((i for i in range(start,phase_end+1)
+              if math.dist(s[i],b)<=.025),phase_end)
+    return start,end,s
 
-# Short, inaudibly smooth boundary fade and true-peak headroom. Output gain
-# is fixed when rendering the AAC master, not a compressor across the arc.
-p=max(max(map(abs,L)),max(map(abs,R)))
-g=min(1.15,.85/max(p,.001))
+
+# Different real source textures correspond to large hydraulic movement,
+# smaller electric carriers, suspension/parts travel and close fitment.
+travel_source={
+    "heavy":("hydraulic",29.4,.081,1300,.42),
+    "lift":("lift",2.0,.059,1650,.25),
+    "light":("motor",21.9,.046,1800,.17),
+    "piston":("hydraulic",31.,.048,1600,.30),
+    "tool":("airlow",.1,.065,2000,.22),
+    "release":("pneumatic",1.68,.054,1750,.22),
+}
+contact_source={
+    "weight":("hydraulic",[5.025,5.28,4.76],.18,.126,1000,.70),
+    "socket":("socket",[1.46,2.22,3.72,4.41,5.07,5.71,6.42,7.06,7.71,8.41,9.06,9.76,10.36,11.12],.14,.079,2700,.18),
+    "tab":("latch",[.35,8.22,25.70,31.55,33.88,47.45,59.26,60.97],.105,.072,2350,.20),
+    "fastener":("ratchet",[.015,.655,1.925,2.58,3.215,3.86,4.523],.14,.087,2600,.18),
+    "brake":("ratchet2",[.13,1.23,2.23,3.26,4.40,4.93],.13,.091,2250,.25),
+    "gun":("airlow",[.965,1.375,1.745],.16,.176,2600,.22),
+    "quick":("heavy",[.075,.15,.355],.115,.15,2050,.33),
+    "release":("pneumatic",[.15,1.7,2.16],.14,.068,1600,.22),
+}
+
+
+def event(label,keys,travel="light",contact="tab",pan=0,weight=1.,phase_start=0,phase_end=115,contact_slip=0,variation=0):
+    start,seat,poses=span(keys,phase_start,phase_end)
+    assert seat>=start
+    t=max(0,(start-1)/30)
+    duration=max(.08,(seat-start+2.5)/30)
+    typ,ss,rms,lp,body=travel_source[travel]
+    # Frame-speed envelope reacts to real movement. A short overlap before
+    # the first threshold and into the next seat keeps the flow legible.
+    speeds=[math.dist(poses[i],poses[max(0,i-1)]) for i in range(150)]
+    peak=max(speeds[start:seat+1]+[.001])
+    def velocity(s):
+        frame=min(149,max(0,int((t+s)*30)))
+        a=max(0,frame-1)
+        b=min(150,frame+2)
+        v=sum(speeds[a:b])/(b-a)
+        return .22+.78*math.sqrt(min(1,v/peak))
+    mix(label+" travel","travel",keys,typ,t,ss+.073*(variation%7),duration,rms*weight,pan,lp,body,.022,.06,
+        .94+.027*(variation%5),velocity)
+    typ,choices,cd,level,lp,body=contact_source[contact]
+    sec=seat/30+contact_slip
+    # Contact at the seated frame, slight source pre-roll to align onset.
+    mix(label+" seat / latch","contact",keys,typ,max(0,sec-.02),choices[variation%len(choices)],
+        cd,level*weight,pan,lp,body,.004,.035,.95+.035*(variation%4))
+    spans.append({"group":label,"tracks":keys,"firstTravelFrame":start,"seatFrame":seat,
+                  "seatSeconds":round(seat/30,4),"contactOffsetSeconds":contact_slip})
+
+
+# One actual workshop recording maintains audible space underneath every
+# operation, but is well behind the close-up tool sounds.
+mix("Workshop continuous field ambience","ambient",[],"workshop",0,4.6,5,.054,0,2100,.22,.035,.16)
+
+# Physical groups: where objects share one motion (e.g. wing and endplates),
+# use one coordinated acoustic cue rather than counting invisible fasteners.
+groups=[
+ ("survival cell",["cell-core"],"heavy","weight",-.15,.93),
+ ("support table raises",["table"],"lift","tab",0,.72,0,100),
+ ("battery",["battery"],"heavy","socket",.24,.84),
+ ("lower cell structure",["cell-lower"],"lift","fastener",-.26,.86),
+ ("power unit / electric module",["v6","electric-P"],"heavy","weight",.11,1.17),
+ ("turbo / induction module",["turbo"],"light","socket",.11,.82),
+ ("gearbox",["gearbox"],"heavy","weight",.08,.94),
+ ("floor",["floor"],"lift","weight",.23,.86),
+ ("front suspension - near",["front-suspension-N"],"piston","fastener",-.34,.80),
+ ("front suspension - far",["front-suspension-P"],"piston","brake",.30,.75,0,115,.012),
+ ("cockpit",["cockpit"],"light","socket",0,.81),
+ ("rear suspension - near",["rear-suspension-N"],"piston","fastener",-.29,.80),
+ ("rear suspension - far",["rear-suspension-P"],"piston","brake",.31,.73,0,115,.012),
+ ("rear cell structure",["cell-rear"],"lift","weight",.10,.80),
+ ("Halo",["halo"],"light","socket",0,.78),
+ ("front brake - near",["brakes-N-F"],"light","brake",-.35,.72,0,115,-.008),
+ ("front brake - far",["brakes-P-F"],"light","socket",.34,.72,0,115,.014),
+ ("rear brake - near",["brakes-N-R"],"light","fastener",-.26,.70,0,115,-.020),
+ ("rear brake - far",["brakes-P-R"],"light","tab",.24,.72,0,115,.023),
+ ("sidepod / boards - near",["sidepods-N","boards-N"],"lift","tab",-.34,.79),
+ ("sidepod / boards - far",["sidepods-P","boards-P"],"lift","socket",.32,.78,0,115,.014),
+ ("engine cover / exhaust",["engine-cover","exhaust"],"heavy","weight",.05,.88),
+ ("camera assembly",["cameras"],"light","tab",.05,.55),
+ ("mirror - near",["mirrors-N"],"light","tab",-.36,.51),
+ ("mirror - far",["mirrors-P"],"light","socket",.36,.51,0,115,.014),
+ ("rear wing / endplates",["rear-wing","rear-plates-P","rear-plates-N"],"lift","fastener",.12,.84),
+ ("nose / front wing / endplates",["nose","front-wing","front-plates-P","front-plates-N"],"lift","socket",-.12,.86),
+ ("rain light",["rain-light"],"light","tab",.1,.55),
+ # Recorded low-pitched wheel-tool double-lock pairs. Four real wheel tracks.
+ ("rear wheel/hub - near",["rear-wheels-N"],"tool","gun",-.37,.97,0,115,.01),
+ ("rear wheel/hub - far",["rear-wheels-P"],"tool","quick",.34,.88,0,115,.025),
+ ("front wheel/hub - near",["front-wheels-N"],"tool","quick",-.31,.93,0,115,.01),
+ ("front wheel/hub - far",["front-wheels-P"],"tool","gun",.34,.97,0,115,.025),
+]
+for i,(label,keys,travel,contact,pan,weight,*phase) in enumerate(groups):
+    kwargs={}
+    if phase:
+        kwargs["phase_start"],kwargs["phase_end"]=phase[:2]
+        if len(phase)>2:
+            kwargs["contact_slip"]=phase[2]
+    event(label,keys,travel,contact,pan,weight,variation=i,**kwargs)
+
+# Retracting clamps and rams are separate motion phases in the animation.
+# Use actual stored frame ranges to derive pull-back starts/end points.
+for i,(label,keys,travel,a,b,pan,weight) in enumerate([
+    ("cell carrier withdraws",["rail-cell-core"],"release",16,30,-.13,.76),
+    ("power unit carrier withdraws",["rail-v6"],"release",42,54,.10,.88),
+    ("gearbox carrier withdraws",["rail-gearbox"],"release",57,69,.12,.84),
+    ("cockpit carrier withdraws",["rail-cockpit"],"release",68,79,0,.70),
+    ("cover carrier withdraws",["rail-engine-cover"],"release",93,105,.08,.75),
+    ("rear wheel rams withdraw",["ram-rear-wheels-N","ram-rear-wheels-P"],"piston",112,125,-.17,.84),
+    ("front wheel rams withdraw",["ram-front-wheels-N","ram-front-wheels-P"],"piston",115,127,.14,.84),
+    ("support table lowering",["table"],"lift",115,130,0,.86),
+]):
+    event(label,keys,travel,"release",pan,weight,phase_start=a,phase_end=b,variation=32+i)
+
+# Historical F1 recording: the actual engine only catches once the final
+# supports and wheel tools have withdrawn. It does not precede assembly.
+mix("Finished car engine catch","reveal",[],"f1start",4.32,.607,.68,.268,0,3650,.35,.023,.16,.79)
+
+# Peak-aware master keeps original motor impact hierarchy, and reduces
+# momentary multi-contact peaks without flattening the whole 5-second arc.
+peak=max(max(map(abs,L)),max(map(abs,R)))
+g=min(1.12,.86/max(peak,.001))
 pcm=array.array("h")
 for i,(l,r) in enumerate(zip(L,R)):
     env=smooth(0,.008,i/SR)*(1-smooth(4.94,5,i/SR))
@@ -154,4 +241,11 @@ with wave.open(str(out),"wb") as f:
     f.setframerate(SR)
     f.writeframes(pcm.tobytes())
 rms=math.sqrt(sum(x*x for x in pcm)/len(pcm))/32767
-print(f"5s stereo, RMS {20*math.log10(rms):.1f} dBFS, peak {20*math.log10(max(map(abs,pcm))/32767):.1f} dBFS")
+coverage={k for s in spans for k in s["tracks"]}
+report={"frameRate":30,"seconds":5,"motionGroups":spans,
+        "voices":sorted(cues,key=lambda c:c["start"]),"coveredTracks":sorted(coverage),
+        "uncoveredMotionTracks":sorted(set(positions)-coverage),
+        "scopeNote":"One coordinated acoustic event for parts sharing one motion; cues are educational sound design, not real factory sequence."}
+if len(sys.argv)>3:
+    Path(sys.argv[3]).write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+print(f"{len(spans)} motion groups, {len(coverage)} covered tracks, {len(cues)} voices, {len(report['uncoveredMotionTracks'])} uncovered; 5s stereo RMS {20*math.log10(rms):.1f} dBFS peak {20*math.log10(max(map(abs,pcm))/32767):.1f} dBFS")
