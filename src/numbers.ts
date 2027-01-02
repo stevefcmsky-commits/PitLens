@@ -1,5 +1,5 @@
 import {CanvasTexture,Mesh,MeshStandardMaterial,type Object3D,type Texture} from 'three'
-import {seasonNumbers,teamById,type Team,type TeamID} from './teams'
+import {seasonNumbers,teamById,type Team,type TeamID} from './teams.ts'
 
 type Driver={number:number,abbr:string,driver:string}
 
