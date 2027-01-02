@@ -8,7 +8,7 @@ APEXFORM is an independent, open-source interactive Formula 1 engineering playgr
 
 [![Ferrari SF-26 No. 44 in the 3D showroom](docs/showroom.jpg)](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&lang=en)
 
-**11 teams · 22 selectable driver cars (11 base 3D models) · 26 common component assemblies · 20 qualifying rounds · 440 recorded laps**
+**11 teams · 22 selectable driver cars (11 base 3D models) · 26 common component assemblies plus the Ferrari-specific FTM · 20 qualifying rounds · 440 recorded laps**
 
 ## Explore, engineer, race
 
@@ -16,7 +16,7 @@ APEXFORM is an independent, open-source interactive Formula 1 engineering playgr
 
 | Experience | Inside the experience |
 | --- | --- |
-| [3D showroom and technical tour](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&lang=en) | Interactive 360° car inspection, team and driver selection with rolling drive-out/drive-in transitions, cinematic assembly opening, guided camera chapters and independent component views. |
+| [3D showroom and technical tour](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&lang=en) | Interactive 360° car inspection, team and driver selection with rolling drive-out/drive-in transitions, cinematic assembly opening, guided camera chapters and independent component views. Clean slick-rubber material and the line-led APEXFORM presentation are used throughout the fleet. |
 | [Component teardown](https://stevefcmsky-commits.github.io/PitLens/#fer/parts/rear-wing?solo=1&split=90&lang=en) | Exploded and isolated assemblies with component names, descriptions, internal subassemblies and variable-speed mechanisms: V6, gearbox, suspension, brakes, cooling, floor and active wings. |
 | [Virtual wind tunnel](https://stevefcmsky-commits.github.io/PitLens/#fer/wind?lang=en) | Adjustable airspeed, volumetric smoke, streamlines, numerical velocity fields, measurement charts, and active-wing configuration comparison. |
 | [Assembly workshop](https://stevefcmsky-commits.github.io/PitLens/#wil/lab/build?lang=en) | Build the car in stages and explore the relationship between its mechanical systems. |
@@ -56,7 +56,7 @@ APEXFORM is an independent, open-source interactive Formula 1 engineering playgr
 
 ## Technical implementation
 
-- **Rendering:** TypeScript, Three.js and WebGL 2; on-demand vehicle assets and real-time mechanical animation.
+- **Rendering:** TypeScript, Three.js and WebGL 2; on-demand vehicle assets, real-time mechanical animation, and a lightweight mipmapped rubber microtexture that preserves original tyre markings and clean showroom surfaces.
 - **Aerodynamics:** precomputed three-dimensional lattice Boltzmann flow fields, two-dimensional potential-flow references and volume rendering; Python and CUDA support offline data processing.
 - **Simulation:** simplified four-wheel vehicle dynamics, tyre slip and thermal model, procedural/custom circuits, opponent path planning, brake-pressure assistance, rigid-body debris and measured lap timing.
 - **Connectivity:** WebRTC, PeerJS and an existing HTTPS relay for cross-device interaction; client-side race state interpolation and clock synchronisation.
