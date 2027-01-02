@@ -121,7 +121,7 @@ export class Practice {
   private context=this.map.getContext('2d')!
   private lastDraw=-1
   private timer?:LapTimer
-  get lapTiming(){return this.duel?.timer??this.timer}
+  get lapTiming(){return this.onlineMap?.timer??this.duel?.timer??this.timer}
   duel?:Duel
   /** Optional authoritative timing and rival positions for an online session. */
   onlineMap?:{timer:LapTimer,elapsed:()=>number,rivals:()=>readonly {x:number,z:number}[]}

@@ -3,6 +3,7 @@ import {RaceWire,inviteLink,raceRoom,validRoom,validKey,type LinkState} from './
 import {RaceClock,RaceTiming,snapshot,interpolate,result,type RaceSnapshot} from './race-sync'
 import {secret,relayURL} from './pitlink'
 import {Bench} from './bench'
+import {lapClock} from './driving-hud'
 import {currentRoute,selectRoute} from './route-menu'
 import {compileTrack,readTrack,trackSeed,type TrackDesign} from './custom-track'
 import {trackEditor} from './track-editor'
@@ -217,7 +218,26 @@ export class OnlineRace implements Experiment{
   }
   render(){
     const {hud,deck}=this.ui
-    hud.innerHTML='<div class="online-hud"><div class="online-top"><div><small>PITLENS / HEAD TO HEAD</small><b data-online="rank">P–</b><span data-online="status"></span></div><div class="online-time"><small data-online="lap">LAP 1</small><b data-online="time">0:00.000</b><span data-online="sector">S1</span></div></div><div class="online-count" hidden><div class="online-lights">'+Array(5).fill('<i></i>').join('')+'</div><b></b></div><div class="online-dash"><small data-online="connection"></small><div class="online-revs"><i></i></div><div class="online-speed"><strong data-online="speed">0</strong><span>KM/H</span><b data-online="gear">1</b><small>GEAR</small></div><div class="online-ers"><b>ERS</b><i><em></em></i><span data-online="energy">100%</span></div><div class="online-inputs"><span>THR <i><em></em></i></span><span>BRK <i><em></em></i></span></div></div></div>'
+    hud.innerHTML=`<div class="online-hud" aria-label="Race instruments">
+      <div class="online-top">
+        <section class="online-position"><small>POSITION / 02</small><b data-online="rank">P–</b><span data-online="status"></span><small class="online-link" data-online="connection">OFFLINE</small></section>
+        <section class="online-time" aria-label="${t('实测圈速和分段计时','Measured lap and sector timing')}">
+          <header><small data-online="lap">LAP 1 / 1</small><small data-online="sector">S1</small></header>
+          <div class="online-clock"><small data-online="clock-label">${t('当前圈','CURRENT LAP')}</small><b data-online="time">0:00.000</b></div>
+          <div class="online-sector-grid">${[1,2,3].map(i=>`<div data-online-split="${i}" data-state="pending"><small>S${i}</small><output>—</output><i><em></em></i></div>`).join('')}</div>
+          <div class="online-history"><span>${t('上一圈','LAST')} <b data-online="last">—</b></span><span>${t('最佳','BEST')} <b data-online="best">—</b></span></div>
+          <footer><small data-online="validity">${t('有效圈','VALID')}</small><span>${t('比赛','RACE')} <b data-online="race-time">0:00.000</b></span></footer>
+        </section>
+      </div>
+      <div class="online-count" hidden><div class="online-lights">${Array(5).fill('<i></i>').join('')}</div><b></b></div>
+      <div class="online-dash">
+        <div class="online-rev-head"><small>RPM</small><output data-online="rpm">3,500</output><small data-online="drive-mode">AUTO</small></div>
+        <div class="online-revs"><i></i></div>
+        <div class="online-speed"><strong data-online="speed">0</strong><span>KM/H</span><b data-online="gear">1</b><small>GEAR</small></div>
+        <div class="online-ers"><b>ERS</b><span data-online="energy">100%</span><output data-online="power">0 kW</output><i><em></em></i></div>
+        <div class="online-inputs"><span>THR <i><em></em></i></span><span>BRK <i><em></em></i></span></div>
+      </div>
+    </div>`
     this.practice.attach(hud,()=>{})
     const map=hud.querySelector<HTMLButtonElement>('.course-map')!
     map.onclick=null;map.tabIndex=-1;map.setAttribute('aria-disabled','true');map.title=t('联机固定赛道','Fixed multiplayer circuit')
@@ -270,14 +290,39 @@ export class OnlineRace implements Experiment{
     const rival=this.remote,at=Math.max(0,this.progress)
     const rtt=this.clock.rtt
     const rank=this.finish!==null&&rival?.finish!==null&&rival?.finish!==undefined?(result(this.finish,this.penalty,rival.finish,rival.penalty)==='win'?'P1':result(this.finish,this.penalty,rival.finish,rival.penalty)==='tie'?'TIE':'P2'):rival&&this.mode==='race'?(at>=rival.progress?'P1':'P2'):'P–'
-    put('status',this.status());put('rank',rank);put('time',fmt(this.finish??this.elapsed));put('sector','S'+this.timer.sector);put('lap','LAP '+Math.min(this.laps,this.timer.number)+' / '+this.laps);put('track-name',this.trackName)
+    const completed=this.finish!==null,timer=this.timer,splits=timer.splits
+    const valid=completed?splits.lastValid:timer.valid
+    const current=completed?splits.last: splits.current
+    const delta=completed?splits.lastDeltas:splits.deltas
+    put('status',this.status());put('rank',rank);put('time',completed?lapClock(timer.last||null):lapClock(timer.elapsed))
+    put('race-time',lapClock(this.finish??this.elapsed));put('clock-label',completed?t('最后一圈','FINAL LAP'):t('当前圈','CURRENT LAP'))
+    put('sector','S'+(completed?3:timer.sector));put('lap','LAP '+Math.min(this.laps,timer.number)+' / '+this.laps);put('track-name',this.trackName)
+    put('last',timer.number>1?(timer.last?lapClock(timer.last):t('无效','INVALID')):'—')
+    put('best',timer.best?lapClock(timer.best):'—');put('validity',valid?t('有效圈','VALID'):t('无效圈','INVALID'))
+    const timing=hud.querySelector<HTMLElement>('.online-time')
+    if(timing){
+      timing.dataset.valid=String(valid)
+      for(let i=0;i<3;i++){
+        const cell=timing.querySelector<HTMLElement>('[data-online-split="'+(i+1)+'"]')!
+        const v=current[i],d=delta[i]
+        const progress=completed?1:Math.max(0,Math.min(1,timer.progress*3/timer.length-i))
+        cell.dataset.state=!valid?'invalid':v!==null?(d===null?'first':d<-.0005?'best':d>.0005?'slower':'equal'):i+1===timer.sector?'running':'pending'
+        textAt(cell.querySelector('output'),v===null?'—':v.toFixed(3))
+        const bar=cell.querySelector<HTMLElement>('em')!
+        bar.style.transform='scaleX('+progress+')'
+      }
+    }
     put('connection',this.verifiedLink?(this.wire?.kind??'P2P')+' / '+(Number.isFinite(rtt)?Math.round(rtt)+' ms':'SYNC'):'OFFLINE')
     put('info',this.info)
     put('gear',String(b.gear));put('speed',String(Math.round(b.speed)));put('energy',Math.round(b.energy/4*100)+'%')
+    put('rpm',Math.round(b.rpm).toLocaleString('en-US'));put('power',(b.electricKW>0?'+':'')+Math.round(b.electricKW)+' kW')
+    put('drive-mode',b.boost?t('释放','BOOST'):b.straight?t('直线','STRAIGHT'):b.auto?'AUTO':'MAN')
+    const dash=hud.querySelector<HTMLElement>('.online-dash')
+    if(dash){dash.dataset.power=b.electricKW>0?'deploy':b.electricKW<0?'recover':'idle';dash.dataset.boost=String(b.boost||b.straight)}
     put('you-time',fmt(this.finish??this.elapsed));put('rival-time',fmt(rival?.finish??rival?.time??null))
     put('you-penalty','+'+this.penalty+'s');put('rival-penalty','+'+(rival?.penalty??0)+'s')
     const width=(root:HTMLElement,sel:string,v:number)=>{const el=root.querySelector<HTMLElement>(sel);if(el)el.style.transform='scaleX('+Math.max(0,Math.min(1,v))+')'}
-    width(hud,'.online-revs i',b.rpm/12000);width(hud,'.online-ers em',b.energy/4)
+    const revs=hud.querySelector<HTMLElement>('.online-revs i');if(revs)revs.style.clipPath='inset(0 '+(100-100*Math.max(0,Math.min(1,b.rpm/12000)))+'% 0 0)';width(hud,'.online-ers em',b.energy/4)
     width(hud,'.online-inputs span:first-child em',b.throttle);width(hud,'.online-inputs span:last-child em',b.brake)
     width(panel,'.online-progress label:first-child em',this.finish===null?at/this.distance:1)
     width(panel,'.online-progress label:last-child em',rival?.finish===null||rival?.finish===undefined?(rival?.progress??0)/this.distance:1)
