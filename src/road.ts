@@ -27,7 +27,7 @@ export class Road {
   private points?:CoursePoint[]
   private signs=brakeSigns()
   private stripe=new T.ShaderMaterial({
-    uniforms:{signs:{value:this.signs},wet:{value:0},service:{value:0},day:{value:1},dusk:{value:0},sun:{value:sunVector(14)}},
+    uniforms:{signs:{value:this.signs},wet:{value:0},rain:{value:0},snow:{value:0},service:{value:0},day:{value:1},dusk:{value:0},sun:{value:sunVector(14)}},
     side:T.DoubleSide,transparent:true,depthWrite:true,
     vertexShader:`varying vec2 road,world;
       void main(){
@@ -37,7 +37,7 @@ export class Road {
       }`,
     fragmentShader:`varying vec2 road,world;
       uniform sampler2D signs;
-      uniform float wet,service,day,dusk;
+      uniform float wet,rain,snow,service,day,dusk;
       uniform vec3 sun;
       ${landGLSL}
       float line(float d,float w){
@@ -77,15 +77,35 @@ export class Road {
           float box=step(46.,x)*step(x,112.)*(line(abs(z-2.60),.10)+line(abs(z-4.25),.10)+line(min(abs(x-46.),abs(x-112.)),.10)*step(2.6,z)*step(z,4.25));
           color=mix(color,vec3(.15,.31,.32),min(1.,edge+box)*.83);
         }
-        // Water film reflects the sky at shallow viewing angles. Irregular
-        // patches follow road coordinates and fade out before the grass.
+        // Water film collects in low road texture and changes the BRDF.
+        // Schlick Fresnel preserves the dark dry/wet distinction at normal
+        // incidence, while a GGX-like microfacet lobe gives grazing sheen.
         if(z<6.7){
-          float pools=smoothstep(.26,.68,tvNoise(road*vec2(.025,1.3))*.75+tvNoise(road*vec2(.10,3.4))*.25);
-          vec3 viewDir=normalize(cameraPosition-vec3(world.x,0.,world.y));
-          float sheen=pow(1.-abs(viewDir.y),4.2);
-          float reflectedSun=pow(max(0.,dot(reflect(-sun,vec3(0,1,0)),viewDir)),48.);
-          color*=1.-wet*.40;
-          color+=wet*(tvHaze(day,dusk,wet)*(.06+.20*pools)*sheen+vec3(.54,.35,.19)*.22*reflectedSun*day)*(1.-smoothstep(5.7,6.6,z));
+          float paved=1.-smoothstep(5.7,6.6,z);
+          float relief=tvNoise(road*vec2(.036,.82))*.70+tvNoise(road*vec2(.24,1.75))*.30;
+          float pools=smoothstep(relief-.075,relief+.035,wet*.82+.05)*smoothstep(.18,.58,wet);
+          float film=smoothstep(0.,.48,wet);
+          vec3 viewDir=normalize(cameraPosition-vec3(world.x,-.008,world.y));
+          float grit=tvGrain(road,41.);
+          float detailFade=1.-smoothstep(.025,.28,max(fwidth(road.x),fwidth(road.y)));
+          vec3 n=normalize(vec3((grit-.5)*.075*detailFade,1.,(aggregate-.5)*.09*detailFade));
+          n=mix(n,vec3(0.,1.,0.),pools*.84);
+          float rough=mix(.82,mix(.35,.12,pools),film);
+          float cosV=max(.02,dot(n,viewDir)),fresnel=.022+.978*pow(1.-cosV,5.);
+          vec3 reflected=reflect(-viewDir,n),halfDir=normalize(viewDir+sun);
+          float nh=max(0.,dot(n,halfDir)),a=rough*rough,a2=a*a;
+          float distribution=a2/(3.14159*pow(max(.014,nh*nh*(a2-1.)+1.),2.));
+          float cloud=max(rain*.94,wet*.26),direct=(day+.35*dusk)*(1.-cloud*.92);
+          vec3 sky=mix(vec3(.025,.042,.075),mix(vec3(.39,.51,.68),vec3(.66,.35,.16),dusk*.72),day+.22*dusk);
+          sky=mix(sky,vec3(.37,.43,.48)*(.12+.88*day),cloud*.83);
+          sky*=.62+.38*exp(-max(0.,reflected.y)*2.6);
+          vec3 sunlight=mix(vec3(1.,.88,.68),vec3(1.,.47,.18),dusk*.78);
+          color*=1.-paved*film*(.21+.25*pools);
+          color+=paved*(sky*fresnel*(.024+film*(.23+.29*pools)) + sunlight*min(.42,distribution*.023)*direct*(.09+film*.52));
+          // On the lit track at night, wet patches pick up narrow lamp glints
+          // without adding a painted reflection to every square of asphalt.
+          float lampGlint=exp(-pow((mod(x+32.,64.)-32.)/7.5,2.));
+          color+=vec3(.18,.26,.36)*lampGlint*fresnel*film*(1.-day)*paved*(.3+pools*.7);
         }
         if(z>59.){
           // A canopy, tiers of spectators and a lit pit building share
@@ -134,10 +154,24 @@ export class Road {
         // Daytime is a warmer, legible road, not a brightened night palette.
         if(z<6.05){
           float lamp=exp(-pow((mod(x+32.,64.)-32.)/13.5,2.));
-          color*=.38+.95*day+.32*dusk+.46*lamp*(1.-day)*(1.-dusk*.5);
+          float cloud=max(rain*.90,wet*.26);
+          color*=.35+.93*day*(1.-cloud*.29)+.31*dusk+.62*lamp*(1.-day)*(1.-dusk*.5);
         }
         if(z>20.)color*=.38+day*.92+dusk*.28;
         if(z<8.)color=mix(color,color*vec3(1.14,1.02,.83),dusk*.38);
+        // Snow accumulation is continuous; the main racing line wears thinner
+        // than runoff and shoulders. Filter subpixel crystal grain at speed.
+        if(snow>.001&&z<8.){
+          float drift=.62*tvNoise(road*vec2(.025,.33))+.27*tvNoise(road*vec2(.18,1.47))+.11*tvNoise(road*vec2(2.1,3.3));
+          float laneWear=exp(-pow((road.y-ideal)*.42,2.));
+          float masses=snow*(.76+.43*drift)*(1.-.33*laneWear);
+          float cover=smoothstep(.021,.73,masses);float crystals=tvGrain(road,116.);
+          float compact=smoothstep(.36,.85,snow)*laneWear;
+          vec3 snowColor=mix(vec3(.66,.70,.75),vec3(.41,.47,.54),compact*.42);
+          snowColor*=.91+.13*drift+.12*(crystals-.5);
+          snowColor*=.26+.97*day*(1.-rain*.27)+.24*dusk;
+          color=mix(color,snowColor,cover);
+        }
         color=mix(color,tvHaze(day,dusk,wet),.77*smoothstep(75.,660.,distanceToEye));
         float fade=1.-smoothstep(425.,680.,distanceToEye);
         float alpha=z>20.?fade:fade*(1.-smoothstep(6.2,8.,z));
@@ -159,7 +193,7 @@ export class Road {
     this.scenery=new TrackScenery(this.mesh)
     scene.add(this.mesh)
   }
-  weather(wet:number,service:boolean,day=1,dusk=0,sun=sunVector(14)){this.stripe.uniforms.wet.value=wet;this.stripe.uniforms.service.value=+service;this.stripe.uniforms.day.value=day;this.stripe.uniforms.dusk.value=dusk;this.stripe.uniforms.sun.value.copy(sun);this.scenery.weather(sun,day,wet)}
+  weather(wet:number,service:boolean,day=1,dusk=0,sun=sunVector(14),rain=0,snow=0){this.stripe.uniforms.wet.value=wet;this.stripe.uniforms.rain.value=rain;this.stripe.uniforms.snow.value=snow;this.stripe.uniforms.service.value=+service;this.stripe.uniforms.day.value=day;this.stripe.uniforms.dusk.value=dusk;this.stripe.uniforms.sun.value.copy(sun);this.scenery.weather(sun,day,wet)}
   sync(course:Course,x:number,z:number){
     const points=course.points
     if(this.points!==points){

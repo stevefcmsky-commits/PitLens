@@ -2,7 +2,7 @@ import {convoyTravel,garageDistance} from './showroom-drive'
 import {bodyDrop} from './stance'
 import * as T from 'three'
 import {lighting, platform, ShowroomLighting, tunnelFloor} from './stage-light'
-import {CircuitLighting,sunVector,trackLightState,type TrackLight} from './track-visuals'
+import {CircuitLighting,trackLightState,type TrackLight} from './track-visuals'
 import {resumeTravel,slowTravel,wing} from './wing'
 import {Car, offsets, type Part} from './car'
 import {type Team,type TeamID} from './teams'
@@ -54,9 +54,7 @@ export class Studio{
   get fleet(){return [this.car,...this.rivals]}
   private ports:DOMRect[]=[]
   shadow=shadowPlane()
-  private sunShadow=this.shadow.clone()
   private circuitLighting:CircuitLighting
-  private sunDirection=new T.Vector3()
   private swap?:{next:Car;shadow:ReturnType<typeof shadowPlane>;ready:boolean;start:number;waiting:number;distance:number;skip:boolean;resolve:()=>void}
   get showroomSwitching(){return !!this.swap}
   skipShowroomSwap(){if(this.swap)this.swap.skip=true}
@@ -143,10 +141,9 @@ export class Studio{
     this.renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
     this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.07
     this.renderer.setClearColor(0,0)
-    this.sunShadow.material=this.shadow.material.clone();this.sunShadow.visible=false;this.sunShadow.renderOrder=-4
-    this.scene.add(this.shadow,this.sunShadow,this.floor,this.belt)
+    this.scene.add(this.shadow,this.floor,this.belt)
     this.lights=lighting(this.scene,this.renderer)
-    this.circuitLighting=new CircuitLighting(this.scene,this.lights)
+    this.circuitLighting=new CircuitLighting(this.scene,this.renderer,this.lights)
     this.showroom=new ShowroomLighting(this.scene,this.renderer,this.floor,this.lights)
     this.car=new Car(team)
     this.scene.add(this.car.root)
@@ -712,19 +709,12 @@ export class Studio{
       const pose=[this.explode,this.aero,this.car.flip,this.angle,this.car.root.rotation.y,this.active,this.ghost,this.swap?.next.root.position.x,this.car.root.position.x].join('|')
       this.showroom.apply(this.car.root,this.floor.visible,pose,w,this.swap?.next.root)
     }else this.showroom.clear()
-    if(track)this.circuitLighting.apply(track)
+    if(track)this.circuitLighting.apply(track,this.car.root,w)
     ;(this.floor.material as T.ShaderMaterial).uniforms.color.value.set(this.car.team.accent)
     this.shadow.rotation.z=this.car.root.rotation.y
     this.shadow.visible=this.rig.elevation>-.015&&!this.solo
-    this.sunShadow.visible=!!track&&track.day>.12&&track.rain<.65&&this.shadow.visible
-    if(track&&this.sunShadow.visible){
-      const sun=sunVector(track.hour,this.sunDirection),reach=Math.min(2.5,.64/Math.max(.22,sun.y))
-      this.sunShadow.position.copy(this.car.root.position);this.sunShadow.position.x-=sun.x*reach;this.sunShadow.position.z-=sun.z*reach;this.sunShadow.position.y=-.004
-      this.sunShadow.rotation.z=this.car.root.rotation.y;this.sunShadow.scale.set(1.12,1.20,1)
-      this.sunShadow.material.opacity=(.22+.31*track.day)*(1.-track.rain*.88)
-    }
     if(this.swap){this.swap.shadow.visible=this.shadow.visible;this.swap.shadow.rotation.z=this.shadow.rotation.z}
-    this.shadow.material.opacity=clamp(1-this.explode*1.5,0,1)*(this.active?.35:1)
+    this.shadow.material.opacity=clamp(1-this.explode*1.5,0,1)*(this.active?.35:1)*(track?.day&&track.rain<.45?.72:1)
     if(this.view==='compare'&&this.rivals.length){
       const ports=this.compareRects(),cars=this.fleet
       if(ports.length!==cars.length||!ports[0].width||!ports[0].height)return
