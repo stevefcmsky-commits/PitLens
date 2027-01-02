@@ -1,0 +1,12 @@
+Track scenery material sources — Poly Haven (CC0 1.0 Universal)
+https://polyhaven.com/license
+
+Concrete Wall 009 — https://polyhaven.com/a/concrete_wall_009
+API: https://api.polyhaven.com/files/concrete_wall_009
+Original 1K JPEG MD5: Diffuse 183930f83ca9b70797b1226833d64bf3; OpenGL normal 68c543079c71fd14e9f0b38b126eb116; Roughness 4b5da97ce2a223738a67457ff9b75081.
+
+Corrugated Iron 02 — https://polyhaven.com/a/corrugated_iron_02
+API: https://api.polyhaven.com/files/corrugated_iron_02
+Original 1K JPEG MD5: Diffuse 0437ba7acc3a60e9a00245580ae7e10b; OpenGL normal e3a9b41f29a5dee9f0835bddb440efbd; Roughness b9805d0c5bb683b03ba14c0b4217e2a4.
+
+The original six maps were downloaded once and all MD5 values were verified. Downsampled to 512px colour/normal, 256px roughness and converted to WebP; total 42,156 bytes. No external runtime request. Buildings, seats, people, signs, trees and fence geometry / foliage sprites are independently procedural approximations, not replicas of a named circuit.
