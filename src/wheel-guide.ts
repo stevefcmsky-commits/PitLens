@@ -3,6 +3,7 @@ import {lock,gearLabel,pitSpeedLimit,type Bench} from './bench'
 import type {Studio} from './studio'
 import {icon,t} from './ui'
 import {wheelControls,type WheelControl} from './wheel-controls'
+import {missions,WheelTraining,type WheelMission} from './wheel-training'
 
 // The function map is illustrative. Use each model's own LCD, hub and rim
 // positions. A paddle sits behind the grip; the screen is on its own layer.
@@ -19,6 +20,20 @@ function stations(){
     {name:t('转向握把','Steering'),id:'STEERING',angle:-163,
       text:t('拖动握把，松手回正。低速时从中位向任一侧可转半圈，左右打满合计一圈。高速会降低键盘和摇杆的转向幅度。','Drag the rim and release to centre. At low speed the simulated wheel turns half a turn each way. Keys and sticks get gentler at speed.')}
   ]
+}
+
+
+const missionCopy:Record<WheelMission,()=>{title:string,goal:string,tag:string}>={
+  pit:()=>({title:t('进站限速','Pit lane'),goal:t('开启限速器，按住 W 油门。将车速稳定在 74–80 km/h 至少 0.9 秒。','Arm the limiter and hold W. Sustain 74–80 km/h for 0.9 seconds.'),tag:'01 / PIT LIMIT'}),
+  shift:()=>({title:t('手动升挡','Shift timing'),goal:t('切换手动，按住 W。9000 RPM 以上拉右侧升挡拨片，让转速下降。','Switch to manual, hold W and pull the right paddle above 9,000 rpm.'),tag:'02 / SHIFT WINDOW'}),
+  brake:()=>({title:t('制动与锁死','Brake test'),goal:t('前轴制动平衡设为 57.5%。加速到 100 km/h 后按住 S 制动，以停车距离和锁死时长评估。','Set 57.5% front bias. Accelerate to 100 km/h, then brake with S. Measure stopping distance and lock time.'),tag:'03 / BRAKE LOAD'}),
+  energy:()=>({title:t('能量释放','Deployment'),goal:t('开启增强释放，按住 W。实际电功率超过 100 kW 持续 0.7 秒，同时消耗电池能量。','Enable deployment and hold W. Sustain more than 100 kW for 0.7 seconds while using battery energy.'),tag:'04 / ERS'})
+}
+const phases:Record<string,[string,string]>={
+ ready:['点击开始，从静止重新测试。','Start a fresh run.'],arm:['先开启进站限速器。','Arm the pit limiter.'],accelerate:['按住 W 加速，观察仪表。','Hold W and watch the LCD.'],
+ slow:['先制动回到限速范围。','Brake back to the permitted speed.'],hold:['继续保持。','Maintain the target.'],manual:['切换为手动换挡。','Select manual shifting.'],
+ shift:['现在升挡！','Upshift now.'],bias:['把前轴平衡调为 57.5%。','Set 57.5% front brake bias.'],brake:['松开油门，按 S 制动。','Release throttle and brake with S.'],
+ stopping:['测量制动距离及锁死。','Measuring distance and wheel lock.'],passed:['通过 · 基于实际仿真状态','Passed · measured simulation'],retry:['未通过，可重新测试。','Retry the run.'],timeout:['超时，请重试。','Timed out. Try again.'],running:['开始操作。','Begin the task.'],boost:['开启增强释放请求。','Enable deployment.']
 }
 
 type Action='up'|'down'|'auto'|'forward'|'back'|'reset'|'wing'|'assist'|'exit'
@@ -38,6 +53,10 @@ export class WheelGuide{
   private compact=false
   private pulse?:Animation
 
+  private training=new WheelTraining()
+  private trainingActive=true
+  private trainClock=0
+  private trainFeedback=''
   private chosen=-1
   private controls:WheelControl[]=[]
   private controlButtons:HTMLButtonElement[]=[]
@@ -74,6 +93,7 @@ export class WheelGuide{
   }
 
   private showControl(i:number,activate=false){
+    this.trainingActive=false
     const c=this.controls[i];if(!c)return
     this.chosen=i
     this.picker.value=String(i)
@@ -137,12 +157,30 @@ export class WheelGuide{
     this.info=this.root.querySelector('.wg-info')!
     this.controlButtons=Array.from(this.root.querySelectorAll('.wg-control'))
     this.picker=this.root.querySelector('.wg-picker')!
-    this.picker.onchange=()=>{const v=this.picker.value;if(v.startsWith('p'))this.select(+v.slice(1));else if(v)this.showControl(+v);else this.select(this.index)}
+    this.picker.onchange=()=>{const v=this.picker.value;if(v.startsWith('m'))this.showMission(missions[+v.slice(1)]);else if(v.startsWith('p'))this.select(+v.slice(1));else if(v)this.showControl(+v);else this.select(this.index)}
     this.root.onclick=e=>{
       const el=(e.target as Element).closest('button')
       if(!el)return
-      const {page,guide,wheelControl,wheelStep,wheelNav}=el.dataset
-      if(wheelControl!=null){this.showControl(+wheelControl,true);return}
+      const {page,guide,wheelControl,wheelStep,wheelNav,train}=el.dataset
+      if(train){
+        if(train==='start'){if(this.b.straight)this.act('wing');if(!this.b.brakeAssist)this.act('assist');this.training.start(this.b);this.trainClock=performance.now();this.trainFeedback='';this.showMission(this.training.mission,true)}
+        else if(train==='next')this.showMission(missions[(missions.indexOf(this.training.mission)+1)%missions.length])
+        else if(train==='pit')this.b.pitLimiter=!this.b.pitLimiter
+        else if(train==='boost')this.b.boost=!this.b.boost
+        else if(train==='manual'&&this.b.auto)this.act('auto')
+        else if(train==='bias-back')this.act('back')
+        else if(train==='bias-forward')this.act('forward')
+        this.update();this.s.changed=true;return
+      }
+      if(wheelControl!=null){
+        if(this.trainingActive){
+          const i=+wheelControl,c=this.controls[i];this.chosen=i
+          this.controlButtons.forEach((button,j)=>button.dataset.selected=String(i===j))
+          this.trainFeedback=c.label
+          this.changeControl(i)
+        }else this.showControl(+wheelControl,true)
+        return
+      }
       if(wheelNav!=null){this.showControl(+wheelNav);return}
       if(wheelStep!=null){if(+wheelStep===0){this.positions[this.chosen]=0;this.update()}else this.changeControl(this.chosen,+wheelStep);return}
       if(page!=null){
@@ -169,17 +207,18 @@ export class WheelGuide{
   render(){
     this.pages=stations()
     const text=(selector:string,copy:string)=>this.root.querySelector(selector)!.textContent=copy
-    text('.wg-head small',t('方向盘导览','WHEEL GUIDE'))
+    text('.wg-head small',t('方向盘实训','WHEEL GUIDE · ENGINEER LAB'))
     this.root.querySelector('[data-guide=exit]')!.innerHTML=t('退出导览','Exit guide')+icon('X',15)
     text('.wg-note span',t('拖动方向盘转向 · 点选标记试用控件','Drag the wheel to steer · Select a marker to try a control'))
     text('.wg-note small',t('功能示意 / 各车队键位有差异','Illustration / layouts vary by team'))
     this.root.setAttribute('aria-label',t('互动方向盘','Interactive steering wheel'))
     this.picker.setAttribute('aria-label',t('选择实体控件','Choose physical control'))
-    this.picker.innerHTML='<optgroup label="'+t('基础导览','Overview')+'">'+this.pages.map((p,i)=>'<option value="p'+i+'">'+p.name+'</option>').join('')+'</optgroup><optgroup label="'+t('实体控件','Physical controls')+' · '+this.controls.length+'">'+this.controls.map((c,i)=>'<option value="'+i+'">'+String(i+1).padStart(2,'0')+' · '+c.label+'</option>').join('')+'</optgroup>'
+    this.picker.innerHTML='<optgroup label="'+t('任务实训','Engineer missions')+'">'+missions.map((m,i)=>'<option value="m'+i+'">'+missionCopy[m]().title+'</option>').join('')+'</optgroup><optgroup label="'+t('基础导览','Overview')+'">'+this.pages.map((p,i)=>'<option value="p'+i+'">'+p.name+'</option>').join('')+'</optgroup><optgroup label="'+t('实体控件','Physical controls')+' · '+this.controls.length+'">'+this.controls.map((c,i)=>'<option value="'+i+'">'+String(i+1).padStart(2,'0')+' · '+c.label+'</option>').join('')+'</optgroup>'
     this.root.querySelector('.wg-note span')!.textContent=t('直接点击方向盘按键、旋钮、拨片 · 拖动握把转向','Click buttons, knobs and paddles · Drag grips to steer')
-    if(this.chosen>=0)this.showControl(this.chosen);else this.select(this.index)
+    if(this.trainingActive)this.showMission(this.training.mission,true);else if(this.chosen>=0)this.showControl(this.chosen);else this.select(this.index)
   }
   private select(i:number){
+    this.trainingActive=false
     this.chosen=-1
     this.picker.value='p'+i
     this.controlButtons.forEach(el=>el.dataset.selected='false')
@@ -210,7 +249,52 @@ export class WheelGuide{
     this.update()
     this.s.changed=true
   }
+
+  private showMission(m:WheelMission,preserve=false){
+    if(!preserve){this.training.select(m);this.trainFeedback=''}
+    this.trainingActive=true;this.chosen=-1
+    this.picker.value='m'+missions.indexOf(m)
+    this.controlButtons.forEach(el=>el.dataset.selected='false')
+    const c=missionCopy[m]()
+    // Explicit simulator shortcuts do not invent proprietary wheel mappings.
+    const shortcuts=m==='pit'?'<button data-train="pit"></button>':
+      m==='shift'?'<button data-train="manual"></button>':
+      m==='brake'?'<button data-train="bias-back">− 0.5%</button><button data-train="bias-forward">+ 0.5%</button>':
+      '<button data-train="boost"></button>'
+    this.info.innerHTML='<div class="wg-sheet wg-mission"><div class="wg-mission-tabs">'+missions.map((id,i)=>'<button data-mission="'+i+'" aria-label="'+missionCopy[id]().title+'" aria-pressed="'+(id===m)+'">'+String(i+1).padStart(2,'0')+'</button>').join('')+'</div><small class="wg-id">'+c.tag+' · '+t('真实仿真反馈','LIVE SIMULATION')+'</small><h2>'+c.title+'</h2><p>'+c.goal+'</p><div class="wg-reading"><b></b><span></span></div><div class="wg-progress"><i></i></div><div class="wg-mission-stat"><span></span><span></span></div><div class="wg-status"><span role="status"></span></div><small class="wg-shortcut-label">'+t('试车台快捷控制 · 非专有 ECU 映射','Rig shortcuts · not proprietary ECU mappings')+'</small><div class="wg-actions">'+shortcuts+'</div></div><div class="wg-nav"><button data-train="start">'+t('开始 / 重试','Start / retry')+'</button><button data-train="next">'+t('下一任务','Next mission')+icon('ChevronRight',16)+'</button></div>'
+    this.info.querySelectorAll<HTMLButtonElement>('[data-mission]').forEach(button=>button.onclick=()=>this.showMission(missions[+button.dataset.mission!]))
+    this.value=this.info.querySelector('.wg-reading b')!
+    this.sub=this.info.querySelector('.wg-reading span')!
+    this.hint=this.info.querySelector('.wg-status span')!
+    this.update();this.s.changed=true
+  }
+  private updateTraining(){
+    const now=performance.now(),sample=this.training.update(this.b,(now-this.trainClock)/1000)
+    this.trainClock=now
+    const b=this.b,m=this.training.mission
+    const write=(el:Element|null,text:string)=>{if(el&&el.textContent!==text)el.textContent=text}
+    const writeButton=(id:string,label:string,selected:boolean)=>{
+      const el=this.info.querySelector('[data-train="'+id+'"]')
+      write(el,label);el?.setAttribute('aria-pressed',String(selected))
+    }
+    const braking=sample.secondary>0&&m==='brake'
+    write(this.value,m==='brake'?sample.value.toFixed(1):String(Math.round(sample.value)))
+    write(this.sub,m==='pit'?'km/h':m==='shift'?'RPM':m==='brake'?braking?'m':t('% 前轴','% FRONT'):'kW')
+    const stats=this.info.querySelectorAll('.wg-mission-stat span')
+    write(stats[0],m==='pit'?t('目标 80 km/h','TARGET 80 km/h'):m==='shift'?t('挡位 ','GEAR ')+gearLabel(b.gear):m==='brake'?t('制动起始 ','BRAKE ENTRY ')+Math.round(sample.secondary)+' km/h':t('电池 ','BATTERY ')+Math.round(b.energy/4*100)+'%')
+    write(stats[1],m==='pit'?sample.secondary.toFixed(1)+' s / 0.9 s':m==='shift'?(b.auto?'AUTO':'MAN'):m==='brake'?t('锁死 ','LOCK ')+sample.locked.toFixed(2)+' s':t('实际功率','ACTUAL POWER'))
+    const state=this.info.querySelector('.wg-mission') as HTMLElement
+    state.dataset.status=sample.status
+    const progress=this.info.querySelector('.wg-progress i') as HTMLElement
+    progress.style.width=(sample.status==='passed'?100:Math.round(sample.progress*100))+'%'
+    write(this.hint,t(...(phases[sample.phase]??phases.running))+(this.trainFeedback?' · '+this.trainFeedback:''))
+    writeButton('pit',t('限速器 ','Limiter ')+(b.pitLimiter?'ON':'OFF'),b.pitLimiter)
+    writeButton('manual',b.auto?t('切换手动','Select manual'):t('手动激活','Manual active'),!b.auto)
+    writeButton('boost',t('增强释放 ','Deploy ')+(b.boost?'ON':'OFF'),b.boost)
+  }
+
   update(){
+    if(this.trainingActive){this.updateTraining();return}
     if(this.chosen>=0){this.updateControl();return}
     const b=this.b,i=this.index,d=b.dynamics
     const write=(el:Element,str:string)=>{if(el.textContent!==str)el.textContent=str}

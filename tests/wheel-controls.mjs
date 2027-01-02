@@ -8,6 +8,7 @@ try{
  for(const team of teams){
   await go(team+'/studio?test=guide&lang=en')
   await p.waitForSelector('.wg-control')
+ await p.locator('.wg-picker').selectOption('p2')
   await p.waitForFunction(()=>[...document.querySelectorAll('.wg-control')].every(el=>el.style.transform.includes('translate(')))
   const controls=p.locator('[data-wheel-control]'),count=await controls.count()
   assert.ok(count>=20,team+' insufficient physical controls')
@@ -34,6 +35,7 @@ try{
  }
  await go('mer/studio?test=guide&lang=en')
  await p.waitForSelector('.wg-control')
+ await p.locator('.wg-picker').selectOption('p2')
  const plus=p.locator('[data-wheel-control][title="BB+"]')
  await plus.click()
  const bias=Number(await reading());await plus.click();assert.equal(Number(await reading()),bias+.5)
@@ -52,6 +54,7 @@ try{
  }
  await go('fer/studio?test=guide&lang=en')
  await p.waitForSelector('.wg-control')
+ await p.locator('.wg-picker').selectOption('p2')
  await p.locator('[data-wheel-control][title="N"]').click()
  assert.equal(await reading(),'N')
  await p.keyboard.down('w');await p.waitForTimeout(1000);await p.keyboard.up('w')
@@ -61,11 +64,13 @@ try{
  await p.locator('[data-wheel-control][title="P"]').click();assert.equal(await reading(),'OFF')
  await go('rbr/studio?test=guide&lang=en')
  await p.waitForSelector('.wg-control')
+ await p.locator('.wg-picker').selectOption('p2')
  await p.locator('[data-wheel-control][title="DISP"]').click();assert.equal(await reading(),'ERS')
  await p.locator('[data-wheel-control][title="DISP"]').click();assert.equal(await reading(),'BRK')
  await p.locator('[data-wheel-control][title="DISP"]').click();assert.equal(await reading(),'RPM')
  await go('haa/studio?test=guide&lang=en')
  await p.waitForSelector('.wg-control')
+ await p.locator('.wg-picker').selectOption('p2')
  await p.locator('[data-wheel-control][title="Boost"]').click();assert.equal(await reading(),'ON')
  await p.locator('[data-wheel-control][title="Boost"]').click();assert.equal(await reading(),'OFF')
  console.log('neutral, pit limiter, LCD page and boost live interactions passed')

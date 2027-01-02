@@ -102,3 +102,41 @@
 .wg-control:active{background:#fff5}
 .wg-info,.wg-head{z-index:3}
 @media(max-width:760px) and (orientation:portrait){.wg-picker{height:30px;max-width:102px;font-size:10px}.wg-head-actions{gap:4px}.wg-head button{padding-inline:7px}.wg-info h2{max-width:60%;overflow-wrap:anywhere}}
+
+/* Engineer lab: task and telemetry, no numbered markers on the 3D wheel. */
+.wg-mission-tabs{display:flex;gap:7px;margin:0 0 16px}
+.wg-mission-tabs button{min-height:26px;min-width:35px;padding:3px 7px;border:1px solid #ffffff28;border-radius:5px;font:var(--mono);font-size:11px;color:#aab5c3}
+.wg-mission-tabs button[aria-pressed=true]{color:#fff;border-color:var(--team);background:color-mix(in srgb,var(--team) 15%,#151719)}
+.wg-mission h2{margin-bottom:10px}
+.wg-mission p{min-height:0;line-height:1.62}
+.wg-mission .wg-reading{margin:14px 0 9px;position:static}
+.wg-progress{height:3px;background:#ffffff19;border-radius:2px;overflow:hidden}
+.wg-progress i{height:100%;width:0;display:block;background:var(--team);transition:width .15s linear}
+.wg-mission-stat{display:flex;justify-content:space-between;gap:8px;font:var(--mono);font-size:10px;color:#a6b3c1;margin-top:10px}
+.wg-mission .wg-status{margin:10px 0;min-height:20px;line-height:1.55}
+.wg-mission[data-status=passed] .wg-status,.wg-mission[data-status=passed] .wg-progress i{color:#b7f4d3}
+.wg-mission[data-status=passed] .wg-progress i{background:#98f0ca}
+.wg-mission[data-status=retry] .wg-status{color:#f6b0a4}
+.wg-shortcut-label{display:block;margin:5px 0;color:#93a0b0;font-size:10px}
+.wg-mission .wg-actions button{font-size:12px;min-height:32px;padding:4px 12px}
+.wg-mission .wg-actions button[aria-pressed=true]{background:#c2f5df;color:#13251f;border-color:#c2f5df}
+.wg-mission+.wg-nav{margin-top:10px;gap:8px}
+.wg-mission+.wg-nav [data-train=start]{padding:8px 14px;background:#f1f4f5;color:#11151b;border-radius:20px}
+@media(max-height:780px) and (min-width:761px), (orientation:landscape) and (max-height:560px){
+ .wg-mission-tabs{margin-bottom:6px}.wg-mission .wg-reading{margin:7px 0}.wg-mission .wg-status{margin:4px 0}.wg-mission-stat{margin-top:6px}.wg-mission+.wg-nav{margin-top:5px}
+}
+@media(max-width:760px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ .wg-mission-tabs{margin:0 0 5px;gap:5px}.wg-mission-tabs button{min-height:23px;min-width:30px}
+ .wg-mission h2{max-width:100%;margin:2px 0 6px}.wg-mission p{font-size:12px}.wg-mission .wg-reading{margin:3px 0}
+ .wg-mission-stat{margin-top:4px;font-size:9px}.wg-mission .wg-status{margin:4px 0}.wg-mission+.wg-nav{margin-top:4px}
+ .wg-mission{min-height:0;overflow-y:auto;scrollbar-width:thin}.wg-mission .wg-actions{margin:2px 0}
+}
+@media(max-width:760px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ .wg-info:has(.wg-mission){height:clamp(235px,49%,320px)}
+ .wg-mission .wg-status{font-size:11px;min-height:16px}
+ .wg-mission .wg-actions button{min-height:28px;padding:3px 10px}
+ .wg-mission .wg-shortcut-label{margin:1px 0}
+}
+@media(max-height:660px) and (orientation:portrait){
+ .wg-info:has(.wg-mission){height:52%}
+}

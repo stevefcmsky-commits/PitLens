@@ -317,3 +317,11 @@ body[data-mode=lab] #stage[data-experiment=photo] #horizon{background:#040508}
 @media(max-width:540px){.assembly-inspector{padding:10px;margin-bottom:12px}.assembly-inspector .lab-select{grid-template-columns:max-content minmax(0,1fr)}}
 [data-mode=lab] #panel .assembly-inspector [data-act=info-follow]{height:28px;padding:3px 7px;font-size:10px}
 [data-mode=lab] #panel .assembly-inspector [data-act=open-component]{height:30px;padding:4px 9px;font-size:11px}
+/* Purposeful media presets: a concise shot list, not another slider wall. */
+.photo-recipes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+[data-mode=lab] #panel .photo-recipes button[data-act=shot]{min-width:0;height:auto;min-height:58px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:8px 10px;line-height:1.2;white-space:normal}
+.photo-recipes b{font-weight:650;font-size:12px;color:inherit}
+.photo-recipes small{font-size:10px;color:#a6b2c3;font-weight:400;line-height:1.3}
+[data-mode=lab] #panel button.photo-board{height:auto;min-height:44px;text-align:left;white-space:normal;line-height:1.35;padding:8px 12px}
+[data-mode=lab] #panel button.photo-board svg{flex:none}
+@media(max-width:760px){.photo-recipes button small{font-size:9px}.photo-recipes b{font-size:11px}}
