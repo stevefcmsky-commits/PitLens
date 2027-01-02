@@ -10,6 +10,7 @@ import {inspection,layerId,type Layer,type Inspection} from './inspection'
 import {workshopOrder,smooth} from './fitting'
 import {islands,linkLayer} from './links'
 import {piston,outputAngle,gearsFor,valveLift,valvePhase} from './kinematics'
+import {introSubparts,subpartTravel} from './intro-motion'
 
 const anchor:Partial<Record<Part,[number,number,number]>>={
   v6:[.516,.254,0],turbo:[.986,.502,0],battery:[-.292,.191,0],
@@ -59,6 +60,14 @@ export class Assemblies{
         o.material.userData.base=o.material.color.clone()
       }
     })
+  }
+  // The ordinary pose() resets every layer on each render; the opening can
+  // temporarily dock selected real subassemblies inside their moving parent.
+  introSubassemblies(f:number){
+    for(const item of introSubparts){
+      const frame=this.layers.get(item.part+'_'+item.id)?.frame
+      if(frame)frame.position.set(item.shift[0],item.shift[1],item.shift[2]).multiplyScalar(subpartTravel(f,item.start,item.end))
+    }
   }
   uncover(part:Part,ids:string[]){
     for(const id of ids){

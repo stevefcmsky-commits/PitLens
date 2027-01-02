@@ -110,6 +110,9 @@ export class IntroAssembly {
         spindleFinish(node,side)
         if(wheel)rest.add(wheel.center).sub(new T.Vector3(front?-1.699:1.701,front?.3525:.355,side*(front?.775:.736)))
       }
+      if(name==='cell-core')node.traverse(o=>{
+        if(o instanceof T.Mesh){o.material=o.material.clone();o.material.clippingPlanes=[new T.Plane(new T.Vector3(0,1,0),-.07)]}
+      })
       if(name==='table')node.traverse(o=>{
         if(o instanceof T.Mesh)o.material.clippingPlanes=[new T.Plane(new T.Vector3(0,1,0),.008)]
       })
@@ -124,6 +127,13 @@ export class IntroAssembly {
     const f=p*150,{s,data}=this
     for(const {node,curve,rest,enclosed} of this.mounts){
       node.position.fromArray(sample(curve,f,data)).add(rest)
+      // Shorter staged approach, same original motion start and seating time.
+      // Bring the V6/gearbox and their carriers into the first view sooner.
+      if(curve===tracks.v6||curve===tracks['rail-v6'])node.position.x=rest.x+.07+(node.position.x-rest.x-.07)*lerp(.32,1,smootherstep(f,29,42))
+      if(curve===tracks.gearbox||curve===tracks['rail-gearbox'])node.position.x=rest.x+(node.position.x-rest.x)*lerp(.60,1,smootherstep(f,44,55))
+      if(node.name==='cell-core')node.traverse(o=>{
+        if(o instanceof T.Mesh&&o.material.clippingPlanes?.[0])o.material.clippingPlanes[0].constant=-.07-(node.position.y-rest.y)
+      })
       // Far-side carriers must clear the whole field of view before
       // turning onto their straight final approach at the hub.
       const far=node.position.z-rest.z-1.25
@@ -135,6 +145,7 @@ export class IntroAssembly {
         for(const collar of node.userData.socketCollars as T.Mesh[]){collar.rotation.set(Math.PI/2,0,0);collar.rotateY(turn)}
       }
     }
+    s.car.assemblies.introSubassemblies(f)
     this.shell.update(f,data)
     this.camera.apply(camera,f)
     const {key,rim}=s.lights
@@ -165,6 +176,7 @@ export class IntroAssembly {
     this.mechanicalRestore()
     this.carbonRestore()
     this.stripLight.removeFromParent();this.kicker.removeFromParent()
+    this.s.car.assemblies.introSubassemblies(150)
     this.shell.dispose()
     this.model.removeFromParent()
     this.model.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}})

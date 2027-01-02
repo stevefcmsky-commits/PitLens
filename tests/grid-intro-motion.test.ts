@@ -1,8 +1,9 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {channel,sample,seconds,tracks} from '../src/intro-motion.ts'
+import {channel,sample,seconds,tracks,introSubparts,subpartTravel} from '../src/intro-motion.ts'
 import type {Part} from '../src/car.ts'
+import cues from '../tools/intro-foley-cues.json' with {type:'json'}
 
 const at=(name:string,frame:number)=>sample(tracks[name],frame,[])
 const near=(a:number[],b:number[],eps=1e-5)=>a.every((v,i)=>Math.abs(v-b[i])<=eps)
@@ -47,4 +48,23 @@ test('transport shell swaps only after all three sections have seated and intern
     assert.ok(near(at(name,149),[0,0,0]),name)
   }
   for(const name of ['front-wheels-P','front-wheels-N','rear-wheels-P','rear-wheels-N'])assert.ok(near(at(name,149),[0,0,0]),name)
+})
+
+test('nested visual assembly reaches each installed position before its parent and exactly matches Foley cues',()=>{
+ const picture=introSubparts.map(x=>[x.part,x.start,x.end])
+ const audio=cues.illustrativeInternalGroups.map(x=>[x.outerTrack,x.firstTravelFrame,x.seatFrame])
+ assert.deepEqual(picture,audio)
+ assert.equal(picture.length,10)
+ for(const item of introSubparts){
+  assert.ok(item.end<(item.part==='v6'?39:55))
+  assert.equal(subpartTravel(item.start,item.start,item.end),1)
+  assert.equal(subpartTravel(item.end,item.start,item.end),0)
+  assert.equal(subpartTravel(150,item.start,item.end),0)
+  let prev=1
+  for(let f=0;f<=150;f+=.5){
+   const next=subpartTravel(f,item.start,item.end)
+   assert.ok(next<=prev+1e-8&&next>=0&&next<=1)
+   prev=next
+  }
+ }
 })

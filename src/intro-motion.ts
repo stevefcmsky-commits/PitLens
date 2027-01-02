@@ -28,6 +28,25 @@ export function sample(rows:Track,frame:number,out:number[]){
   return out
 }
 
+// Brief nested assembly of the existing packed engineering layers. These are
+// illustrative docking paths for preassemblies, not confidential factory order.
+// All child groups reach their installed positions before their parent joint.
+export const introSubparts=[
+  {part:'v6',id:'manifold',start:19,end:30,shift:[.09,-.10,-.21]},
+  {part:'v6',id:'covers',start:21,end:33,shift:[-.10,.24,0]},
+  {part:'v6',id:'injection',start:24,end:35,shift:[.17,.19,-.11]},
+  {part:'v6',id:'intake',start:27,end:37,shift:[0,.33,0]},
+  {part:'v6',id:'water',start:28,end:38,shift:[.06,-.08,-.19]},
+  {part:'gearbox',id:'drive',start:36,end:48,shift:[0,.16,.17]},
+  {part:'gearbox',id:'driven',start:38,end:50,shift:[0,.14,-.20]},
+  {part:'gearbox',id:'selector',start:41,end:51,shift:[0,.24,0]},
+  {part:'gearbox',id:'tail',start:43,end:53,shift:[.22,.04,0]},
+  {part:'gearbox',id:'couplings',start:44,end:54,shift:[.15,.08,0]}
+] as const
+export function subpartTravel(frame:number,start:number,end:number){
+  return 1-smootherstep(frame,start,end)
+}
+
 // Flyby has already placed the live entry camera. Ease into its exact pose,
 // including the phone's lens and projection, on the same WebGL canvas.
 export class IntroCamera {
@@ -40,14 +59,25 @@ export class IntroCamera {
     if(settle===1)return
     const [x,y,z,dx,dy,dz,lens,shift]=sample(tracks.camera,frame,this.data)
     const eye=this.eye.set(x,y,z),target=this.target.set(dx,dy,dz).normalize()
-    const depth=Math.max(1,-target.dot(eye))
-    target.multiplyScalar(depth).add(eye)
+    const originalDepth=Math.max(1,-target.dot(eye))
+    target.multiplyScalar(originalDepth).add(eye)
+    // Begin on the structural joint, not an isolated far-off tub. Pull back
+    // within the first third-second and reveal the incoming machinery earlier.
+    const initial=1-smootherstep(frame,0,12)
+    const spread=smootherstep(frame,5,25)*(1-smootherstep(frame,65,92))
+    target.x-=.82*initial;target.y+=.08*initial
+    eye.y+=.20*initial+1.15*spread
+    eye.z*=1+.27*spread
+    target.x=target.x*(1-.30*spread)+.44*spread
+    target.y=lerp(target.y,.48,.28*spread)
+    const depth=eye.distanceTo(target)
     const a=camera.aspect
     // Keep the horizontal framing on a wide screen. Move closer to the joint
     // on phones, then open up before the four wheel carriers approach.
     const portrait=1-smootherstep(a,.50,1.4)
     const crop=1-portrait*(.36-.23*smootherstep(frame,37,98))
-    const half=18/lens*crop/Math.min(a,2.25)
+    const jointWide=smootherstep(frame,10,23)*(1-smootherstep(frame,38,54))
+    const half=18/lens*crop/Math.min(a,2.25)*(1-.05*initial+.11*spread+.32*jointWide)
     const live=this.live.set(-.28,.51,0)
     const scale=depth*half,endScale=camera.position.distanceTo(live)*Math.tan(camera.fov*Math.PI/360)
     const fov=lerp(Math.min(94,2*Math.atan(half)*180/Math.PI),camera.fov,settle)
