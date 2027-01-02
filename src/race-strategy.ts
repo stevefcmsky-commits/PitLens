@@ -23,8 +23,9 @@ export class RaceStrategy{
   constructor(private b:Bench,private practice:Practice,private car:Car,private chassis:Chassis,
     public weather:WeatherMode,private seed:number,lockedWeather=false,public time:RaceTime=14){
     this.root.className='race-strategy'
+    this.root.dataset.open='false'
     this.root.setAttribute('aria-label',t('轮胎策略与天气','Tyre strategy and weather'))
-    this.root.innerHTML=`<header><span data-strategy-weather></span><b data-strategy-water></b></header>
+    this.root.innerHTML=`<header><span data-strategy-weather></span><b data-strategy-water></b><button type="button" class="strategy-expand" aria-label="${t('展开轮胎策略','Expand tyre strategy')}" aria-expanded="false">+</button></header>
       <div class="strategy-current"><i></i><b data-strategy-tyre></b><output data-strategy-wear></output></div>
       <div class="strategy-controls"><select aria-label="${t('下一套轮胎','Next tyre')}" data-strategy-next>${tyreOptions.map(c=>`<option value="${c}">${compoundName(c)}</option>`).join('')}</select>
       <button type="button" data-strategy-box>${t('请求进站','BOX')}</button></div>
@@ -38,6 +39,8 @@ export class RaceStrategy{
     if(timeSelect){timeSelect.value=String(time);timeSelect.onchange=()=>{this.time=raceTime(timeSelect.value);if(this.time==='random')this.seed=Math.floor(Math.random()*100000);this.update()}}
     this.root.querySelector<HTMLSelectElement>('[data-strategy-next]')!.onchange=e=>{this.next=(e.target as HTMLSelectElement).value as Compound;this.update()}
     this.root.querySelector<HTMLButtonElement>('[data-strategy-box]')!.onclick=()=>this.toggle()
+    const expand=this.root.querySelector<HTMLButtonElement>('.strategy-expand')!
+    expand.onclick=()=>{const open=this.root.dataset.open!=='true';this.root.dataset.open=String(open);expand.setAttribute('aria-expanded',String(open));expand.textContent=open?'−':'+'}
     this.update()
   }
   attach(parent:HTMLElement){parent.append(this.root)}
@@ -108,7 +111,7 @@ export class RaceStrategy{
     if(this.last===key)return;this.last=key
     const set=(name:string,content:string)=>{this.root.querySelector('[data-strategy-'+name+']')!.textContent=content}
     set('weather',(weather.rain>.10?t('降雨','RAIN'):weather.water>.10?t('潮湿赛道','DAMP'):t('干燥赛道','DRY'))+' · '+String(hour).padStart(2,'0')+':00')
-    set('water',Math.round(weather.water*100)+'% '+t('湿度','WETNESS'))
+    set('water',Math.round(weather.water*100)+'% '+t('湿度','WET'))
     set('tyre',compoundName(actual));set('wear',wear+'% '+t('磨损','WEAR'))
     this.root.style.setProperty('--compound',compounds[actual])
     const next=this.root.querySelector<HTMLSelectElement>('[data-strategy-next]')!,button=this.root.querySelector<HTMLButtonElement>('[data-strategy-box]')!
