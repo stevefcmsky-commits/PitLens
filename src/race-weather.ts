@@ -26,7 +26,7 @@ export function weatherIntensity(value:string|null|number,defaultValue=1){
  * initial conditions preserve preset rain starts; snowfall deposits over time.
  * A changed offline forecast starts a fresh segment with the existing surface
  * state rather than retroactively rescaling accumulated snow. */
-export function raceWeather(mode:WeatherMode,elapsed:number,seed:number,rainStrength=1,snowStrength=1,initial?:Pick<WeatherState,'water'|'snow'>):WeatherState{
+export function raceWeather(mode:WeatherMode,elapsed:number,seed:number,rainStrength=1,snowStrength=1,initial?:Pick<WeatherState,'water'|'snow'>,forecastElapsed=elapsed):WeatherState{
   if(mode==='random')mode=(['dry','light','rain','dynamic','snow'] as const)[Math.abs(Math.imul(seed,11939)^seed>>>5)%5]
   const t=Math.max(0,elapsed),r=weatherIntensity(rainStrength),s=weatherIntensity(snowStrength)
   if(mode==='snow'){
@@ -37,7 +37,7 @@ export function raceWeather(mode:WeatherMode,elapsed:number,seed:number,rainStre
   if(mode==='light'){rain=.34*r;water=.37*r}
   if(mode==='rain'){rain=.85*r;water=.84*r}
   if(mode==='dynamic'){
-    const onset=32+(seed%13),period=270+(seed%31),phase=t%period-onset
+    const onset=32+(seed%13),period=270+(seed%31),phase=Math.max(0,forecastElapsed)%period-onset
     rain=clamp(phase/20)*clamp((146-phase)/30)*r
     water=clamp((phase-7)/48)*clamp((period-onset-8-phase)/66)*.88*r
   }

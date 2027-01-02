@@ -9,7 +9,7 @@ import {t} from './ui'
 import {sound} from './sound'
 import {flatState,restoreFlat,type Flat} from './race-checkpoint'
 
-const weatherNames=()=>({dry:t('晴天','Dry'),light:t('小雨','Light rain'),dynamic:t('动态天气','Dynamic'),rain:t('大雨','Heavy rain'),snow:t('降雪（扩展）','Snow (extended)'),random:t('随机天气','Random')})
+const weatherNames=()=>({dry:t('晴天','Dry'),light:t('小雨','Light rain'),dynamic:t('动态天气','Dynamic'),rain:t('大雨','Heavy rain'),snow:t('降雪*','Snow*'),random:t('随机天气','Random')})
 const compoundName=(id:Compound)=>t(compoundNames[id],({soft:'Soft',medium:'Medium',hard:'Hard',intermediate:'Intermediate',wet:'Full wet',snow:'Studded snow'})[id])
 export class RaceStrategy{
   next:Compound='medium'
@@ -22,6 +22,7 @@ export class RaceStrategy{
   private root=document.createElement('section')
   private last=''
   private weatherStart=0
+  private forecastStart=0
   private previousSnow=0
   private previousWater=0
   private changedWeather=false
@@ -42,7 +43,7 @@ export class RaceStrategy{
       <small data-strategy-status role="status"></small>`
     this.root.querySelector<HTMLSelectElement>('[data-strategy-next]')!.value=this.next
     const select=this.root.querySelector<HTMLSelectElement>('[data-strategy-mode]')
-    if(select){select.value=weather;select.onchange=()=>{this.anchorWeather();this.weather=select.value as WeatherMode;if(this.weather==='random')this.seed=Math.floor(Math.random()*100000);this.refreshClimate()}}
+    if(select){select.value=weather;select.onchange=()=>{this.anchorWeather();this.forecastStart=this.elapsed;this.weather=select.value as WeatherMode;if(this.weather==='random')this.seed=Math.floor(Math.random()*100000);this.refreshClimate()}}
     for(const kind of ['rain','snow'] as const){const slider=this.root.querySelector<HTMLInputElement>('[data-strategy-'+kind+']');if(slider)slider.oninput=()=>{this.anchorWeather();this[kind==='rain'?'rainStrength':'snowStrength']=weatherIntensity(slider.value);this.refreshClimate()}}
     const start=this.root.querySelector<HTMLSelectElement>('[data-strategy-start]')
     if(start){start.value=this.car.compound??'soft';start.onchange=()=>{if(this.startedDriving)return;this.car.fit(start.value as Compound);this.b.dynamics.compound=start.value as Compound;for(const tyre of this.b.dynamics.tyres)tyre.reset(true,this.b.dynamics.compound);this.update();this.invalidate()}}
@@ -54,8 +55,8 @@ export class RaceStrategy{
     expand.onclick=()=>{const open=this.root.dataset.open!=='true';this.root.dataset.open=String(open);expand.setAttribute('aria-expanded',String(open));expand.textContent=open?'−':'+'}
     this.update()
   }
-  private intensityControl(kind:'rain'|'snow',label:string,value:number){return `<label><span>${label}</span><input type="range" min="0" max="1" step=".01" aria-label="${label}" data-strategy-${kind} value="${value}"><output data-strength-${kind}>${Math.round(value*100)}%</output></label>`}
-  private state(){return raceWeather(this.weather,this.elapsed-this.weatherStart,this.seed,this.rainStrength,this.snowStrength,this.changedWeather?{water:this.previousWater,snow:this.previousSnow}:undefined)}
+  private intensityControl(kind:'rain'|'snow',label:string,value:number){return `<label data-precipitation="${kind}"><span>${label}</span><input type="range" min="0" max="1" step=".01" aria-label="${label}" data-strategy-${kind} value="${value}"><output data-strength-${kind}>${Math.round(value*100)}%</output></label>`}
+  private state(){return raceWeather(this.weather,this.elapsed-this.weatherStart,this.seed,this.rainStrength,this.snowStrength,this.changedWeather?{water:this.previousWater,snow:this.previousSnow}:undefined,this.elapsed-this.forecastStart)}
   get hasWeather(){const w=this.state();return this.weather!=='dry'||w.water>.001||w.snow>.001}
   private refreshClimate(){this.applyClimate(0);this.update();this.invalidate()}
   syncWeather(dt:number,elapsed:number){this.elapsed=elapsed;this.applyClimate(dt);this.update()}
@@ -123,6 +124,7 @@ export class RaceStrategy{
     const suggested=weather.snowfall>.35?'snow':suggestedTyre(weather.water,weather.snow)
     const show=!!this.practice.path.course?.lap
     this.root.hidden=!show
+    this.root.dataset.weather=this.weather
     const hour=raceHour(this.time,this.timeSeed)
     const key=[this.weather,hour,Math.round(weather.rain*100),Math.round(weather.water*100),Math.round(weather.snow*100),Math.round(weather.snowfall*100),this.rainStrength,this.snowStrength,this.startedDriving,wear,actual,suggested,this.requested,at?.approach,at?.box,Math.round(at?.at??0),Math.round((at?.offset??0)*10),Math.round((at?.error??0)*100),Math.round(b.speed),stopped?.phase,stopped&&stopped.seconds.toFixed(1),this.next,this.stops].join('/')
     if(this.last===key)return;this.last=key
@@ -138,7 +140,7 @@ export class RaceStrategy{
     button.textContent=stopped?t('换胎中','SERVICE'):this.requested?t('取消进站','CANCEL BOX'):t('请求进站','BOX')
     set('status',stopped?`${stopped.seconds.toFixed(1)} s · ${stopped.tyres.filter(w=>w.stage===3).length}/4`:
       this.requested?at?.box?t('在蓝绿色标线区停车','STOP IN MARKED BOX'):at?.approach?t('限速 80 km/h · 右侧换胎区','LIMIT 80 · RIGHT SERVICE STRIP'):t('驶入起终点直道右侧标线','ENTER RIGHT STRIP AFTER START'):
-      wear>=70?t('磨损较高 · 建议进站','HIGH WEAR · BOX RECOMMENDED'):t('建议 ','SUGGESTED ')+compoundName(suggested)+(this.stops?' · '+this.stops+' '+t('次进站','STOPS'):''))
+      wear>=70?t('磨损较高 · 建议进站','HIGH WEAR · BOX RECOMMENDED'):t('建议 ','SUGGESTED ')+compoundName(suggested)+(weather.snowfall>.01?' · '+t('扩展雪地','EXTENDED SNOW'):'')+(this.stops?' · '+this.stops+' '+t('次进站','STOPS'):''))
     this.root.dataset.distance=String(Math.round(at?.at??0));this.root.dataset.lateral=String((at?.offset??0).toFixed(2));this.root.dataset.heading=String((at?.error??0).toFixed(3));this.root.dataset.hour=String(hour);
     this.root.dataset.wear=String(wear);this.root.dataset.water=String(Math.round(weather.water*100));this.root.dataset.snow=String(Math.round(weather.snow*100));this.root.dataset.snowfall=String(Math.round(weather.snowfall*100));this.root.dataset.rain=String(Math.round(weather.rain*100));this.root.dataset.phase=stopped?.phase??(this.requested?'requested':'idle')
   }
@@ -159,7 +161,7 @@ export class RaceStrategy{
     for(const kind of ['rain','snow'] as const){const slider=this.root.querySelector<HTMLInputElement>('[data-strategy-'+kind+']');if(slider)slider.value=String(this[kind==='rain'?'rainStrength':'snowStrength'])}
     this.last='';this.update()
   }
-  reset(){this.disposeService();this.elapsed=0;this.weatherStart=0;this.changedWeather=false;this.startedDriving=false;this.previousSnow=this.previousWater=0;this.stops=0;this.refreshClimate()}
+  reset(){this.disposeService();this.elapsed=0;this.weatherStart=this.forecastStart=0;this.changedWeather=false;this.startedDriving=false;this.previousSnow=this.previousWater=0;this.stops=0;this.refreshClimate()}
   private disposeService(){
     this.model?.dispose();this.model=undefined;this.service=undefined;this.chassis.lift=0;this.requested=false;this.releaseLimiter()
   }

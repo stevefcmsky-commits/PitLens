@@ -83,3 +83,8 @@ test('studded snow tyres sacrifice dry pace but restore partial grip on snow, an
  }
  assert.ok(dry.grip>studded.grip&&studded.grip>slippery.grip)
 })
+
+test('editing dynamic rain intensity does not restart the storm forecast clock',()=>{
+ const old=raceWeather('dynamic',110,12345);const changed=raceWeather('dynamic',0,12345,.5,1,old,110)
+ assert.ok(old.rain>.7&&changed.rain>.35&&changed.rain<old.rain);assert.equal(changed.water,old.water)
+})

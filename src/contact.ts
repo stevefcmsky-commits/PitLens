@@ -10,7 +10,7 @@ const rubber={
   hard:  {mu:.95, optimum:100,life:9.4e6},
   intermediate:{mu:.91,optimum:72,life:5.8e6},
   wet:{mu:.84,optimum:60,life:5.2e6},
-  snow:{mu:.66,optimum:12,life:4.6e6}
+  snow:{mu:.66,optimum:12,life:8.2e6}
 }
 /** Open-loop compound/condition coefficient, before load, slip or surface effects. */
 export function rubberCondition(compound:Compound,temperature:number,wear:number){
@@ -167,6 +167,6 @@ export class Contact {
     const cooling=(this.temperature-ambient)*(6+.28*Math.abs(speed))*(1+1.6*clamp(water)+2.1*clamp(snow))
     this.temperature+=h*(.49*slipWork+.28*rolling-conduction-cooling)/3250
     this.core+=h*(conduction+.52*rolling-8*(this.core-ambient))/13700
-    this.wear=clamp(this.wear+h*(slipWork+.19*rolling)*(1+clamp(diff/35,0,2))*(compound==='snow'?1+(1-clamp(snow))*2.8:compound==='intermediate'||compound==='wet'?1+(1-clamp(water))*1.8:1+.7*clamp(water)+clamp(snow))/rubberType.life)
+    this.wear=clamp(this.wear+h*(slipWork+.19*rolling)*(1+clamp(diff/35,0,2))*(compound==='snow'?1+(1-clamp(snow))*1.7:compound==='intermediate'||compound==='wet'?1+(1-clamp(water))*1.8:1+.7*clamp(water)+clamp(snow))/rubberType.life)
   }
 }
