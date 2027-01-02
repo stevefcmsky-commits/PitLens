@@ -1,6 +1,6 @@
 import {seconds} from './intro-motion'
 
-// The only prerecorded layer is the five-second mechanical foley. Its load
+// The prerecorded Foley follows the five-second picture, with a short engine tail. Its load
 // time and autoplay permission must never control picture or Skip.
 export class IntroFilm {
   private events=new AbortController()
@@ -11,6 +11,9 @@ export class IntroFilm {
   private last?:number
   private finish?:()=>void
   private started=false
+  private tailEvents?:AbortController
+  private tailTimer=0
+  private tailResolve?:(finished:boolean)=>void
 
   constructor(private loader:HTMLElement,enabled:boolean){
     const {signal}=this.events
@@ -79,9 +82,31 @@ export class IntroFilm {
     if(a&&!a.paused&&a.readyState>=2&&Math.abs(a.currentTime-this.elapsed)>.15)a.currentTime=this.elapsed
     return Math.min(this.elapsed/seconds,1)
   }
-  dispose(){
+  // Only a normal completion may let an already-playing ignition finish.
+  // Skip, a blocked autoplay, or a hidden document never starts a new tail.
+  dispose(preserveTail=false):Promise<boolean>|undefined{
     this.events.abort();clearTimeout(this.timer)
-    this.audio?.pause()
     this.finish=undefined
+    const a=this.audio
+    if(!preserveTail||!a||a.paused||a.ended||a.error||document.hidden||a.duration<=seconds+.04){
+      this.stopTail()
+      return
+    }
+    this.tailEvents=new AbortController()
+    const {signal}=this.tailEvents
+    const done=new Promise<boolean>(resolve=>this.tailResolve=resolve)
+    a.addEventListener('ended',()=>this.endTail(true),{once:true,signal})
+    a.addEventListener('error',()=>this.endTail(false),{once:true,signal})
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.stopTail()},{signal})
+    window.addEventListener('pagehide',()=>this.stopTail(),{signal})
+    // Bound the sound if decoding stalls; do not block the hero or input.
+    this.tailTimer=window.setTimeout(()=>this.stopTail(),Math.min(1600,Math.max(150,(a.duration-a.currentTime)*1000+250)))
+    return done
   }
+  private endTail(finished:boolean){
+    clearTimeout(this.tailTimer);this.tailEvents?.abort();this.tailEvents=undefined
+    if(!finished)this.audio?.pause()
+    const done=this.tailResolve;this.tailResolve=undefined;done?.(finished)
+  }
+  stopTail(){this.endTail(false)}
 }

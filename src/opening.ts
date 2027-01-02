@@ -20,6 +20,7 @@ export class Opening {
   private events=new AbortController()
   private motion=new Flyby()
   private assembly?:IntroAssembly
+  private introTail?:IntroFilm
   private assemblyProgress=0
   private lights:LaunchLights
   private run:LaunchRun
@@ -32,7 +33,7 @@ export class Opening {
   private late=0
   private look={x:0,y:0,tx:0,ty:0}
   private controls=document.querySelectorAll<HTMLElement>('#bar,#dock,#overlay')
-  constructor(private s:Studio,private end:()=>void,guide:()=>void,switchLanguage:()=>void,select:PickCar,private intro?:{model:Group,film:IntroFilm,done:()=>void}){
+  constructor(private s:Studio,private end:()=>void,guide:()=>void,switchLanguage:()=>void,select:PickCar,private intro?:{model:Group,film:IntroFilm,done:(preserveTail?:boolean)=>void}){
     const team=s.car.team
     this.run=new LaunchRun(team.id)
     this.lights=new LaunchLights(s.scene,team.accent)
@@ -64,7 +65,7 @@ export class Opening {
     const button=this.root.querySelector<HTMLButtonElement>('[data-launch]')!
     const syncAudio=()=>audio.setAttribute('aria-pressed',String(sound.enabled))
     syncAudio()
-    audio.onclick=()=>{sound.toggle(false);syncAudio();sound.onState?.()}
+    audio.onclick=()=>{this.stopIntroTail();sound.toggle(false);syncAudio();sound.onState?.()}
     const guided=this.root.querySelector<HTMLButtonElement>('[data-guide]')!
     guided.onclick=()=>{this.stop();guide()}
     const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -111,6 +112,7 @@ export class Opening {
     signal.addEventListener('abort',()=>grid?.abort(),{once:true})
     choose.onclick=()=>{
       if(this.running)return
+      this.stopIntroTail()
       // Read the current language and selection when the grid opens.
       grid?.abort()
       const lifetime=grid=new AbortController()
@@ -152,6 +154,11 @@ export class Opening {
     if(intro){
       // Compile the real entry view (including this driver's decals), the
       // engine joint and the shell under the loader. Never switch canvases.
+      // Warm the actual original entry materials and reflective pass before
+      // temporary physical carbon and area lights create different programs.
+      // This avoids the first standard-material compilation at the reveal.
+      s.draw()
+      s.renderer.getContext().finish()
       this.assembly=new IntroAssembly(s,intro.model)
       s.renderer.compile(s.scene,s.camera)
       // Prime reflective and direct passes independently. The floor uses
@@ -186,13 +193,15 @@ export class Opening {
   }
   private launch=()=>{
     if(this.assembly||this.running)return
+    this.stopIntroTail()
     this.running=true
     this.root.querySelector<HTMLButtonElement>('[data-choose]')!.disabled=true
     this.root.dataset.state='running'
     sound.driving()
     sound.start()
   }
-  finishAssembly=()=>{
+  private stopIntroTail(){this.introTail?.stopTail();this.introTail=undefined}
+  finishAssembly=(natural=false)=>{
     if(!this.assembly)return
     this.assemblyProgress=1
     this.assembly.dispose()
@@ -203,7 +212,8 @@ export class Opening {
     this.wall.style.removeProperty('opacity')
     this.wall.style.removeProperty('translate')
     this.wall.style.removeProperty('will-change')
-    this.intro?.done()
+    if(natural)this.introTail=this.intro?.film
+    this.intro?.done(natural)
     this.intro=undefined
     this.root.dataset.assembly='1'
     this.s.changed=true
@@ -219,7 +229,7 @@ export class Opening {
       this.root.style.setProperty('--assembly-ui',String(Math.max(.001,smootherstep(p,.846,.99))))
       this.wall.style.opacity=String(Math.max(.001,smootherstep(p,.735,.932)))
       this.wall.style.translate='0 '+((1-rise)*52)+'%'
-      if(p>=1)this.finishAssembly()
+      if(p>=1)this.finishAssembly(true)
       return true
     }
     if(!this.running){
@@ -260,6 +270,7 @@ export class Opening {
   stop=()=>{
     if(this.events.signal.aborted)return
     this.finishAssembly()
+    this.stopIntroTail()
     this.events.abort()
     this.lights.dispose()
     if(!this.run.done)this.s.car.roll(0)

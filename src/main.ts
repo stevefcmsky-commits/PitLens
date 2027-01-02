@@ -680,16 +680,17 @@ async function main(){
     const next=route()
     if(next&&!busy)void openScene(next)
   })
-  const completeLoading=()=>{
+  const completeLoading=(preserveTail=false)=>{
     if(loader.classList.contains('ready'))return
     stage(4,t('装配完成','Ready'))
     loader.classList.add('ready')
     loader.querySelector<HTMLButtonElement>('#load-skip')!.hidden=true
     loader.classList.remove('skip-visible')
-    film?.dispose()
+    const tail=film?.dispose(preserveTail)
     window.setTimeout(()=>loader.remove(),650)
-    sound.welcome()
-    if(sound.waiting)navigation()
+    const welcome=()=>{sound.welcome();if(sound.waiting)navigation()}
+    if(tail)void tail.then(finished=>{if(finished)welcome();else if(sound.waiting)navigation()})
+    else welcome()
   }
   if(film){
     const model=await fixtures

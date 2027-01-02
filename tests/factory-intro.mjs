@@ -47,13 +47,15 @@ function metrics(trace){
  const distinct=active.filter((f,i)=>i===0||f.p!==active[i-1].p)
  const gaps=distinct.slice(1).map((f,i)=>f.time-distinct[i].time).sort((a,b)=>a-b)
  const first=distinct[0],end=trace.find(x=>x.state==='waiting'&&x.time>first.time)
+ const handoffMs=end?end.time-distinct.at(-1).time:Infinity
+ assert.ok(handoffMs<Math.max(220,gaps[Math.floor(gaps.length*.95)]*16),'showroom shader warm-up missed: '+handoffMs)
  const rise=active.filter(x=>x.p>.75&&x.p<.98)
  assert.ok(rise.length>=2,'missing rising name interval')
  const op=rise.map(x=>Number(x.wallOpacity))
  assert.ok(Math.max(...op)>.3&&Math.min(...op)<.85,'team name did not rise with assembly')
  return {elapsedMs:end?end.time-first.time:distinct.at(-1).time-first.time,renderedProgressSamples:distinct.length,
   p50ms:gaps[Math.floor(gaps.length*.5)],p95ms:gaps[Math.floor(gaps.length*.95)],maxGapMs:gaps.at(-1),
-  riseSamples:rise.length,wall:first.wall}
+  riseSamples:rise.length,handoffMs,wall:first.wall}
 }
 async function full(viewport,team,number,name,mobile=false,broken=false){
  const p=await page(viewport,team,number,mobile,'no-preference',broken)
