@@ -124,3 +124,7 @@ McLaren's [Italian GP engineering briefing](https://www.mclaren.com/racing/formu
 ### Racing drivers and cockpit occupants
 
 The simulated driver bodies, helmet and visor geometry, suit and glove meshes, and their procedural colourway textures are original project work. Colours and numbers are based on the [FIA 2026 media kit](https://www.fia.com/sites/default/files/media_kit_2026_gb_03.06_1.pdf#page=30), [Sky Sport's collection of 2026 team helmet announcements](https://sport.sky.it/formula-1/2026/01/19/f1-2026-caschi-piloti), and [PlanetF1's helmet references](https://www.planetf1.com/news/f1-driver-helmets-2026-season). No third-party helmet artwork, biometric scan or manufacturer CAD is redistributed. The fits are measured on this project's displayed wheel meshes; colourways and suit details are illustrative, not exact team specifications.
+
+### Race experience design references
+
+[Slipstream](https://slipstream.ryanchoong.com/) was reviewed for race staging, natural lighting and environmental presentation. [OpenRacer](https://github.com/WeArtStudioNL/openracer-agent-port) and [RacingOS](https://github.com/sergioneo/racingos) were reviewed for racing-line, braking and traffic-planning concepts. No code, geometry, images or assets from those projects are redistributed. The APEXFORM controllers, scene geometry, materials and weather logic are independently implemented.
