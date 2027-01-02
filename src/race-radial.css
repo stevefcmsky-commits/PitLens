@@ -58,3 +58,24 @@
 }
 
 #stage.testing.race-radial-active:has(#stand[data-drive-input-mode=touch]){--bottom:0px}
+
+/* Landscape race: keep the mirror corridor and race classification clear.
+   Stack the optional weather/tyre panels below the timing on the right. */
+@media(max-height:560px) and (orientation:landscape){
+ #stage.race-radial-active:has(.duel-hud[data-state=race]) .race-strategy{
+   top:166px;right:8px;left:auto;transform:none;width:150px
+ }
+ #stage.race-radial-active:has(.duel-hud[data-state=race]) #stand .instruments{
+   position:fixed;top:229px;right:8px;left:auto;bottom:auto;width:150px;max-width:22vw
+ }
+ #stage.race-radial-active:has(.race-strategy[data-open=true]) #stand .instruments{visibility:hidden}
+ #stage.race-radial-active:has(.duel-hud[data-state=race]) .race-strategy[data-open=true]{
+   max-height:calc(100dvh - 237px);overflow:auto
+ }
+}
+
+@media(max-height:365px) and (orientation:landscape){
+ #stage.race-radial-active .race-timing .race-timing-history{display:none}
+ #stage.race-radial-active:has(.duel-hud[data-state=race]) .race-strategy{top:133px}
+ #stage.race-radial-active:has(.duel-hud[data-state=race]) #stand .instruments{top:196px}
+}
