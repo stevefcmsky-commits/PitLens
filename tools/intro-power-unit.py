@@ -47,8 +47,9 @@ def db(x):
 def render(profile):
     rise,peak,body,edge,turbo,width=profile
     count=round((END-START)*RATE)
-    lp=thick=mid=phase=p=q=0.
+    lp=thick=mid=bite_band=phase=p=q=0.
     sample=[]
+    reference=[]
     for i in range(count):
         t=i/RATE
         # Starter catches at idle before throttle opens; a torque blip then
@@ -66,11 +67,16 @@ def render(profile):
         thick+=(1-math.exp(-2*math.pi*320/RATE))*(raw-thick)
         lp+=(1-math.exp(-2*math.pi*edge/RATE))*(raw-lp)
         mid+=(1-math.exp(-2*math.pi*turbo/RATE))*(lp-mid)
-        # Compress the first acceleration and preserve headroom for its crest.
-        v=(lp+body*thick+.10*(lp-mid)+pulse)*catch
+        # Only the upper revs open the exhaust presence band. The two-pole
+        # lowpass still rolls off the piercing top and the onset stays unchanged.
+        base=(lp+body*thick+.10*(lp-mid)+pulse)*catch
+        bite=smooth((gas-.46)/.54)
+        bite_band+=(1-math.exp(-2*math.pi*4600/RATE))*(lp-mid-bite_band)
+        v=base+bite*(.90*bite_band+.22*pulse)*catch
         envelope=(.48+.52*gas)*(1-smooth((t-1.04)/.32))
-        sample.append(v*envelope)
-    energy=math.sqrt(sum(v*v for v in sample)/len(sample))
+        reference.append(base*envelope)
+        sample.append(v*envelope*(1+.07*bite))
+    energy=math.sqrt(sum(v*v for v in reference)/len(reference))
     g=.35/max(.001,energy)
     result=array.array("h",bed)
     delay=round((.008+width*.02)*RATE)
