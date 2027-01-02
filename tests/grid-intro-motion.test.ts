@@ -1,7 +1,8 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {channel,sample,seconds,tracks,introSubparts,subpartTravel} from '../src/intro-motion.ts'
+import {PerspectiveCamera,Vector3} from 'three'
+import {channel,sample,seconds,tracks,introSubparts,subpartTravel,IntroCamera} from '../src/intro-motion.ts'
 import type {Part} from '../src/car.ts'
 import cues from '../tools/intro-foley-cues.json' with {type:'json'}
 
@@ -67,4 +68,26 @@ test('nested visual assembly reaches each installed position before its parent a
    prev=next
   }
  }
+})
+
+test('power-unit reveal smoothly settles the fixed chassis joint without a lateral snap',()=>{
+  for(const aspect of [16/9,4/3,.6]){
+    const motion=new IntroCamera()
+    const joint=new Vector3(.15,.55,-.28)
+    let last:number|undefined,velocity:number|undefined
+    for(let f=20;f<=39;f+=.5){
+      const cam=new PerspectiveCamera(35,aspect,.01,100)
+      cam.position.set(-4,2,-6);cam.lookAt(0,.5,0)
+      motion.apply(cam,f)
+      const x=joint.clone().project(cam).x
+      if(last!==undefined){
+        const delta=x-last
+        // At 60 Hz the fixed joint may coast back but must not whip sideways.
+        assert.ok(delta>-.0045,'lateral reversal at '+f+' / '+aspect)
+        if(velocity!==undefined)assert.ok(Math.abs(delta-velocity)<.004,'lateral acceleration at '+f+' / '+aspect)
+        velocity=delta
+      }
+      last=x
+    }
+  }
 })

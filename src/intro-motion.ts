@@ -64,11 +64,12 @@ export class IntroCamera {
     // Begin on the structural joint, not an isolated far-off tub. Pull back
     // within the first third-second and reveal the incoming machinery earlier.
     const initial=1-smootherstep(frame,0,12)
-    const spread=smootherstep(frame,5,25)*(1-smootherstep(frame,52,86))
+    // Let the widening and the focus return overlap as one deliberate camera move.
+    const spread=smootherstep(frame,5,30)*(1-smootherstep(frame,52,86))
     target.x-=.82*initial;target.y+=.08*initial
     eye.y+=.20*initial+1.15*spread
     eye.z*=1+.27*spread
-    target.x=target.x*(1-.30*spread)+(.06+.44*(1-smootherstep(frame,27,39)))*spread
+    target.x=target.x*(1-.30*spread)+(.06+.44*(1-smootherstep(frame,14,43)))*spread
     target.y=lerp(target.y,.48,.28*spread)
     const depth=eye.distanceTo(target)
     const a=camera.aspect
@@ -76,7 +77,7 @@ export class IntroCamera {
     // on phones, then open up before the four wheel carriers approach.
     const portrait=1-smootherstep(a,.50,1.4)
     const crop=1-portrait*(.36-.23*smootherstep(frame,37,98))
-    const jointWide=smootherstep(frame,10,23)*(1-smootherstep(frame,38,54))
+    const jointWide=smootherstep(frame,8,30)*(1-smootherstep(frame,38,54))
     const half=18/lens*crop/Math.min(a,2.25)*(1-.05*initial+.11*spread+.32*jointWide)
     const live=this.live.set(-.28,.51,0)
     const scale=depth*half,endScale=camera.position.distanceTo(live)*Math.tan(camera.fov*Math.PI/360)

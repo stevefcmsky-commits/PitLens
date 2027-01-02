@@ -28,7 +28,7 @@ test('Foley map covers every mechanical transport channel and physical contact p
  assert.ok(screw.every(c=>['socket','ratchet','ratchet2'].includes(c.source)&&['contact','accent','internal-contact'].includes(c.kind)))
  assert.ok(guns.every(c=>['airlow','heavy'].includes(c.source)&&c.label.includes('wheel/hub')&&['contact','accent'].includes(c.kind)))
  assert.ok(report.voices.filter(c=>!screw.includes(c)&&!guns.includes(c)).every(c=>trim(c)===0))
- const boost=(c: typeof report.voices[number])=>'metalSeatBoostDb' in c?c.metalSeatBoostDb:0
+ const boost=(c: typeof report.voices[number])=>'metalSeatBoostDb' in c?(c.metalSeatBoostDb??0):0
  const metal=report.voices.filter(c=>boost(c)>0)
  assert.equal(metal.length,12)
  assert.deepEqual(metal.map(c=>c.label).sort(),Object.keys(report.metalSeatBoostDb).sort())
