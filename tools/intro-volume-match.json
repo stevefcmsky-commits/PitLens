@@ -1,0 +1,34 @@
+{
+  "reference": "Actual Edge WebAudio destination capture, Ferrari #44, Space held 3 seconds",
+  "referenceIntegratedLUFS": -26.5,
+  "referenceTruePeakDbfs": -16.8,
+  "additionalIntroGainDb": -15,
+  "exportGainDb": -16.4,
+  "assets": [
+    {
+      "id": "ferrari",
+      "lufs": -26.4,
+      "peak": -17.2
+    },
+    {
+      "id": "mercedes",
+      "lufs": -26.5,
+      "peak": -17.2
+    },
+    {
+      "id": "red-bull-ford",
+      "lufs": -26.3,
+      "peak": -17.1
+    },
+    {
+      "id": "honda",
+      "lufs": -26.5,
+      "peak": -17.0
+    },
+    {
+      "id": "audi",
+      "lufs": -26.7,
+      "peak": -17.1
+    }
+  ]
+}
