@@ -340,7 +340,7 @@ export class TestStand{
     if(!this.pit)return
     const fitted=resume&&this.pit.service.phase==='done'
     if(fitted){
-      this.car.fit(this.pit.service.compound)
+      this.car.fit(this.pit.service.compound);this.state.dynamics.compound=this.pit.service.compound
     }
     this.pit.dispose()
     this.pit=undefined

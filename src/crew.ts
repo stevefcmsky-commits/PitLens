@@ -264,7 +264,7 @@ export class Crew implements Experiment{
      this.chassis.lift=this.model.tick(service)
      if(service.phase==='done'){
        this.model.dispose();this.model=undefined
-       s.car.fit(service.compound)
+       s.car.fit(service.compound);b.dynamics.compound=service.compound
        this.service=undefined;this.call='';b.grid()
        this.restore?.();this.restore=undefined
        this.panel();sound.click('gear')

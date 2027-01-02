@@ -58,7 +58,7 @@ export function remote(){
       <section id="tyre-data" hidden>${t('左前 右前 左后 右后','FL FR RL RR').split(' ').map(label=>`<div>${label}<b></b><small></small></div>`).join('')}</section></div>
       <div class="stations"></div><section id="pit-plan">
       <label><input type="checkbox" id="manual"> ${t('协作换胎','Manual service')}</label>
-      <small>${t('下一套轮胎','Next compound')}</small><div class="remote-row" id="compounds">${compounds.map((c,i)=>`<button data-compound="${c}" aria-pressed="${i===1}">${t(['软胎','中性胎','硬胎','半雨胎','全雨胎'][i],c.toUpperCase())}</button>`).join('')}</div>
+      <small>${t('下一套轮胎','Next compound')}</small><div class="remote-row" id="compounds">${compounds.map((c,i)=>`<button data-compound="${c}" aria-pressed="${i===1}">${t(['软胎','中性胎','硬胎','半雨胎','全雨胎','带钉雪胎'][i],c.toUpperCase())}</button>`).join('')}</div>
       <div class="remote-row calls">${calls.map((c,i)=>`<button data-call="${c}">${['BOX BOX','STAY OUT','PUSH','LIFT & COAST'][i]}</button>`).join('')}</div><p id="strategy">${t('选择轮胎，呼叫进站。等待车手确认。','Choose tyres, call a stop and watch for acknowledgement.')}</p></section>`}
    </div></section>`
  let peer:Peer|undefined,channel:DataConnection|undefined,deadline=0,joined=false
