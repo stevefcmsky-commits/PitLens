@@ -85,3 +85,10 @@ body[data-mode=parts] #horizon:before{background:linear-gradient(#ffffff05 1px,t
 @media(min-width:881px) and (min-height:551px){#stage #overlay .tools button.square{width:36px;height:36px}#stage #overlay .tools{gap:4px}}
 @media(max-height:550px){#stage #overlay .tools button.square svg{width:15px;height:15px}}
 @media(prefers-reduced-motion:reduce){#stage #overlay .tools button.square{transition:none;transform:none}}
+/* Align camera tools with the view selector rather than leaving an isolated
+   floating vertical strip across the vehicle silhouette. */
+@media(min-width:1000px) and (min-height:551px){
+ body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) #overlay .tools[data-glass]{display:flex;flex-direction:row;align-items:center;top:auto;bottom:calc(var(--pad) + 48px);right:var(--edge);transform:none;gap:5px}
+ body[data-mode=studio] #stage:not(.testing) #overlay .tools button.square:before{right:auto;bottom:calc(100% + 5px);left:50%;white-space:nowrap;transform:translate(-50%,3px)}
+ body[data-mode=studio] #stage:not(.testing) #overlay .tools button.square:is(:hover,:focus-visible):before{transform:translate(-50%,0)}
+}
