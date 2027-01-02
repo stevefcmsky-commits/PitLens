@@ -71,3 +71,16 @@ body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing)::before{
 }
 body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) #overlay{z-index:2}
 body[data-mode=studio]:not(.launching,.touring) #dock{background:#050608;border-color:transparent}
+/* Keep the complete navigation visible on compact desktop windows. */
+@media(min-width:881px) and (max-width:1350px) and (min-height:551px){
+ #bar{gap:14px}
+ #bar nav{gap:clamp(8px,1.1vw,15px)}
+ #bar .utility{gap:10px}
+ #bar .rig-connect span{display:none}
+}
+@media(min-width:881px) and (max-width:980px) and (min-height:551px){
+ #bar .brand .wordmark{width:140px}
+ #bar nav{gap:7px}
+ #bar nav button{font-size:11px;letter-spacing:.02em}
+ #bar .utility{gap:8px}
+}
