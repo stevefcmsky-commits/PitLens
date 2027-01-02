@@ -1,6 +1,6 @@
 import {bodyDrop} from './stance'
 import * as T from 'three'
-import {lighting, platform, tunnelFloor} from './stage-light'
+import {lighting, platform, ShowroomLighting, tunnelFloor} from './stage-light'
 import {resumeTravel,slowTravel,wing} from './wing'
 import {Car, offsets, type Part} from './car'
 import {type Team,type TeamID} from './teams'
@@ -54,6 +54,7 @@ export class Studio{
   shadow=shadowPlane()
   floor=platform()
   private belt=tunnelFloor()
+  private showroom:ShowroomLighting
   view:Mode='studio'
   active?:Part
   solo=false
@@ -128,7 +129,8 @@ export class Studio{
     this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.07
     this.renderer.setClearColor(0,0)
     this.scene.add(this.shadow,this.floor,this.belt)
-    lighting(this.scene,this.renderer)
+    const keys=lighting(this.scene,this.renderer)
+    this.showroom=new ShowroomLighting(this.scene,this.renderer,this.floor,keys)
     this.car=new Car(team)
     this.scene.add(this.car.root)
   }
@@ -171,6 +173,8 @@ export class Studio{
     this.ports=[];this.zoomAnchor=undefined;this.changed=true
   }
   resize(){
+    // IntroAssembly lowers the budget before FactoryRig snapshots its lights.
+    if(Number.isFinite(this.openingPixelLimit))this.showroom.clear()
     this.ports=[]
     const w=this.canvas.clientWidth,h=this.canvas.clientHeight
     if(!w||!h)return
@@ -185,6 +189,7 @@ export class Studio{
     this.changed=true
   }
   setMode(mode:Mode){
+    if(mode!=='studio')this.showroom.clear()
     this.windCar=undefined
     this.sampled=this.slowFrames=0
     this.clearInspection()
@@ -617,6 +622,10 @@ export class Studio{
     }
     this.floor.visible=!this.fixedCamera&&!this.practice&&(this.view==='studio'||!!this.crop)&&!this.solo&&this.rig.elevation>.015
     this.belt.visible=this.view==='wind'&&this.rig.elevation>.015
+    if(this.view==='studio'&&!document.body.classList.contains('launching')&&!this.practice&&!this.fixedCamera&&!this.pitOrbit&&!this.solo){
+      const pose=[this.explode,this.aero,this.car.flip,this.angle,this.car.root.rotation.y,this.active,this.ghost].join('|')
+      this.showroom.apply(this.car.root,this.floor.visible,pose,w)
+    }else this.showroom.clear()
     ;(this.floor.material as T.ShaderMaterial).uniforms.color.value.set(this.car.team.accent)
     this.shadow.rotation.z=this.car.root.rotation.y
     this.shadow.visible=this.rig.elevation>-.015&&!this.solo

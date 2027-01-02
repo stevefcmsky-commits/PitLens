@@ -46,7 +46,9 @@ body:not(.launching) #bar,#dock{background:#050608}
 .driver-swap:hover span{color:white}
 
 body[data-mode=studio] #horizon{background:radial-gradient(ellipse 57% 33% at 49% 48%,#2b2d31 0%,#101215 59%,#050608 98%)}
+body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) #horizon{background:radial-gradient(ellipse 52% 32% at 53% 48%,#181c23 1%,#0b0d10 58%,#030406)}
 body[data-mode=studio] #horizon:before{background:linear-gradient(168deg,transparent 39%,#d0e2ff05 49%,transparent 54%),radial-gradient(ellipse 51% 9% at 47% 54%,color-mix(in srgb,var(--team) 7%,transparent),transparent)}
+body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) #horizon:before{background:linear-gradient(162deg,transparent 28%,#c0d1e909 51%,transparent 58%)}
 #stage:not(.testing) .driver strong{font-style:normal;letter-spacing:-.04em}
 @media(min-width:1000px) and (min-height:650px){
   .hero h1{font-size:clamp(72px,min(7.7vw,11.6vh),132px);line-height:.9}

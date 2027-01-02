@@ -38,6 +38,7 @@ export function lighting(scene:T.Scene,renderer:T.WebGLRenderer){
   const rim=new T.DirectionalLight('#e2efff',1.95)
   rim.position.set(.6,5.8,-4.7)
   scene.add(key,rim)
+  return {key,rim}
 }
 // The wind tunnel uses a matte belt. A live mirror would redraw the entire
 // car, including a second pass through every layer of fog, on every frame.
@@ -72,7 +73,7 @@ export function platform(){
   const floor=new Reflector(new T.PlaneGeometry(120,120),{
     textureWidth:640,textureHeight:360,multisample:0,
     shader:{
-      name:'BrushedFloor',uniforms:{textureMatrix:{value:null},tDiffuse:{value:null},color:{value:null}},
+      name:'BrushedFloor',uniforms:{textureMatrix:{value:null},tDiffuse:{value:null},color:{value:null},showroom:{value:0}},
       vertexShader:`
         uniform mat4 textureMatrix;
         varying vec4 proj;
@@ -85,6 +86,7 @@ export function platform(){
       fragmentShader:`
         uniform sampler2D tDiffuse;
         uniform vec3 color;
+        uniform float showroom;
         varying vec4 proj;
         varying vec2 pos;
         float hash(vec2 xy){return fract(52.982*fract(dot(xy,vec2(.06711056,.00583715))));}
@@ -96,16 +98,18 @@ export function platform(){
           vec3 light=vec3(0.);
           for(int i=0;i<15;i++){
             float k=float(i);
-            vec2 n=vec2(sin(k*2.4+noise),cos(k*2.4+noise))*sqrt((k+noise)/15.);
-            light+=min(texture2D(tDiffuse,uv+n*vec2(.005,.028)).rgb,vec3(1.5));
+            float phase=k*2.4+noise*mix(1.,.6,showroom);
+            vec2 n=vec2(sin(phase),cos(phase))*sqrt((k+noise)/15.);
+            light+=min(texture2D(tDiffuse,uv+n*mix(vec2(.005,.028),vec2(.0039,.0205),showroom)).rgb,vec3(1.5));
           }
-          vec3 base=vec3(.016,.018,.022)*(.21+brightness*.85);
+          vec3 base=vec3(.016,.018,.022)*mix(.21+brightness*.85,.18+brightness*.72,showroom);
           vec2 grainUV=floor(pos*vec2(280.,820.));
           base+=vec3((hash(grainUV)-.5)*.004+(noise-.5)*.003);
-          float sweep=exp(-2.9*pow(abs(pos.y-1.87+.19*pos.x),2.)-.12*pos.x*pos.x);
-          base+=light/15.*.187*brightness;
-          base+=(vec3(.026,.030,.035)+color*.008)*sweep;
-          base+=color*.012*exp(-.61*pow(abs(pos.y-2.1),2.)-.09*pos.x*pos.x);
+          float band=mix(pos.y-1.87+.19*pos.x,pos.y-1.47-.43*pos.x,showroom);
+          float sweep=exp(-2.9*pow(abs(band),2.)-.12*pos.x*pos.x);
+          base+=light/15.*mix(.187,.19,showroom)*brightness;
+          base+=(mix(vec3(.026,.030,.035),vec3(.024,.027,.032),showroom)+color*mix(.008,.002,showroom))*sweep;
+          base+=color*mix(.012,.004,showroom)*exp(-.61*pow(abs(pos.y-2.1),2.)-.09*pos.x*pos.x);
           float fade=1.-smoothstep(2.7,8.,radius);
           gl_FragColor=vec4(base,fade);
           #include <tonemapping_fragment>
@@ -120,4 +124,105 @@ export function platform(){
   material.depthWrite=false
   floor.renderOrder=-5
   return floor
+}
+
+
+// The approved showroom lighting is isolated from the factory, the photo
+// studio and the track. Keep the two baseline lights in those modes.
+export class ShowroomLighting{
+  private fill=new T.DirectionalLight('#fff8f5',.59)
+  private ground=new T.Mesh(new T.PlaneGeometry(11,10),new T.ShadowMaterial({opacity:.30,depthWrite:false}))
+  private root?:T.Group
+  private flags:{mesh:T.Mesh,cast:boolean,receive:boolean}[]=[]
+  private lastPose=''
+  private previous?:{
+    enabled:boolean,type:T.ShadowMapType,exposure:number,env:number,angle:number,
+    lights:{light:T.DirectionalLight,color:T.Color,intensity:number,position:T.Vector3,castShadow:boolean,autoUpdate:boolean}[]
+  }
+  constructor(private scene:T.Scene,private renderer:T.WebGLRenderer,private floor:Reflector,private keys:{key:T.DirectionalLight,rim:T.DirectionalLight}){
+    this.fill.position.set(-.4,1.2,5.6)
+    this.ground.rotation.x=-Math.PI/2
+    this.ground.position.y=-.006
+    this.ground.receiveShadow=true
+    this.ground.renderOrder=-4
+    this.ground.visible=false
+  }
+  private unmarkCar(){
+    for(const {mesh,cast,receive} of this.flags){mesh.castShadow=cast;mesh.receiveShadow=receive}
+    this.flags=[];this.root=undefined
+  }
+  clear(){
+    const old=this.previous
+    if(!old)return
+    this.unmarkCar()
+    const {renderer,scene,floor}=this
+    this.fill.removeFromParent();this.ground.removeFromParent()
+    this.ground.visible=false
+    for(const s of old.lights){
+      const l=s.light
+      l.castShadow=s.castShadow;l.shadow.autoUpdate=s.autoUpdate
+      l.color.copy(s.color);l.intensity=s.intensity;l.position.copy(s.position)
+      // Releasing the maps lets the factory allocate its own shadow map.
+      l.shadow.dispose();l.shadow.map=null
+    }
+    renderer.shadowMap.enabled=old.enabled
+    renderer.shadowMap.type=old.type
+    renderer.toneMappingExposure=old.exposure
+    scene.environmentIntensity=old.env;scene.environmentRotation.y=old.angle
+    ;(floor.material as T.ShaderMaterial).uniforms.showroom.value=0
+    floor.getRenderTarget().setSize(640,360)
+    this.previous=undefined;this.lastPose=''
+  }
+  apply(root:T.Group,visible:boolean,pose:string,width:number){
+    const {renderer,scene,floor,keys:{key,rim}}=this
+    const lights=[key,rim]
+    if(!this.previous){
+      this.previous={enabled:renderer.shadowMap.enabled,type:renderer.shadowMap.type,
+        exposure:renderer.toneMappingExposure,env:scene.environmentIntensity,angle:scene.environmentRotation.y,
+        lights:lights.map(light=>({light,color:light.color.clone(),intensity:light.intensity,position:light.position.clone(),
+          castShadow:light.castShadow,autoUpdate:light.shadow.autoUpdate}))}
+      renderer.shadowMap.enabled=true
+      renderer.shadowMap.type=T.PCFShadowMap
+      key.color.set('#fff6ec');key.intensity=1.54;key.position.set(-2.15,6,3.75)
+      rim.color.set('#d7e6ff');rim.intensity=2.36;rim.position.set(2.6,3.8,-4.5)
+      scene.environmentIntensity=.388;scene.environmentRotation.y=2.35
+      renderer.toneMappingExposure=1.077
+      scene.add(this.fill,this.ground)
+      ;(floor.material as T.ShaderMaterial).uniforms.showroom.value=1
+      for(const l of lights){
+        l.castShadow=true
+        const s=l.shadow
+        s.autoUpdate=false;s.radius=4
+        Object.assign(s.camera,{left:-3.45,right:3.45,top:2.4,bottom:-2.4,near:1,far:14})
+        s.camera.updateProjectionMatrix();s.bias=-.00015;s.normalBias=.003
+      }
+    }
+    // Full desktop maps reproduce the approved still. Use a smaller map
+    // and the original reflection budget on narrow displays.
+    const narrow=width<700,size=narrow?1024:1536
+    for(const l of lights)if(l.shadow.mapSize.x!==size){
+      l.shadow.mapSize.set(size,size);l.shadow.dispose();l.shadow.map=null
+      l.shadow.needsUpdate=true
+    }
+    const target=floor.getRenderTarget(),w=narrow?640:896,h=narrow?360:504
+    if(target.width!==w||target.height!==h)target.setSize(w,h)
+    if(root!==this.root){
+      this.unmarkCar()
+      this.root=root
+      root.traverse(o=>{
+        if(o instanceof T.Mesh){
+          this.flags.push({mesh:o,cast:o.castShadow,receive:o.receiveShadow})
+          o.castShadow=o.receiveShadow=true
+        }
+      })
+      this.lastPose=''
+    }
+    if(this.lastPose!==pose){
+      // Shadow maps do not depend on the camera. Refresh only when the
+      // car or its pose changes, not during every frame of an orbit.
+      for(const l of lights)l.shadow.needsUpdate=true
+      this.lastPose=pose
+    }
+    this.ground.visible=visible
+  }
 }
