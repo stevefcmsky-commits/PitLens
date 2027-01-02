@@ -85,7 +85,7 @@ export class OnlineRace implements Experiment{
   private lastHUD=0
   constructor(private ui:LabShell,p:URLSearchParams){
     const {s,stage,deck}=ui
-    this.immersion=new RaceFullscreen(()=>s.resize())
+    this.immersion=new RaceFullscreen(()=>s.resize(),()=>this.immersion.leave())
     const room=p.get('room')??'',key=p.get('key')??''
     this.guest=validRoom(room)&&validKey(key)
     this.via=p.get('via')==='relay'?'relay':p.get('via')==='manual'?'manual':undefined
