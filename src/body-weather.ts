@@ -75,10 +75,24 @@ export class BodyWeather{
         old.call(m,shader,r)
         Object.assign(shader.uniforms,this.uniforms)
         shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
-          varying vec3 vBodyWorld,vBodyNormal;`)
+          varying vec3 vBodyWorld,vBodyNormal;
+          uniform float bodySnow;
+          uniform sampler2D bodyDepth;
+          uniform mat4 bodyExposureMatrix;`)
           .replace('#include <begin_vertex>',`#include <begin_vertex>
             vBodyWorld=(modelMatrix*vec4(transformed,1.)).xyz;
-            vBodyNormal=normalize(mat3(modelMatrix)*objectNormal);`)
+            vec3 scaledNormal=mat3(modelMatrix)*objectNormal;
+            vBodyNormal=normalize(scaledNormal);
+            if(bodySnow>.06){
+              // Actual shallow thickness modifies the silhouette on exposed
+              // upward surfaces; fine powder relief remains fragment-based.
+              vec4 exposure=bodyExposureMatrix*vec4(vBodyWorld,1.);
+              vec3 q=exposure.xyz/exposure.w*.5+.5;
+              float shelter=(q.z-texture2D(bodyDepth,q.xy).r)*5.9;
+              float retention=smoothstep(.25,.90,vBodyNormal.y)*(1.-smoothstep(.018,.088,shelter));
+              float blanket=bodySnow*retention;
+              transformed+=normalize(objectNormal)*(.0045*smoothstep(.12,.90,blanket)/max(.001,length(scaledNormal)));
+            }`)
         shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
           varying vec3 vBodyWorld,vBodyNormal;
           uniform float bodyWater,bodySnow,bodyClock,bodyRain;
