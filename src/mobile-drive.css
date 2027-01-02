@@ -75,3 +75,8 @@
    left:86px;right:auto;top:auto;bottom:calc(100% + 92px);width:min(153px,25vw);
  }
 }
+/* Don't let the optional input strip cover the pursuit's live coaching
+   or warning cue. Keep it just above the strip, including in landscape. */
+body[data-mode=lab] #stage:has(#lab-deck[data-drive-input-mode=touch]>.drive-input-panel:not([hidden])) .trial-call{
+ bottom:46px;
+}
