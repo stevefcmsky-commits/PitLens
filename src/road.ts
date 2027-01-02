@@ -161,7 +161,7 @@ export class Road {
       }
       for(let i=1;i<points.length;i++){
         const a=points[i-1],b=points[i]
-        if(course.lap&&Math.abs(a.z)<.01&&Math.abs(a.x)<230&&!a.curve){
+        if(course.lap&&Math.abs(a.z)<.01&&Math.abs(a.x)<230&&!a.curve&&(!course.route.design||Math.abs(Math.sin(a.heading))<1e-7&&Math.cos(a.heading)>.99999)){
           ribbon(a,b,-18,-18,0,5,80)
           ribbon(a,b,-18,-18,5,3.6,80)
           ribbon(a,b,-17.6,-17.6,8.6,.72,90)

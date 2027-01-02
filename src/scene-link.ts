@@ -1,5 +1,6 @@
 import {levels,type Level} from './race-line.ts'
 import {profiles,type Profile,type Route} from './course.ts'
+import {compileTrack,readTrack,trackSeed} from './custom-track.ts'
 import type {LabLaunch} from './lab-view'
 import type {Mode,Pose} from './studio'
 import type {Part} from './car'
@@ -35,7 +36,7 @@ function number(params:URLSearchParams,key:string,lo:number,hi:number){
   return Number.isFinite(value)&&value>=lo&&value<=hi?value:undefined
 }
 export function readScene(hash:string,teams:readonly TeamID[],parts:readonly Part[]):Scene|undefined{
-  if(!hash.startsWith('#')||hash.length>512)return
+  if(!hash.startsWith('#')||hash.length>4096)return
   const [path,query]=hash.slice(1).split('?')
   const [team,mode,part]=path.split('/')
   if(!teams.includes(team as TeamID)||!modes.includes(mode as Mode))return
@@ -53,10 +54,13 @@ export function readScene(hash:string,teams:readonly TeamID[],parts:readonly Par
   const sheet=p.get('sheet')
   const test=p.get('test')
   const profile=p.get('course') as Profile,seed=p.get('seed')
-  const route=mode==='studio'&&(test==='driver'||test==='tcam'||test==='car'||test==='wheel'||test==='guide')&&profiles.includes(profile)&&seed&&/^[1-9]\d{4}$/.test(seed)
+  const design=p.has('design')?readTrack(p.get('design')!):undefined
+  if(hash.length>512&&!design)return
+  const route:Route|undefined=mode==='studio'&&(test==='driver'||test==='tcam'||test==='car'||test==='wheel'||test==='guide')&&profiles.includes(profile)&&seed&&/^[1-9]\d{4}$/.test(seed)
     ?{profile,seed:Number(seed)}:undefined
+  if(route?.profile==='circuit'&&design&&compileTrack(design).ok){route.design=design;route.seed=trackSeed(design)}
   const pace=p.get('duel') as Level
-  const duel=route?.profile==='circuit'&&validSecond&&levels.includes(pace)?pace:undefined
+  const duel=route?.profile==='circuit'&&!route.design&&validSecond&&levels.includes(pace)?pace:undefined
   const lab=mode==='lab'?{name:part??'freeze',values:p}:undefined
   return {team,mode:mode as Mode,lab,route,duel,slot:number(p,'slot',1,22),grid:!!duel&&p.get('grid')==='1',tour:mode==='studio'&&!test?number(p,'tour',1,6):undefined,test:mode==='studio'&&(test==='car'||test==='wheel'||test==='guide'||test==='driver'||test==='tcam'||test==='pit')?test:undefined,language:p.get('lang')==='en'?'en':'zh-CN',
     part:parts.includes(part as Part)?part:undefined,
@@ -82,11 +86,11 @@ export function sceneLink(s:Scene){
   put('driver',s.driver)
   if(s.mode==='studio'){
     put('test',s.test)
-    if(s.duel&&s.secondary&&s.route?.profile==='circuit'){
+    if(s.duel&&s.secondary&&s.route?.profile==='circuit'&&!s.route.design){
       put('duel',s.duel);put('grid',s.grid);if(s.grid)put('slot',s.slot);put('against',s.secondary);put('other',s.rivalDriver)
     }
     if(!s.test)put('tour',s.tour)
-    if(s.route&&s.test&&s.test!=='pit'){put('course',s.route.profile);put('seed',s.route.seed)}
+    if(s.route&&s.test&&s.test!=='pit'){put('course',s.route.profile);put('seed',s.route.seed);if(s.route.design)put('design',JSON.stringify(s.route.design))}
   }
   if(s.mode==='compare'){
     put('against',s.secondary);put('other',s.rivalDriver)

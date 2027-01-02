@@ -1,0 +1,37 @@
+.route-menu .track-editor-entry{display:flex;align-items:center;justify-content:space-between;margin-top:10px;width:100%;padding:9px 13px;color:#a5f3fc;background:#152c36;border-color:#4a7885}
+.track-editor{box-sizing:border-box;width:min(1120px,96vw);max-height:94dvh;margin:auto;padding:clamp(12px,2.1vw,26px);overflow:auto;background:#0b1119;color:#eef5f8;border:1px solid #ffffff38;border-radius:15px;box-shadow:0 30px 120px #000b}
+.track-editor::backdrop{background:#020507d9}
+.track-editor header,.track-editor footer,.track-editor .track-toolbar,.track-editor .track-files{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.track-editor header{justify-content:space-between;margin-bottom:14px}
+.track-editor header small{font:var(--mono);letter-spacing:.16em;color:#81aebc}
+.track-editor h2{margin:4px 0 0;font-size:clamp(20px,2.4vw,28px)}
+.track-editor button,.track-editor input:not([type=range],[type=file]){font:600 13px Barlow,sans-serif;color:inherit;min-height:40px;padding:8px 12px;border:1px solid #ffffff24;background:#ffffff08;border-radius:6px}
+.track-editor button:hover:not(:disabled){background:#ffffff16;border-color:#81b2be}
+.track-editor button:focus-visible,.track-editor input:focus-visible,.track-editor svg:focus-visible{outline:2px solid #7be4ed;outline-offset:2px}
+.track-editor button:disabled{opacity:.35;cursor:not-allowed}
+.track-editor button[aria-pressed=true]{background:#183b45;border-color:#7be4ed;color:#c7f9ff}
+.track-editor [data-track-close]{font-size:23px;border:0;background:none;line-height:1}
+.track-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,275px);gap:16px;margin:14px 0}
+.track-canvas{min-width:0;border:1px solid #ffffff18;background:#080e16;border-radius:9px;overflow:hidden;display:flex;flex-direction:column}
+.track-canvas svg{width:100%;height:clamp(270px,52dvh,530px);touch-action:none;display:block;outline:none;background:#0a151d}
+.track-canvas .track-hit{fill:transparent;cursor:grab}
+.track-canvas .track-node{fill:#153847;stroke:#a1f4fc;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+.track-point text{fill:#eaf8ff;stroke:#07111a;stroke-width:3;paint-order:stroke;vector-effect:non-scaling-stroke;pointer-events:none;text-anchor:middle;font-family:monospace}
+.track-point.selected .track-node{fill:#eaf8ff;stroke:#37d7ed;stroke-width:3}
+.track-canvas svg.adding{cursor:crosshair}
+.track-canvas small{padding:9px 12px;display:block;color:#9fb2be;background:#121b25;line-height:1.4}
+.track-inspector{min-width:0;background:#121b25;border-radius:9px;border:1px solid #ffffff16;padding:14px;display:flex;flex-direction:column;gap:12px}
+.track-inspector label{display:grid;gap:7px;font-size:12px;color:#b6cad5}
+.track-inspector input{width:100%;box-sizing:border-box}
+.track-inspector [type=range]{accent-color:#7be4ed}
+.track-selected,.track-radius-number{font:var(--mono);color:#9dd9e3}
+.track-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-block:1px solid #ffffff14;padding:12px 0}
+.track-stats small{display:block;color:#a4b1c4}
+.track-stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums;margin-top:3px}
+.track-inspector p{font-size:12px;line-height:1.5;margin:0;color:#b6cad5}
+.track-inspector [data-track-valid]{color:#ff9d9d}
+.track-inspector [data-track-valid][data-valid="true"]{color:#9de9bf}
+.track-editor footer [data-track-status]{flex:1;min-width:110px;font-size:12px;color:#a9c0ce}
+.track-editor button.track-run{margin-left:auto;background:#e92b41;color:white;border-color:#fd7583;font-weight:700;padding-inline:18px}
+.track-editor button.track-run:hover:not(:disabled){background:#fa3d52}
+@media(max-width:720px){.track-workspace{grid-template-columns:1fr;margin:10px 0;gap:8px}.track-canvas svg{height:clamp(210px,36dvh,350px)}.track-toolbar button,.track-editor .track-files button{min-height:38px;padding:7px 10px;font-size:12px}.track-editor header{margin-bottom:9px}.track-editor footer [data-track-status]{order:3;width:100%;min-width:0;flex-basis:100%}.track-editor button.track-run{flex:1}.track-editor footer{position:sticky;bottom:0;background:#0b1119;padding:8px 0;border-top:1px solid #ffffff18}.track-inspector{padding:12px;gap:8px}.track-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.track-stats b{font-size:15px}.track-stats small{font-size:10px}.track-canvas small{font-size:11px}}

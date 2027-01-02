@@ -149,11 +149,17 @@ export class Practice {
     this.driving.value=this.path.course?1:0
     this.road.mesh.visible=!!this.path.course&&this.ground.visible
     this.reset()
+    this.routeTitle()
+  }
+  private routeTitle(){
+    const name=this.path.course?.route.design?.name
+    this.button.title=t('选择赛道或恢复','Change course or recover')+(name?' · '+name:'')
+    this.button.setAttribute('aria-label',this.button.title)
   }
   attach(parent:HTMLElement,reset:()=>void,changed?:(recovered:boolean)=>void){
     parent.append(this.button)
     this.button.title=t('点击更换赛道或回到路面','Change course or recover')
-    this.button.setAttribute('aria-label',this.button.title)
+    this.routeTitle()
     this.button.onclick=()=>{
       if(this.choosing)return
       this.picker=routeMenu((route,recover)=>{
@@ -170,7 +176,7 @@ export class Practice {
           }
         }
         changed?.(recover)
-      })
+      },!this.duel)
     }
     this.drawMap()
   }
@@ -343,7 +349,7 @@ export class Practice {
   dispose(){
     this.car.root.rotation.y=0
     this.button.remove()
-    this.picker?.remove()
+    if(this.picker?.open)this.picker.close();else this.picker?.remove()
     this.road.dispose()
     this.skids.dispose()
     this.ceiling.removeFromParent()

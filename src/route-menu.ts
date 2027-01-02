@@ -1,5 +1,7 @@
 import {circuit,circuitFit,circuitStats,profiles,sector,sectorSize,type Profile,type Route} from './course'
 import {t} from './ui'
+import {compileTrack,trackSeed} from './custom-track'
+import {trackEditor} from './track-editor'
 
 const seed=()=>10000+Math.floor(Math.random()*90000)
 let active:Route={seed:seed(),profile:'circuit'}
@@ -10,13 +12,14 @@ let range=0
 export const autoRange=()=>!range
 export const mapRange=(kmh:number)=>range||300+Math.min(240,.9*kmh)
 
-export function routeMenu(onPick:(route:Route,recover:boolean)=>void){
+export function routeMenu(onPick:(route:Route,recover:boolean)=>void,allowCustom=true){
   const dialog=document.createElement('dialog')
   dialog.className='route-menu'
   dialog.innerHTML=`<form method="dialog">
     <header><small>PITLENS　/　FREE DRIVE</small><button type="button" aria-label="${t('关闭','Close')}" value="cancel" formnovalidate>×</button></header>
     <h2>${t('更换赛道','Choose a course')}</h2>
     <div class="route-options">${profiles.map(p=>`<button type="button" data-route="${p}">${name(p)}</button>`).join('')}</div>
+    ${allowCustom?`<button type="button" data-track-editor class="track-editor-entry"><span>${t("自建赛道 · 设计器","Build track · Designer")}</span><span>↗</span></button>`:'' }
     <canvas width="960" height="240"></canvas>
     <div class="route-vitals" hidden></div>
     <div class="route-id"><label>${t('路线编号','Route ID')}<input name="route" type="text" inputmode="numeric" autocomplete="off" pattern="[1-9][0-9]{4}" required maxlength="5" value="${active.seed}"></label>
@@ -29,15 +32,19 @@ export function routeMenu(onPick:(route:Route,recover:boolean)=>void){
     <p></p>
     <footer><button value="recover" formnovalidate>${t('救援回赛道','Recover')}</button><button value="apply">${t('从起点出发','Start at grid')}　→</button></footer></form>`
   document.body.append(dialog)
-  let profile=active.profile
+  let profile=active.profile,custom=allowCustom?active.design:undefined
+  let editor:HTMLDialogElement|undefined
   const canvas=dialog.querySelector('canvas')!,ctx=canvas.getContext('2d')!
   const id=dialog.querySelector('input')!
   const shuffle=dialog.querySelector<HTMLButtonElement>('[data-shuffle]')!
   const draw=()=>{
     const pad=profile==='pad'
-    id.disabled=shuffle.disabled=pad
-    for(const button of dialog.querySelectorAll('button[data-route]'))button.setAttribute('aria-pressed',String(button.getAttribute('data-route')===profile))
-    const loop=profile==='circuit'&&id.validity.valid?circuit(+id.value):undefined
+    id.disabled=shuffle.disabled=pad||!!custom
+    for(const button of dialog.querySelectorAll('button[data-route]'))button.setAttribute('aria-pressed',String(!custom&&button.getAttribute('data-route')===profile))
+    const result=custom&&compileTrack(custom)
+    const loop=result&&result.ok?result.geometry.points:profile==='circuit'&&id.validity.valid?circuit(+id.value):undefined
+    const entry=dialog.querySelector<HTMLButtonElement>('[data-track-editor]')
+    if(entry)entry.firstElementChild!.textContent=custom?custom.name+' · '+t('编辑','Edit'):t('自建赛道 · 设计器','Build track · Designer')
     const fit=loop?circuitFit(loop,852,194):undefined
     const vitals=dialog.querySelector<HTMLElement>('.route-vitals')!
     vitals.hidden=!loop
@@ -87,15 +94,17 @@ export function routeMenu(onPick:(route:Route,recover:boolean)=>void){
       ctx.fillStyle='#ff394a';ctx.beginPath();ctx.arc(28,120,11,0,Math.PI*2);ctx.fill()
     }
   }
-  for(const b of dialog.querySelectorAll<HTMLButtonElement>('[data-route]'))b.onclick=()=>{profile=b.dataset.route as Profile;draw()}
-  id.oninput=draw
+  for(const b of dialog.querySelectorAll<HTMLButtonElement>('[data-route]'))b.onclick=()=>{profile=b.dataset.route as Profile;custom=undefined;draw()}
+  id.oninput=()=>{custom=undefined;draw()}
+  const entry=dialog.querySelector<HTMLButtonElement>("[data-track-editor]")
+  if(entry)entry.onclick=()=>{if(editor?.open)return;editor=trackEditor(custom,design=>{active={profile:"circuit",seed:trackSeed(design),design};onPick(active,false);dialog.close()})}
   const options=dialog.querySelectorAll<HTMLButtonElement>('[data-range]')
   const syncRange=()=>options.forEach(btn=>btn.setAttribute('aria-pressed',String(range===Number(btn.dataset.range))))
   syncRange()
   for(const btn of options)btn.onclick=()=>{
     range=Number(btn.dataset.range)
     syncRange()
-    if(profile===active.profile&&+id.value===active.seed)dialog.close()
+    if(profile===active.profile&&custom===active.design&&+id.value===active.seed)dialog.close()
   }
   shuffle.onclick=()=>{
     const was=profile==='circuit'&&id.validity.valid?circuitStats(circuit(+id.value)):undefined
@@ -110,10 +119,10 @@ export function routeMenu(onPick:(route:Route,recover:boolean)=>void){
   dialog.querySelector<HTMLButtonElement>('[value=cancel]')!.onclick=()=>dialog.close()
   dialog.querySelector('form')!.onsubmit=e=>{
     const action=(e.submitter as HTMLButtonElement|null)?.value
-    if(action!=='recover')active={profile,seed:profile==='pad'?active.seed:+id.value}
+    if(action!=='recover')active=custom?{profile:'circuit',seed:trackSeed(custom),design:custom}:{profile,seed:profile==='pad'?active.seed:+id.value}
     onPick(active,action==='recover')
   }
-  dialog.onclose=()=>dialog.remove()
+  dialog.onclose=()=>{if(editor?.open)editor.close();dialog.remove()}
   draw()
   dialog.showModal()
   return dialog

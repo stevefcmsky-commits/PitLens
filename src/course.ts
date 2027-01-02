@@ -1,10 +1,11 @@
+import {compileTrack,type TrackDesign} from "./custom-track.ts"
 // Endless courses extend along -X. Each sector meets its neighbours at z = 0
 // with zero heading. Rebuilding one in reverse order gives the same route.
 export const sectorSize=480
 export const profiles=['circuit','mixed','fast','technical','sprint','pad'] as const
 export type Profile=typeof profiles[number]
 export type CoursePoint={x:number,z:number,heading:number,at:number,curve:number}
-export type Route={profile:Profile,seed:number}
+export type Route={profile:Profile,seed:number,design?:TrackDesign}
 
 function randomStream(seed:number,index:number){
   let n=seed^Math.imul(index+1,0x9e3779b9)
@@ -224,7 +225,9 @@ export class Course {
   constructor(route:Route){
     this.route=route
     if(route.profile==='circuit'){
-      this.points=circuit(route.seed)
+      const result=route.design&&compileTrack(route.design)
+      if(result&&!result.ok)throw Error("Invalid custom track")
+      this.points=result&&result.ok?result.geometry.points:circuit(route.seed)
       this.lap=this.points.at(-1)!.at
       // The tyres ask for the closest chord four times per physics step.
       // Index a 7 m margin, so even contacts on a bin edge are retained.
