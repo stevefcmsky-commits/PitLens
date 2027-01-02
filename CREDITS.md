@@ -17,7 +17,7 @@
 
 ### Opening assembly Foley
 
-The five-second opening uses a continuous workshop ambience, with recorded carrier movement, assembly contacts and fastener sounds aligned to every current 30 Hz motion track. The finished car is briefly revealed with an edited historical racing engine sound. The mix is an illustrative sound design, not a recording of a real current team's assembly line or engine. No music or broadcast audio is used.
+The five-second visual opening uses a 5.7-second recorded Foley master, with continuous stereo workshop ambience, recorded carrier movement, simultaneous assembly contacts and layered fastener sounds aligned to every current 30 Hz motion track. The finished car is briefly revealed with an edited historical racing engine sound. The mix is an illustrative sound design, not a recording of a real current team's assembly line or engine. No music or broadcast audio is used.
 
 - [factory workshop large room ambience loud power hum buzz machines idle1.flac](https://freesound.org/people/kyles/sounds/635533/) by kyles ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): workshop (workshop.wav).
 - [scissor lifts machines up down hydraulic movements2.flac](https://freesound.org/people/kyles/sounds/637811/) by kyles ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): hydraulic lifting machinery (hydraulic.wav).
@@ -30,7 +30,7 @@ The five-second opening uses a continuous workshop ambience, with recorded carri
 - [Air Tool SFX](https://freesound.org/people/MamickaBeeGames/sounds/801592/) by MamickaBeeGames ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): low-pitched tightening tool (airlow.wav).
 - [Impact wrench - Chicago Pneumatic model A - Start on bench 1](https://freesound.org/people/ldezem/sounds/386315/) by ldezem ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): pneumatic tool contacting a bench (heavy.wav).
 - [Pneumatic sound effect of screen printing machine](https://freesound.org/people/JappeHallunken/sounds/501304/) by JappeHallunken ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): pneumatic release (pneumatic.wav).
-- [F1 BR 06 Engine Starts 3.wav](https://freesound.org/people/rfhache/sounds/44764/) by rfhache ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): historical 2006 Brazil Formula 1 engine start, used as a short trimmed, slowed, filtered, mixed stylistic reveal; not a recording of the 2026 SF-26, or any other current car (f1start.wav).
+- [F1 BR 06 Engine Starts 3.wav](https://freesound.org/people/rfhache/sounds/44764/) by rfhache ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): historical 2006 Brazil Formula 1 engine start, used as a continuous excerpt from 0.58–2.94 s, trimmed, tempo-compressed (pitch preserved), filtered and mixed into the final reveal; not a recording of the 2026 SF-26, or any other current car (f1start.wav). Before mixing, derive f1tail.wav with FFmpeg: ffmpeg -i f1start.wav -af "atrim=start=0.58:end=2.94,asetpts=PTS-STARTPTS,atempo=1.70" -ar 48000 -ac 2 -c:a pcm_s16le f1tail.wav. The entire recorded ignition rise and natural decay continue until 5.7 seconds.
 
 The high-quality public previews were decoded to 48 kHz, 16-bit PCM. Rebuild and generate the motion/cue map using tools/intro-foley.py SOURCE_DIRECTORY OUTPUT_WAV tools/intro-foley-cues.json, then export the resulting WAV as AAC at 160 kbps with a -1.4 dB output trim. The operating sound preference, autoplay policy and Escape behaviour are unchanged.
 ## 展厅模型

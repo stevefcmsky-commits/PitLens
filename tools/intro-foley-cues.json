@@ -1,6 +1,7 @@
 {
   "frameRate": 30,
   "seconds": 5,
+  "audioSeconds": 5.7,
   "motionGroups": [
     {
       "group": "survival cell",
@@ -421,8 +422,8 @@
       "tracks": [],
       "source": "workshop",
       "start": 0,
-      "duration": 5,
-      "pan": 0,
+      "duration": 5.15,
+      "pan": "recorded stereo",
       "sourceStart": 4.6
     },
     {
@@ -475,6 +476,18 @@
       "sourceStart": 29.692
     },
     {
+      "label": "survival cell concurrent tool",
+      "kind": "accent",
+      "tracks": [
+        "cell-core"
+      ],
+      "source": "socket",
+      "start": 0.478,
+      "duration": 0.13,
+      "pan": 0.15,
+      "sourceStart": 1.46
+    },
+    {
       "label": "survival cell seat / latch",
       "kind": "contact",
       "tracks": [
@@ -521,6 +534,18 @@
       "duration": 0.3833,
       "pan": -0.13,
       "sourceStart": 1.972
+    },
+    {
+      "label": "battery concurrent tool",
+      "kind": "accent",
+      "tracks": [
+        "battery"
+      ],
+      "source": "latch",
+      "start": 0.778,
+      "duration": 0.115,
+      "pan": -0.13,
+      "sourceStart": 25.7
     },
     {
       "label": "battery seat / latch",
@@ -593,6 +618,19 @@
       "duration": 0.85,
       "pan": 0.23,
       "sourceStart": 2.0
+    },
+    {
+      "label": "power unit / electric module concurrent tool",
+      "kind": "accent",
+      "tracks": [
+        "v6",
+        "electric-P"
+      ],
+      "source": "ratchet2",
+      "start": 1.278,
+      "duration": 0.2,
+      "pan": -0.24,
+      "sourceStart": 2.23
     },
     {
       "label": "power unit / electric module seat / latch",
@@ -704,6 +742,18 @@
       "sourceStart": 0.15
     },
     {
+      "label": "gearbox concurrent tool",
+      "kind": "accent",
+      "tracks": [
+        "gearbox"
+      ],
+      "source": "socket",
+      "start": 1.8113,
+      "duration": 0.13,
+      "pan": -0.15,
+      "sourceStart": 4.41
+    },
+    {
       "label": "gearbox seat / latch",
       "kind": "contact",
       "tracks": [
@@ -726,6 +776,18 @@
       "duration": 0.4167,
       "pan": 0.12,
       "sourceStart": 2.118
+    },
+    {
+      "label": "floor concurrent tool",
+      "kind": "accent",
+      "tracks": [
+        "floor"
+      ],
+      "source": "latch",
+      "start": 1.9113,
+      "duration": 0.14,
+      "pan": -0.3,
+      "sourceStart": 31.55
     },
     {
       "label": "floor seat / latch",
@@ -762,6 +824,18 @@
       "duration": 0.65,
       "pan": 0,
       "sourceStart": 21.9
+    },
+    {
+      "label": "front suspension - near concurrent tool",
+      "kind": "accent",
+      "tracks": [
+        "front-suspension-N"
+      ],
+      "source": "ratchet2",
+      "start": 2.1447,
+      "duration": 0.19,
+      "pan": 0.22,
+      "sourceStart": 3.26
     },
     {
       "label": "front suspension - near seat / latch",
@@ -911,6 +985,18 @@
       "sourceStart": 29.4
     },
     {
+      "label": "rear suspension - far concurrent tool",
+      "kind": "accent",
+      "tracks": [
+        "rear-suspension-P"
+      ],
+      "source": "socket",
+      "start": 2.3113,
+      "duration": 0.145,
+      "pan": -0.22,
+      "sourceStart": 6.42
+    },
+    {
       "label": "rear suspension - near seat / latch",
       "kind": "contact",
       "tracks": [
@@ -957,6 +1043,18 @@
       "duration": 0.14,
       "pan": 0,
       "sourceStart": 2.16
+    },
+    {
+      "label": "Halo concurrent tool",
+      "kind": "accent",
+      "tracks": [
+        "halo"
+      ],
+      "source": "ratchet2",
+      "start": 2.6447,
+      "duration": 0.146,
+      "pan": -0.15,
+      "sourceStart": 4.4
     },
     {
       "label": "Halo seat / latch",
@@ -1060,6 +1158,18 @@
       "sourceStart": 3.26
     },
     {
+      "label": "front brake - far concurrent tool",
+      "kind": "accent",
+      "tracks": [
+        "brakes-P-F"
+      ],
+      "source": "socket",
+      "start": 2.8447,
+      "duration": 0.14,
+      "pan": -0.17,
+      "sourceStart": 7.06
+    },
+    {
       "label": "front brake - far seat / latch",
       "kind": "contact",
       "tracks": [
@@ -1082,6 +1192,19 @@
       "duration": 0.105,
       "pan": 0.24,
       "sourceStart": 25.7
+    },
+    {
+      "label": "sidepod / boards - near concurrent tool",
+      "kind": "accent",
+      "tracks": [
+        "sidepods-N",
+        "boards-N"
+      ],
+      "source": "latch",
+      "start": 2.878,
+      "duration": 0.12,
+      "pan": 0.24,
+      "sourceStart": 47.45
     },
     {
       "label": "sidepod / boards - near seat / latch",
@@ -1170,6 +1293,19 @@
       "sourceStart": 0.31899999999999995
     },
     {
+      "label": "engine cover / exhaust concurrent tool",
+      "kind": "accent",
+      "tracks": [
+        "engine-cover",
+        "exhaust"
+      ],
+      "source": "ratchet2",
+      "start": 3.0447,
+      "duration": 0.185,
+      "pan": -0.16,
+      "sourceStart": 4.93
+    },
+    {
       "label": "engine cover / exhaust seat / latch",
       "kind": "contact",
       "tracks": [
@@ -1231,6 +1367,20 @@
       "sourceStart": 9.06
     },
     {
+      "label": "rear wing / endplates concurrent tool",
+      "kind": "accent",
+      "tracks": [
+        "rear-wing",
+        "rear-plates-P",
+        "rear-plates-N"
+      ],
+      "source": "socket",
+      "start": 3.3447,
+      "duration": 0.14,
+      "pan": -0.19,
+      "sourceStart": 9.76
+    },
+    {
       "label": "rear wing / endplates seat / latch",
       "kind": "contact",
       "tracks": [
@@ -1243,6 +1393,21 @@
       "duration": 0.14,
       "pan": 0.12,
       "sourceStart": 3.215
+    },
+    {
+      "label": "nose / front wing / endplates concurrent tool",
+      "kind": "accent",
+      "tracks": [
+        "nose",
+        "front-wing",
+        "front-plates-P",
+        "front-plates-N"
+      ],
+      "source": "latch",
+      "start": 3.4113,
+      "duration": 0.12,
+      "pan": 0.21,
+      "sourceStart": 59.26
     },
     {
       "label": "nose / front wing / endplates seat / latch",
@@ -1284,6 +1449,18 @@
       "sourceStart": 0.15
     },
     {
+      "label": "rear wheel/hub - near concurrent tool",
+      "kind": "accent",
+      "tracks": [
+        "rear-wheels-N"
+      ],
+      "source": "airlow",
+      "start": 3.678,
+      "duration": 0.2,
+      "pan": 0.2,
+      "sourceStart": 1.375
+    },
+    {
       "label": "rear wheel/hub - near seat / latch",
       "kind": "contact",
       "tracks": [
@@ -1319,6 +1496,18 @@
       "duration": 0.4833,
       "pan": -0.17,
       "sourceStart": 31.146
+    },
+    {
+      "label": "front wheel/hub - far concurrent tool",
+      "kind": "accent",
+      "tracks": [
+        "front-wheels-P"
+      ],
+      "source": "heavy",
+      "start": 3.7447,
+      "duration": 0.16,
+      "pan": -0.2,
+      "sourceStart": 0.075
     },
     {
       "label": "front wheel/hub - near seat / latch",
@@ -1408,14 +1597,14 @@
       "sourceStart": 0.15
     },
     {
-      "label": "Finished car engine catch",
+      "label": "Finished car engine catch, rise and tail",
       "kind": "reveal",
       "tracks": [],
-      "source": "f1start",
+      "source": "f1tail",
       "start": 4.32,
-      "duration": 0.68,
-      "pan": 0,
-      "sourceStart": 0.607
+      "duration": 1.38,
+      "pan": "recorded stereo",
+      "sourceStart": 0
     }
   ],
   "coveredTracks": [

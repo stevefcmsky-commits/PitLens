@@ -1,4 +1,4 @@
-"""Render assembly Foley from the actual 30 Hz transport tracks.
+"""Render 5.7s assembly Foley from the actual 5s / 30 Hz transport tracks.
 
 Usage: python tools/intro-foley.py <48kHz PCM WAV directory> <output.wav> [cue.json]
 Recorded CC0 machines and hand tools; historical CC BY 4.0 engine recording
@@ -13,7 +13,9 @@ from pathlib import Path
 
 src, out = map(Path,sys.argv[1:3])
 SR=48000
-N=5*SR
+ANIMATION_SECONDS=5
+AUDIO_SECONDS=5.7
+N=round(AUDIO_SECONDS*SR)
 L=[0.]*N
 R=[0.]*N
 sources={}
@@ -82,8 +84,30 @@ def mix(label,kind,keys,name,t,start,dur,rms,pan=0,lp=1850,body=.25,fi=.014,fo=.
         L[k]+=l*y
         R[k]+=r*y
     cues.append({"label":label,"kind":kind,"tracks":keys,"source":name,
-                 "start":round(t,4),"duration":round(min(5-t,dur),4),
+                 "start":round(t,4),"duration":round(min(AUDIO_SECONDS-t,dur),4),
                  "pan":pan,"sourceStart":start})
+
+
+def stereo_mix(label,kind,name,t,start,dur,rms,lp=3200,body=.25,fi=.025,fo=.12,hp=45):
+    # Wide real stereo recordings form the room and the final engine
+    # perspective. Unlike the localized travel/contact clips, they are
+    # not collapsed to a single point source.
+    with wave.open(str(src/(name+".wav")),"rb") as f:
+        assert f.getframerate()==SR and f.getsampwidth()==2 and f.getnchannels()==2
+        f.setpos(round(start*SR))
+        data=array.array("h",f.readframes(round(dur*SR)))
+    a=list(filtered((v/32768 for v in data[0::2]),hp,lp,body))
+    b=list(filtered((v/32768 for v in data[1::2]),hp,lp,body))
+    gain=rms/max(.0001,math.sqrt((sum(x*x for x in a)+sum(x*x for x in b))/(len(a)+len(b))))
+    for i,(l,r) in enumerate(zip(a,b)):
+        k=round(t*SR)+i
+        if k>=N:break
+        v=smooth(0,fi,i/SR)*(1-smooth(dur-fo,dur,i/SR))
+        L[k]+=math.tanh(l*gain)*v
+        R[k]+=math.tanh(r*gain)*v
+    cues.append({"label":label,"kind":kind,"tracks":[],"source":name,
+                 "start":round(t,4),"duration":round(min(AUDIO_SECONDS-t,dur),4),
+                 "pan":"recorded stereo","sourceStart":start})
 
 
 def sample(rows,t):
@@ -162,7 +186,7 @@ def event(label,keys,travel="light",contact="tab",pan=0,weight=1.,phase_start=0,
 
 # One actual workshop recording maintains audible space underneath every
 # operation, but is well behind the close-up tool sounds.
-mix("Workshop continuous field ambience","ambient",[],"workshop",0,4.6,5,.054,0,2100,.22,.035,.16)
+stereo_mix("Workshop continuous field ambience","ambient","workshop",0,4.6,5.15,.039,2100,.22,.035,.30)
 
 # Physical groups: where objects share one motion (e.g. wing and endplates),
 # use one coordinated acoustic cue rather than counting invisible fasteners.
@@ -223,9 +247,40 @@ for i,(label,keys,travel,a,b,pan,weight) in enumerate([
 ]):
     event(label,keys,travel,"release",pan,weight,phase_start=a,phase_end=b,variation=32+i)
 
-# Historical F1 recording: the actual engine only catches once the final
-# supports and wheel tools have withdrawn. It does not precede assembly.
-mix("Finished car engine catch","reveal",[],"f1start",4.32,.607,.68,.268,0,3650,.35,.023,.16,.79)
+
+# Secondary close-miked fixtures and fasteners run in parallel at major
+# seating clusters, not sequential plinks. These overlap their original
+# contacts/transport with a different tool texture and opposite spatial
+# placement. Their timing remains anchored to original stored seat frames.
+by_name={g["group"]:g for g in spans}
+for label,name,source_start,dur,rms,pan,lp in [
+    ("survival cell","socket",1.46,.13,.071,.15,2250),
+    ("battery","latch",25.70,.115,.057,-.13,2050),
+    ("power unit / electric module","ratchet2",2.23,.20,.085,-.24,2450),
+    ("gearbox","socket",4.41,.13,.077,-.15,2350),
+    ("floor","latch",31.55,.14,.074,-.30,2050),
+    ("front suspension - near","ratchet2",3.26,.19,.069,.22,2300),
+    ("rear suspension - far","socket",6.42,.145,.065,-.22,2350),
+    ("Halo","ratchet2",4.40,.146,.065,-.15,2300),
+    ("front brake - far","socket",7.06,.14,.077,-.17,2350),
+    ("sidepod / boards - near","latch",47.45,.12,.067,.24,2200),
+    ("engine cover / exhaust","ratchet2",4.93,.185,.075,-.16,2400),
+    ("rear wing / endplates","socket",9.76,.14,.064,-.19,2350),
+    ("nose / front wing / endplates","latch",59.26,.12,.068,.21,2200),
+    ("rear wheel/hub - near","airlow",1.375,.20,.11,.20,2500),
+    ("front wheel/hub - far","heavy",.075,.16,.108,-.20,2250),
+]:
+    group=by_name[label]
+    t=group["seatFrame"]/30-.022
+    mix(label+" concurrent tool","accent",group["tracks"],name,t,source_start,
+        dur,rms,pan,lp,.18,.006,.044)
+
+# Full genuine engine catch and rev decay: original continuous source
+# f1start.wav from 0.58–2.94s, tempo-compressed to 1.3835s using atempo
+# 1.70 (pitch preserved). Never loop or pad this recorded phrase. The
+# original rise and natural falling amplitude are retained through 5.7s.
+stereo_mix("Finished car engine catch, rise and tail","reveal","f1tail",
+           4.32,0,AUDIO_SECONDS-4.32,.226,3850,.32,.019,.115,hp=55)
 
 # Peak-aware master keeps original motor impact hierarchy, and reduces
 # momentary multi-contact peaks without flattening the whole 5-second arc.
@@ -233,7 +288,7 @@ peak=max(max(map(abs,L)),max(map(abs,R)))
 g=min(1.12,.86/max(peak,.001))
 pcm=array.array("h")
 for i,(l,r) in enumerate(zip(L,R)):
-    env=smooth(0,.008,i/SR)*(1-smooth(4.94,5,i/SR))
+    env=smooth(0,.008,i/SR)*(1-smooth(AUDIO_SECONDS-.065,AUDIO_SECONDS,i/SR))
     pcm.extend((round(32767*g*l*env),round(32767*g*r*env)))
 with wave.open(str(out),"wb") as f:
     f.setnchannels(2)
@@ -242,10 +297,10 @@ with wave.open(str(out),"wb") as f:
     f.writeframes(pcm.tobytes())
 rms=math.sqrt(sum(x*x for x in pcm)/len(pcm))/32767
 coverage={k for s in spans for k in s["tracks"]}
-report={"frameRate":30,"seconds":5,"motionGroups":spans,
+report={"frameRate":30,"seconds":ANIMATION_SECONDS,"audioSeconds":AUDIO_SECONDS,"motionGroups":spans,
         "voices":sorted(cues,key=lambda c:c["start"]),"coveredTracks":sorted(coverage),
         "uncoveredMotionTracks":sorted(set(positions)-coverage),
         "scopeNote":"One coordinated acoustic event for parts sharing one motion; cues are educational sound design, not real factory sequence."}
 if len(sys.argv)>3:
     Path(sys.argv[3]).write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
-print(f"{len(spans)} motion groups, {len(coverage)} covered tracks, {len(cues)} voices, {len(report['uncoveredMotionTracks'])} uncovered; 5s stereo RMS {20*math.log10(rms):.1f} dBFS peak {20*math.log10(max(map(abs,pcm))/32767):.1f} dBFS")
+print(f"{len(spans)} motion groups, {len(coverage)} covered tracks, {len(cues)} voices, {len(report['uncoveredMotionTracks'])} uncovered; {AUDIO_SECONDS}s stereo RMS {20*math.log10(rms):.1f} dBFS peak {20*math.log10(max(map(abs,pcm))/32767):.1f} dBFS")
