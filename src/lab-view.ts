@@ -50,7 +50,7 @@ export interface Experiment{
   act(id:string,value:string):void
   input?(id:string,value:string,commit:boolean):void
   key?(e:KeyboardEvent):boolean
-  select?(part:Part,point?:import('three').Vector3):void
+  select?(part:Part,point?:import('three').Vector3,layer?:string):void
   tick?(dt:number):boolean
   draw?():void
   reset?():void

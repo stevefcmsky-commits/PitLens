@@ -1,9 +1,10 @@
 import type {Part} from './car'
 import {heading,note,action,type Experiment,type LabShell} from './lab-view'
-import {t,toast} from './ui'
+import {t,toast,en,escape} from './ui'
 import {AssemblyStage} from './assembly-stage'
 import {durations,smooth,stepsFor,workshopTiming,workshopOrder} from './fitting'
-import {inspection} from './inspection'
+import {componentCatalogue,type ComponentInfo} from './component-catalogue'
+import {sampleLap} from './telemetry'
 import {sound} from './sound'
 
 export class Manufacture implements Experiment{
@@ -17,6 +18,10 @@ export class Manufacture implements Experiment{
   private entering=0
   private stage:AssemblyStage
   private installed=new Set<Part>()
+  private catalogue:ComponentInfo[]
+  private infoKey=''
+  private infoStep=0
+  private manualInfo=false
   private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   private follow=!this.reduced
   private previousMove?:()=>void
@@ -56,6 +61,7 @@ export class Manufacture implements Experiment{
   }
   constructor(private ui:LabShell,p:URLSearchParams){
     this.steps=stepsFor(ui.s.car.team.id)
+    this.catalogue=componentCatalogue(ui.s.car.team.id,part=>ui.s.car.assemblies.kitFor(part))
     for(const id of (p.get('built')??'').split('.')){
       const i=+id
       if(this.steps[i]&&this.ready(i)&&!this.order.includes(i))this.order.push(i)
@@ -85,11 +91,62 @@ export class Manufacture implements Experiment{
   private pose(){
     this.stage.draw(this.installed,this.steps[this.selected]?.[2]??[],this.progress,smooth(this.entering),this.selected)
   }
-  select(part:Part){if(this.steps[this.selected]?.[2].includes(part))this.act('fit','')}
+  private get info(){return this.catalogue.find(c=>c.key===this.infoKey)??this.catalogue[0]}
+  private useInfo(key:string,manual=true){
+    const item=this.catalogue.find(c=>c.key===key)
+    if(!item)return
+    this.manualInfo=manual
+    this.infoKey=key;this.infoStep=item.step
+    this.stage.inspect(manual?item.part:undefined,manual?item.layer:undefined)
+    this.renderInspector()
+    this.ui.s.changed=true
+  }
+  private defaultInfo(){
+    if(this.manualInfo)return
+    const i=this.selected<0?this.steps.length-1:this.selected
+    const item=this.catalogue.find(c=>c.step===i&&!c.layer)
+    if(item){this.infoStep=i;this.infoKey=item.key}
+  }
+  private inspector(){
+    const current=this.info
+    const entries=this.catalogue.filter(c=>c.step===this.infoStep)
+    const groups=entries.filter(c=>!c.layer)
+    const opt=(item:ComponentInfo)=>'<option value="'+item.key+'" '+(item.key===current.key?'selected':'')+'>'+escape(t(...item.name))+'</option>'
+    return '<header><h3>'+t('零件说明','Component guide')+'</h3><button type="button" data-act="info-follow" aria-pressed="'+!this.manualInfo+'">'+t('跟随工序','Follow operation')+'</button></header>'+
+      '<label class="lab-select">'+t('工序','Operation')+'<select data-dial="component-step" aria-label="'+t('选择工序内容','Choose component operation')+'">'+this.steps.map((_,i)=>'<option value="'+i+'" '+(i===this.infoStep?'selected':'')+'>'+escape(String(i+1).padStart(2,'0')+' · '+this.label(i))+'</option>').join('')+'</select></label>'+
+      '<label class="lab-select">'+t('部件','Component')+'<select data-dial="component-info" aria-label="'+t('选择部件或内部子件','Choose a component or subassembly')+'">'+groups.map(g=>'<optgroup label="'+escape(t(...g.name))+'">'+opt(g)+entries.filter(x=>x.part===g.part&&x.layer).map(opt).join('')+'</optgroup>').join('')+'</select></label>'+
+      '<article class="component-description" data-component-key="'+current.key+'"><small>'+escape(this.label(current.step)+(current.layer?' / '+t(...current.parent):''))+'</small><strong data-component-title>'+escape(t(...current.name))+'</strong><p data-component-note>'+escape(t(...current.note))+'</p><button type="button" data-act="open-component">'+t('在拆解中查看','Inspect in Components')+'</button></article>'
+  }
+  private renderInspector(){
+    const el=this.ui.panel.querySelector<HTMLElement>('.assembly-inspector')
+    if(el)el.innerHTML=this.inspector()
+  }
+  input(id:string,value:string){
+    if(id==='component-step'){
+      const item=this.catalogue.find(c=>c.step===+value&&!c.layer)
+      if(item)this.useInfo(item.key)
+    }
+    if(id==='component-info')this.useInfo(value)
+  }
+  select(part:Part,_point?:unknown,layer?:string){
+    const item=this.catalogue.find(c=>c.part===part&&c.layer===layer)??this.catalogue.find(c=>c.part===part&&!c.layer)
+    if(item){this.useInfo(item.key);this.ui.panel.scrollTop=0}
+  }
+  private openComponent(){
+    const {team}=this.ui.s.car,info=this.info,driver=sampleLap(team).number
+    const params=new URLSearchParams({driver:String(driver),built:this.order.join('.')})
+    if(en())params.set('lang','en')
+    // The Back button returns to this exact built state, not step one.
+    history.replaceState(null,'','#'+team.id+'/lab/build?'+params)
+    params.delete('built');params.set('solo','1')
+    if(info.layer){params.set('split','85');params.set('layer',info.layer);params.set('only','1')}
+    location.hash='#'+team.id+'/parts/'+info.part+'?'+params
+  }
   render(){
     const {panel,deck,hud,s}=this.ui
     const n=this.order.length,done=this.selected<0
     this.installed=new Set(this.order.flatMap(i=>this.steps[i][2]))
+    this.defaultInfo()
     this.stepKey=''
     hud.innerHTML=`<div class="lab-stamp"><div class="lab-state">${s.car.team.car}　${n} / ${this.steps.length}</div><b>${done?t('装配完成','Car complete'):this.label(this.selected)}</b></div>
     <div class="assembly-status"><small></small>
@@ -97,6 +154,7 @@ export class Manufacture implements Experiment{
     </div><div class="assembly-camera">${action('follow',t('跟随镜头','Follow'),'Focus',this.follow)}</div>`
     const scroll=panel.scrollTop
     panel.innerHTML=heading('06   /   ASSEMBLY',t('整车装配','Assembly'),t('从生存舱开始，自选可安装的组件。带锁的项目会提示前置步骤。','Start from the survival cell. Select any ready part or tap a lock for its requirements.'))+
+      `<section class="assembly-inspector">${this.inspector()}</section>`+
       `<div class="build-list">${this.steps.map((_,i)=>`<button data-act="select" data-value="${i}" aria-pressed="${i===this.selected}" ${this.order.includes(i)?'disabled':''}><span>${String(i+1).padStart(2,'0')}</span>${this.label(i)}<b>${this.order.includes(i)?'✓':this.ready(i)?'＋':t('待解锁','Locked')}</b></button>`).join('')}</div>`+
       note('流程按模型分组设计，实际生产顺序与装配公差各队不同。','Assembly order follows model groups. Team procedures and tolerances vary.')
     panel.scrollTop=scroll
@@ -113,9 +171,13 @@ export class Manufacture implements Experiment{
     el.style.setProperty('--fit',String(this.progress))
     const motion=workshopTiming(this.selected,this.progress)
     const pkg=this.steps[this.selected]?.[2].find(part=>workshopOrder[part])
-    const order=pkg&&workshopOrder[pkg]?.filter(id=>inspection(pkg,this.ui.s.car.team.id)?.layers.some(l=>l.id===id))
+    const order=pkg&&workshopOrder[pkg]?.filter(id=>this.ui.s.car.assemblies.kitFor(pkg)?.layers.some(l=>l.id===id))
     const id=order?.[Math.min(order.length-1,Math.floor(motion.phase*order.length))]
-    const detail=pkg&&id&&inspection(pkg,this.ui.s.car.team.id)?.layers.find(l=>l.id===id)
+    const detail=pkg&&id&&this.ui.s.car.assemblies.kitFor(pkg)?.layers.find(l=>l.id===id)
+    if(!this.manualInfo&&this.running&&detail&&pkg&&motion.phase<1){
+      const key=pkg+'/'+detail.id
+      if(this.infoKey!==key)this.useInfo(key,false)
+    }
     const sub=this.running&&motion.phase<1&&detail?t('子件安装 · ','Subassembly · ')+t(...detail.name):''
     const state=(this.undo?'':sub)||(this.running&&!this.undo&&motion.phase===1&&motion.transfer>0?t('转运至生存舱下方','Transfer beneath tub'):'')||(this.selected<0?t('装配完成','Complete'):this.undo?t('拆出','Removing'):
       !this.running?(this.progress?t('已暂停','Paused'):t('待安装','Ready')):
@@ -129,6 +191,8 @@ export class Manufacture implements Experiment{
     if(!this.progress&&[2,4,6,7].includes(this.selected))sound.fitting('hoist',1.15)
   }
   act(id:string,value:string){
+    if(id==='open-component'){this.openComponent();return}
+    if(id==='info-follow'){this.manualInfo=false;this.stage.inspect();this.defaultInfo();this.renderInspector();this.ui.s.changed=true;return}
     if(id==='follow'){
       this.follow=!this.follow
       if(this.follow)this.shot()
@@ -145,7 +209,7 @@ export class Manufacture implements Experiment{
         return
       }
       if(this.selected===i)return
-      this.selected=i
+      this.selected=i;this.manualInfo=false;this.stage.inspect()
     }
     sound.stopFitting()
     if(id==='auto'||id==='fit'){
@@ -160,9 +224,9 @@ export class Manufacture implements Experiment{
     }else{
       this.running=this.auto=this.undo=false
       this.progress=this.entering=0
-      if(id==='reset'){this.order=[0];this.selected=1}
+      if(id==='reset'){this.order=[0];this.selected=1;this.manualInfo=false;this.stage.inspect()}
       if(id==='undo'&&this.order.length>1){
-        this.selected=this.order.pop()!
+        this.selected=this.order.pop()!;this.manualInfo=false;this.stage.inspect()
         this.undo=true;this.progress=this.entering=1
         this.begin()
       }

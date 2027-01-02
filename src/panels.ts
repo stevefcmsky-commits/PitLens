@@ -3,7 +3,7 @@ import ratios from '../data/transmission.json'
 import sources from '../data/credits.json'
 import {teams,seasonSource,techSource,teamSource,fiaSource,type Team} from './teams'
 import type {Studio} from './studio'
-import {inspection} from './inspection'
+import {componentInfo} from './component-catalogue'
 import {frontAxle} from './front-axle'
 import {trackPhotos,suspensionSource,underSkin,wheelPhotos} from './track-photos'
 import {groups,guide} from './parts'
@@ -14,7 +14,7 @@ import {details} from './details'
 import {internal,partsFor} from './car'
 import {tailPanel,tailLink} from './ftm-panel'
 import {circuit,qualifying,round} from './telemetry'
-import {$,aeroControl,en,external,icon,keyButton,logo,nameOf,pad,range,t} from './ui'
+import {$,aeroControl,en,escape,external,icon,keyButton,logo,nameOf,pad,range,t} from './ui'
 
 export const replica=(team:Team)=>['alp','wil','haa','vca'].includes(team.id)
 export const label=(team:Team)=>`<span class="team-line"><i style="background:${team.accent}"></i>${team.full}${replica(team)?`<small>${team.id==='wil'?t('巴林测试 · 参考还原','Bahrain test · Approx.'):t('参考还原','Reconstruction')}</small>`:''}</span>`
@@ -32,6 +32,7 @@ function inspectPanel(s:Studio){
   const motion=motionNotes[k as keyof typeof motionNotes]
   const suspension=k.endsWith('-suspension')
   const team=s.car.team
+  const entry=componentInfo(k,team.id,active?.id,part=>s.car.assemblies.kitFor(part))!
   const cooler=kit.layers.find(l=>l.id==='cooler')
   const source=k==='v6'?(cooler?t('中冷布局参考公开分析。管路、铸件与缸内结构为示意。','Cooling based on published analysis. Plumbing, castings and internals are illustrative.'):t('进气室与盖板为示意。未确认该车中冷布局，暂不展示。','Illustrative plenum and covers. Unverified cooler layout omitted.')):k==='gearbox'?t('按网站收录的 20 站遥测估算相对传动比，齿数为演示值。','Relative spacing estimated from 20 qualifying sessions. Illustrative tooth counts.'):
     k==='front-suspension'?t('外侧杆件来自展车模型。内侧机构按安装点推测，尺寸未经车队确认。','Outer links from the display car. Inboard geometry estimated from pickups.'):
@@ -51,7 +52,7 @@ function inspectPanel(s:Studio){
       ${k==='brakes'&&s.layer==='hub'?`<button data-do="pit" class="soft">${t('进站换胎','Pit stop')}</button>`:''}
       ${motion?`<button data-do="drive" class="soft" aria-pressed="${s.driving}">${icon(s.driving?'Pause':'Play',15)}${s.driving?t('暂停演示','Pause'):t('慢速演示','Slow motion')}</button>`:''}
     </div>
-    <p class="motion-note">${(active?.note??hint)[en()?1:0]}</p>
+    <div class="motion-note" data-component-key="${entry.key}"><strong data-component-title>${escape(t(...entry.name))}</strong><p data-component-note>${escape(t(...entry.note))}</p>${active?'':`<small>${t(hint[0],hint[1])}</small>`}</div>
     <small>${team.car} · ${k==='v6'?team.pu+' · ':''}${source}</small>
     ${k==='front-suspension'?`<small class="axle-sources">${frontAxle[team.id].pull?t('前拉杆','Front pullrod'):t('前推杆','Front pushrod')} ${external(trackPhotos[team.id].url,t('实车照片','Track photo'))} ${external(suspensionSource(team.id),t('技术分析','Analysis'))}</small>`:''}
     ${k==='cockpit'&&wheelPhotos[team.id]&&['wheel','display'].includes(s.layer)?external(wheelPhotos[team.id],team.id==='alp'?t('阿尔派展示车方向盘','Alpine show car wheel'):t('奥康巴林测试方向盘','Ocon’s wheel in Bahrain')):''}
@@ -68,11 +69,12 @@ export function renderParts(s:Studio){
   const key=s.active,parts=partsFor(s.car.team)
   const groupsForCar=groups.map(([zh,en,keys])=>[zh,en,keys.filter(k=>parts.includes(k))] as const)
   const group=groupsForCar.find(g=>key&&g[2].includes(key))??groupsForCar[0]
-  const selected=key?`<article class="description">
+  const selected=key?`<article class="description" ${s.solo&&s.kit?'':`data-component-key="${key}"`}>
     <div class="eyebrow"><span>${pad(parts.indexOf(key)+1)} / ${parts.length}</span>${t(group[0],group[1])}</div>
-    ${s.solo&&s.kit?'':`<h2>${nameOf(key)}</h2>`}
+    ${s.solo&&s.kit?'':`<h2 data-component-title>${nameOf(key)}</h2>`}
     ${s.kit&&s.solo?inspectPanel(s):''}
-    ${key==='ftm'&&s.car.tail?tailPanel(s.car.tail):key==='rear-wing'&&(wing(s.car.team.id)||s.car.team.id==='alp')?wingPanel(s):s.kit&&s.solo?'':`<p>${guide[key][en()?3:2]}</p>`}
+    ${s.solo&&s.kit?'':`<p data-component-note>${escape(guide[key][en()?3:2])}</p>`}
+    ${key==='ftm'&&s.car.tail?tailPanel(s.car.tail):key==='rear-wing'&&(wing(s.car.team.id)||s.car.team.id==='alp')?wingPanel(s):''}
     ${s.car.tail&&['exhaust','rear-wing','ftm'].includes(key)?tailLink(key):''}
     ${key==='halo'&&s.car.team.id==='haa'?`<small>${t('VF-26 外观参考 · 从侧面看白色上弧如何过渡到黑色柱脚，再看后支座与座舱边缘的衔接。轮廓按公开照片估绘。','VF-26 · In profile, follow the white arch to the black lower pillar and the rear shoulders at the cockpit rim. Contours estimated from public photos.')}</small>`:''}
     ${key==='halo'&&s.car.team.id==='alp'?`<small>${t('A526 外观参考 · 正面看粉色中柱在底部逐渐变宽，侧面看上弧如何接入蓝色后支座。轮廓按公开照片估绘。','A526 · From the front, look for the flared foot of the pink upright. From the side, follow the arc into the blue rear mounts. Contours estimated from public photos.')}</small>`:''}
@@ -85,12 +87,12 @@ export function renderParts(s:Studio){
     </article>`:''
   const tag=(k:typeof parts[number])=>{
     if(k==='gearbox')return t('遥测拟合','Telemetry')
-    if(k==='v6'&&inspection(k,s.car.team.id)?.layers.some(l=>l.id==='cooler'))return t('含中冷器','With cooler')
+    if(k==='v6'&&s.car.assemblies.kitFor(k)?.layers.some(l=>l.id==='cooler'))return t('含中冷器','With cooler')
     if(internal.includes(k)||k==='brakes')return t('原理演示','Illustration')
     return t('可拆内部','Inside')
   }
   const all=groupsForCar.map(([zh,eng,keys])=>`<details ${keys===group[2]?'open':''}><summary>${t(zh,eng)}<small>${pad(keys.length)}</small>${icon('ChevronDown',15)}</summary>
-    <div>${keys.map(k=>`<button aria-pressed="${k===key}" data-part="${k}"><small>${pad(parts.indexOf(k)+1)}</small>${nameOf(k)}${inspection(k,s.car.team.id)?`<span class="nested">${tag(k)}</span>`:''} ${icon('ChevronRight',14)}</button>`).join('')}</div></details>`).join('')
+    <div>${keys.map(k=>`<button aria-pressed="${k===key}" data-part="${k}"><small>${pad(parts.indexOf(k)+1)}</small>${nameOf(k)}${s.car.assemblies.kitFor(k)?`<span class="nested">${tag(k)}</span>`:''} ${icon('ChevronRight',14)}</button>`).join('')}</div></details>`).join('')
   $('#panel').innerHTML=`<div class="panel-inner">
     <div class="panel-title"><h2>${s.solo&&s.kit&&key?nameOf(key):t('部件拆解','Components')}</h2>${keyButton('close',t('返回展厅','Showroom'),'X')}</div>
     ${!key||key==='engine-cover'?`<button class="engine-link" data-do="engine">${icon('Boxes',17)}<span>${t('拆解 V6 发动机','Explore the V6')}</span><small>${t('原理演示','Illustration')}</small>${icon('ChevronRight',15)}</button>`:''}

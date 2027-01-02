@@ -6,7 +6,7 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import data from '../assets/assemblies.glb'
 import type {Car,Part} from './car'
-import {inspection,layerId,type Layer} from './inspection'
+import {inspection,layerId,type Layer,type Inspection} from './inspection'
 import {workshopOrder,smooth} from './fitting'
 import {islands,linkLayer} from './links'
 import {piston,outputAngle,gearsFor,valveLift,valvePhase} from './kinematics'
@@ -38,6 +38,8 @@ export class Assemblies{
   discAngle?:number
   hub!:ReturnType<typeof hubMount>
   private layers=new Map<string,{frame:T.Group,part:Part,layer:Layer,centre:T.Vector3,size:number}>()
+  private kits=new Map<Part,Inspection>()
+  kitFor(part?:Part){return part?this.kits.get(part):undefined}
   layerSize(part:Part,id:string){return this.layers.get(part+'_'+id)?.size}
   private addLayer(car:Car,part:Part,id:string,parent:T.Group,obj:T.Object3D){
     const key=part+'_'+id
@@ -146,6 +148,7 @@ export class Assemblies{
     this.brake.position.copy(this.hub.centre);brake.add(this.brake)
     const lamp=car.specimen('rain-light')!.group
     const bounds=new T.Box3().setFromObject(lamp)
+    for(const shell of [...lamp.children])this.addLayer(car,'rain-light','shell',lamp,shell)
     const lampPosition=bounds.getCenter(new T.Vector3())
     lampPosition.x=bounds.max.x+.002
     const missingPipe=!car.specimen('exhaust')
@@ -229,6 +232,14 @@ export class Assemblies{
       }
       info.size=bounds.getSize(new T.Vector3()).length()
       centre.copy(centres.get(part)!).sub(bounds.getCenter(new T.Vector3()))
+    }
+    // Only advertise entries backed by actual geometry in this loaded car.
+    // Cache once; frameCamera can query the kit on every frame.
+    for(const part of new Set(car.pieces.map(p=>p.key))){
+      const kit=inspection(part,car.team.id)
+      if(!kit)continue
+      const layers=kit.layers.filter(l=>(this.layerSize(part,l.id)??0)>0)
+      if(layers.length)this.kits.set(part,{...kit,layers})
     }
   }
   private syncCooling(){

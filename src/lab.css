@@ -296,3 +296,24 @@ body[data-mode=lab] #stage[data-experiment=photo] #horizon{background:#040508}
 @media(prefers-reduced-motion:reduce){
   #stage.pursuit-driving #lab-deck .trial-pad{transition-duration:.01s}
 }
+
+
+/* Component catalogue is independent from the locked/unlocked assembly path. */
+.assembly-inspector{display:grid;gap:9px;margin:0 0 16px;padding:13px;border:1px solid #ffffff20;background:#121821;border-radius:7px}
+.assembly-inspector header{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.assembly-inspector header h3{margin:0;font-size:13px;font-weight:700;color:#e3e9f2}
+.assembly-inspector [data-act=info-follow]{padding:3px 7px;min-height:27px;font-size:10px;border:1px solid #ffffff20;border-radius:4px;background:#ffffff07;color:#acbacb}
+.assembly-inspector [data-act=info-follow][aria-pressed=true]{color:#dbefff;background:#263548;border-color:#7fa5cc99}
+.assembly-inspector .lab-select{display:grid;grid-template-columns:max-content minmax(0,1fr);font-size:12px;line-height:1.3}
+.assembly-inspector select{max-width:100%;min-width:0;width:100%;font:inherit;padding:6px}
+.assembly-inspector .component-description{border-top:1px solid #ffffff15;padding-top:9px;display:grid;gap:5px}
+.component-description small{font:10px/1.3 Mono,monospace;color:#8799ac}
+.component-description strong{color:#f0f3f7;font-size:14px;line-height:1.3}
+.component-description p{margin:0;font-size:12px;line-height:1.6;color:#c7d0dc;overflow-wrap:anywhere}
+.component-description [data-act=open-component]{justify-self:start;min-height:28px;padding:4px 8px;background:#ffffff06;border:1px solid #ffffff25;border-radius:4px;color:#bcd8f8;font-size:11px}
+.motion-note strong[data-component-title]{display:block;margin-bottom:4px;font-size:13px;color:#eff4fb}
+.motion-note [data-component-note]{margin:0;line-height:1.6}
+.motion-note small{display:block;margin-top:7px;font-size:11px;line-height:1.5;color:#a7b6c8}
+@media(max-width:540px){.assembly-inspector{padding:10px;margin-bottom:12px}.assembly-inspector .lab-select{grid-template-columns:max-content minmax(0,1fr)}}
+[data-mode=lab] #panel .assembly-inspector [data-act=info-follow]{height:28px;padding:3px 7px;font-size:10px}
+[data-mode=lab] #panel .assembly-inspector [data-act=open-component]{height:30px;padding:4px 9px;font-size:11px}

@@ -38,6 +38,9 @@ export class AssemblyStage{
   private lengths=new T.BufferAttribute(new Float32Array(48),1)
   private tmp=new T.Vector3()
   private lit=new Set<T.Material>()
+  private selected?:{part:Part,layer?:string}
+  private selectionTint=new T.Color(.005,.017,.030)
+  inspect(part?:Part,layer?:string){this.selected=part?{part,layer}:undefined}
   constructor(private s:Studio){
     this.cut=new Cutaway(s)
     this.floor.rotation.x=-Math.PI/2;this.floor.position.y=-.022;this.floor.renderOrder=-6
@@ -135,6 +138,19 @@ export class AssemblyStage{
       this.lit.add(mat)
       // Inspectable hardware is present from the start rather than fading into existence.
       mat.emissive.addScalar(flash*.085)
+    }
+    this.highlight()
+  }
+  private highlight(){
+    const item=this.selected
+    if(!item)return
+    this.lit.clear()
+    for(const mesh of this.s.car.meshes){
+      if(mesh.userData.part!==item.part||item.layer&&mesh.userData.layer!==item.layer)continue
+      let visible=true
+      for(let node:T.Object3D|null=mesh;node;node=node.parent)if(!node.visible){visible=false;break}
+      if(!visible||this.lit.has(mesh.material))continue
+      this.lit.add(mesh.material);mesh.material.emissive.add(this.selectionTint)
     }
   }
   dispose(){

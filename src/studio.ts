@@ -4,7 +4,6 @@ import {lighting, platform, ShowroomLighting, tunnelFloor} from './stage-light'
 import {resumeTravel,slowTravel,wing} from './wing'
 import {Car, offsets, type Part} from './car'
 import {type Team,type TeamID} from './teams'
-import {inspection} from './inspection'
 import {maxCars} from './compare-data'
 
 function shadowPlane(){
@@ -59,7 +58,7 @@ export class Studio{
   view:Mode='studio'
   active?:Part
   solo=false
-  get kit(){return this.view==='parts'||(this.view==='studio'||this.view==='lab')&&this.solo?inspection(this.active,this.car.team.id):undefined}
+  get kit(){return this.view==='parts'||(this.view==='studio'||this.view==='lab')&&this.solo?this.car.assemblies.kitFor(this.active):undefined}
   layer=''
   only=false
   split=0
@@ -367,7 +366,13 @@ export class Studio{
     return this.raycaster.intersectObjects(car.meshes,false).find(hit=>{
       if(this.upperWing&&this.wingCut.distanceToPoint(hit.point)<0)return false
       for(let node:T.Object3D|null=hit.object;node;node=node.parent)if(!node.visible)return false
-      return !this.ghost||(hit.object as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>).material.opacity>.3
+      const material=(hit.object as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>).material
+      const planes=material.clippingPlanes
+      if(this.renderer.localClippingEnabled&&planes?.length){
+        const outside=(plane:T.Plane)=>plane.distanceToPoint(hit.point)<0
+        if(material.clipIntersection?planes.every(outside):planes.some(outside))return false
+      }
+      return !this.ghost||material.opacity>.3
     })
   }
   private anchor(x:number,y:number){

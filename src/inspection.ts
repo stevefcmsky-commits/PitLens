@@ -11,11 +11,14 @@ function layer(id:string,shift:Layer['shift'],zh:string,en:string,note:string,de
 // Offsets are illustrative disassembly paths in the local coordinate frame.
 // The dynamics continue on child pivots even when these groups are apart.
 const arms=[
-  layer('upper',[0,.232,0],'上部杆组','Upper group','沿上部杆件观察车身侧与轮端的高度差。附着在同一网格上的整流表面随杆件移动。','Trace the upper links between the chassis and the wheel. Joined fairings move with their links.'),
-  layer('lower',[0,-.215,0],'下部杆组','Lower group','从俯视角比较前后支点的间距，再转到正视角观察倾角。','Use the overhead view to compare mounting points, then rotate to the front to inspect the slope.')
+  layer('upper',[0,.232,0],'前悬架上部杆件','Front upper links','前轮上部杆件连接生存舱与转向节上端，控制车轮运动和外倾变化，也参与承受转弯载荷。随杆件一同移动的整流罩保留原模型位置。','The upper front links connect the survival cell to the upright, guide wheel travel and camber change, and transmit cornering loads. Joined aerodynamic fairings remain with their original links.'),
+  layer('lower',[0,-.215,0],'前悬架下部杆件','Front lower links','下部杆件从车身低位支点延伸至转向节下方，与上部杆件共同限制车轮路径、传递制动和侧向力。可从俯视及正面观察安装点。','The lower links run from the low chassis pickups to the lower upright. Together with the upper links they constrain wheel travel and transmit braking and lateral loads. Inspect the pickup geometry from above and ahead.')
 ]
 const kits:Partial<Record<Part,Inspection>>={
-  'rear-suspension':{size:1.02,spread:.34,layers:arms},
+  'rear-suspension':{size:1.02,spread:.34,layers:[
+    layer('upper',[0,.232,0],'后悬架上部杆件','Rear upper links','后轮上部杆件连接变速箱壳体安装点与轮端，约束车轮上部横向位移及外倾变化。按原模型的空间分组，并非车队公差数据。','Upper rear links connect the gearbox-area pickup points to the upright and restrain lateral motion and camber change. This is the donor geometry grouped by position, not team tolerance data.'),
+    layer('lower',[0,-.215,0],'后悬架下部杆件','Rear lower links','下部杆件承受后轮传递的驱动力与制动力，并与上部杆件共同控制车轮路径。不同车型的具体杆件布局可能不同。','The lower rear group carries loads between the driven upright and chassis and works with the upper group to control wheel travel. Exact layouts differ between cars.')
+  ]},
   cockpit:{size:1.15,spread:.34,layers:[
     layer('wheel',[-.226,.38,.165],'方向盘','Steering wheel','从车手视角查看按键、拨片和握把。单独查看方向盘时，显示屏与指示灯跟随盘体。','See the grips, switches and paddles from the driver’s perspective. Solo view keeps the display with the wheel.'),
     layer('display',[.152,.563,.165],'屏幕与灯组','Display & lights','屏幕和转速提示灯是原模型中的显示表面。颜色和读数来自贴图。','These are the display surfaces and shift lights in the model. Readouts and colours come from the texture.'),
@@ -82,12 +85,16 @@ const kits:Partial<Record<Part,Inspection>>={
     layer('driven',[0,.075,-.156],'输出轴组','Output cluster','八个从动轮分别按齿数比转动。齿数为教学设定，仅示意一挡与轴接合。','Eight driven gears turn at individual ratios. Example tooth counts are shown with first gear coupled to the shaft.'),
     layer('case',[0,-.189,0],'箱体与轴承','Casing','两端的轴承座确定轴距。上半箱已移除，便于看清两列齿轮。','Bearing supports set the shaft spacing. The upper casing is removed to expose the gear pairs.')
   ]},
+  'rain-light':{size:.31,spread:.58,layers:[
+    layer('shell',[-.12,0,0],'尾灯外罩与固定座','Rear light enclosure','中央雨灯安装于赛车尾部，外罩与固定座保护发光组件并为灯体提供安装位置。外观沿用原模型。','The rear warning light sits centrally at the tail. Its enclosure and mounting support protect and locate the lamp. The exterior comes from the donor model.'),
+    layer('case',[.16,0,0],'LED 灯阵与底板','LED array & backing plate','排列的红色发光单元位于绝缘底板，雨天或能量回收相关的信号提示后车。单元数量及内部电路仅为教学展示。','Red LED elements sit on an insulating backing plate to provide a visible warning to following drivers in spray or relevant energy-recovery states. Element count and circuitry are illustrative.')
+  ]},
   'engine-cover':{size:1.97,spread:.26,layers:[
-    layer('shell',[.054,.48,0],'整流罩','Bodywork','抬起整流罩，观察进气道如何越过发动机。','Lift the fairing to see the duct pass above the engine.'),
+    layer('shell',[.054,.48,0],'发动机罩外壳','Engine-cover shell','外壳覆盖动力单元及进气通道，同时引导外部气流向车辆后部。抬起罩壳可观察进气管从翻滚架延伸至压气机的空间关系。','The fairing encloses the power unit and intake path while guiding external flow toward the tail. Lift it to inspect how the inlet duct passes above the engine toward the compressor.'),
     layer('inlet',[-.12,-.22,0],'进气道','Air intake','从防滚架上方的入口追踪到压气机。外形参考展车，内部弯曲和分流方式未获车队确认。','Follow the roll-hoop inlet to the compressor. Internal bends and air distribution are estimates.')
   ]},
   sidepods:{size:1.88,spread:.307,layers:[
-    layer('shell',[0,.625,0],'外壳','Bodywork','抬起左侧外壳，查看入口、散热芯和收窄尾部之间的空间。','Lift the left bodywork to inspect the space between the inlet, heat exchanger and tapered tail.'),
+    layer('shell',[0,.625,0],'侧箱外壳','Sidepod shell','侧箱结构把进气导入散热器，并利用外表面将气流引向底板与车尾。抬起外壳可观察导流通道、散热芯与管路的相对位置。','The sidepod shell admits cooling air and shapes the outer flow toward the floor and tail. Lift it to see the duct, radiator core and coolant plumbing within the available volume.'),
     layer('duct',[-.28,.041,0],'导风道','Duct','导风道从入口向后扩大，把空气引向倾斜的散热芯。','An expanding duct guides inlet air over the inclined core.'),
     layer('core',[0,-.316,0],'散热芯','Radiator','放大可见横向扁管、翅片和两端集流室。气流穿过翅片带走热量。','Zoom in on the channels, fins and header tanks. Air passing through the fins carries heat away.'),
     layer('lines',[.511,-.314,.09],'管路','Hoses','两根软管连接集流室和车身内侧的回路。具体安装位置为推测。','Two hoses connect the tanks to an inboard circuit. Routing is an approximation.')

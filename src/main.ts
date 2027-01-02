@@ -233,7 +233,7 @@ function selectLayer(id:string){
   renderParts(s)
 }
 function selectPart(key:Part,layer?:string,point?:Vector3){
-  if(lab){lab.tool.select?.(key,point);return}
+  if(lab){lab.tool.select?.(key,point,layer);return}
   if(stand){
     if(stand.wheel||stand.driver||stand.pit)return
     if(key==='cockpit'||key==='halo')stand.view(!stand.wheel)
