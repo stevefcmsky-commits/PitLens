@@ -1,9 +1,11 @@
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {build} from 'esbuild'
-import {readFileSync,writeFileSync,mkdirSync,existsSync,readdirSync,statSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync,existsSync,readdirSync,statSync,copyFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('../',import.meta.url)))
 mkdirSync('dist/cars',{recursive:true})
+mkdirSync('dist/intro',{recursive:true})
+copyFileSync('assets/intro/pitlens-opening.mp4','dist/intro/pitlens-opening.mp4')
 for(const file of readdirSync('assets/cars')){
  const id=file.split('.')[0]
  const target='dist/cars/'+id+'.js'

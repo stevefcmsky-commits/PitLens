@@ -2,7 +2,7 @@ import {pins,surfacePoint} from './anchors'
 import {currentRoute,selectRoute} from './route-menu'
 import {Tour} from './tour'
 import {Opening} from './opening'
-import {loadRobot} from './robot-tools'
+import {IntroFilm} from './intro-film'
 import {setupGlass} from './glass'
 import {lastCar,rememberCar} from './entry-choice'
 import {remote} from './remote'
@@ -55,7 +55,7 @@ function startTour(page=1){
     }else camera('hero')
   },share)
 }
-function playOpening(assembly?:{model:Awaited<ReturnType<typeof loadRobot>>,progress:(p:number)=>void}){
+function playOpening(){
   if(s.view!=='studio'||stand||opening)return
   camera('hero')
   opening=new Opening(s,()=>{opening=undefined},()=>startTour(),async (next,no,signal)=>{
@@ -69,7 +69,7 @@ function playOpening(assembly?:{model:Awaited<ReturnType<typeof loadRobot>>,prog
     setDriver(next,no)
     render()
     rememberCar(next)
-  },assembly)
+  })
 }
 let garageRequest:AbortController|undefined
 async function selectCar(next:Team,keepTest=false){
@@ -631,7 +631,6 @@ async function openScene(scene:Scene){
 async function main(){
   const scene=route()
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-  const factory=!scene&&!reduced?loadRobot().catch(e=>{console.warn('Assembly unavailable',e);return null}):null
   sound.prepareRadio()
   const saved=lastCar()
   const team=scene?teamById(scene.team):saved.team
@@ -639,6 +638,8 @@ async function main(){
   document.documentElement.lang=scene?.language??'zh-CN'
   const loader=$('#loading')
   $('#load-brand').innerHTML=logo
+  const film=!scene&&!reduced?new IntroFilm(loader,()=>sound.enabled):undefined
+  if(film)$('#load-skip').textContent=t('跳过','Skip')
   function stage(n:number,label:string){
     $('#load-step').textContent=label
     loader.dataset.step=String(n)
@@ -659,41 +660,23 @@ async function main(){
     if(next&&!busy)void openScene(next)
   })
   s.draw()
-  sound.welcome()
-  if(sound.waiting)navigation()
-  const model=await factory
-  const skipEvents=new AbortController()
-  let skipTimer=0
   const completeLoading=()=>{
     if(loader.classList.contains('ready'))return
-    stage(4,t('组装完成','Ready'))
+    stage(4,t('装配完成','Ready'))
     loader.classList.add('ready')
     loader.querySelector<HTMLButtonElement>('#load-skip')!.hidden=true
     loader.classList.remove('skip-visible')
-    skipEvents.abort()
-    window.clearTimeout(skipTimer)
+    film?.dispose()
     window.setTimeout(()=>loader.remove(),650)
+    sound.welcome()
+    if(sound.waiting)navigation()
   }
-  if(model&&!scene&&!reduced){
-    const skip=$<HTMLButtonElement>('#load-skip')
-    skip.hidden=false;skip.textContent=t('跳过动画','Skip')
-    skip.onclick=()=>opening?.finishAssembly()
-    const revealSkip=()=>{
-      loader.classList.add('skip-visible')
-      window.clearTimeout(skipTimer)
-      skipTimer=window.setTimeout(()=>{
-        if(document.activeElement!==skip&&!skip.matches(':hover'))loader.classList.remove('skip-visible')
-      },2400)
-    }
-    loader.addEventListener('pointermove',revealSkip,{passive:true,signal:skipEvents.signal})
-    loader.addEventListener('pointerdown',revealSkip,{passive:true,signal:skipEvents.signal})
-    skip.addEventListener('focus',revealSkip,{signal:skipEvents.signal})
-    skip.addEventListener('blur',()=>loader.classList.remove('skip-visible'),{signal:skipEvents.signal})
-    playOpening({model,progress:p=>{if(p>=1)completeLoading()}})
-    s.draw()
-    loader.classList.add('assembling')
-  }else if(reduced)loader.remove()
-  else{if(!scene)playOpening();completeLoading()}
+  if(reduced){loader.remove();sound.welcome();if(sound.waiting)navigation()}
+  else{
+    if(!scene){playOpening();s.draw()}
+    if(film)film.ready(completeLoading)
+    else completeLoading()
+  }
   if(local){
     const check=()=>void sync(changed=>archive?.notify(changed))
     check();setInterval(()=>{if(!document.hidden)check()},15*60*1000)

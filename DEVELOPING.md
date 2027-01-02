@@ -161,3 +161,8 @@ node tests/course.mjs dist/index.html webkit cache/road/webkit
 `node tests/latency.mjs` 从屏幕读取二维码，用同机两个浏览器页面测量从指针事件到主机踏板显示经过 50% 的时间，包含客户端渐变，不含显示器扫描输出。可指定站点 URL、浏览器和截图目录。测试需连接信令服务。线上测试仅使用临时配对席位。
 
 后视镜按模型的玻璃网格重建 UV。两台相机的方向和视野为驾驶辅助近似值，渲染时隐藏本车。22 车模式中对手使用弯速规划和横向避让，双车模式中对手使用与玩家相同的动力学模块。
+
+
+## Opening film
+
+The approved five-second cinematic is `assets/intro/pitlens-opening.mp4`, copied unchanged to `dist/intro/pitlens-opening.mp4` by the build. Keep the `intro/` directory alongside the HTML and `cars/` when deploying or packaging an offline copy. It plays as a brand-level RB22 introduction while the selected car loads; the saved team and driver are not changed. Escape and the touch/keyboard Skip control become available only when the showroom is ready. Deep links and reduced-motion skip the film, and missing or blocked media falls through to the normal loading state. Audio obeys the existing sound preference and browser autoplay policy. Verify the actual media and transitions with `node tests/factory-intro.mjs`.

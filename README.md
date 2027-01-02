@@ -52,7 +52,7 @@ pnpm build
 python -m http.server 4173 --bind 127.0.0.1 --directory dist
 ```
 
-Open [http://127.0.0.1:4173/](http://127.0.0.1:4173/), or open `dist/index.html` directly with `cars/` and `remote.html` kept alongside it. See [DEVELOPING.md](DEVELOPING.md) for build, asset processing, multiplayer deployment and validation details.
+Open [http://127.0.0.1:4173/](http://127.0.0.1:4173/), or open `dist/index.html` directly with `cars/`, `intro/` and `remote.html` kept alongside it. See [DEVELOPING.md](DEVELOPING.md) for build, asset processing, multiplayer deployment and validation details.
 
 ## Data sources, model limitations and licensing
 

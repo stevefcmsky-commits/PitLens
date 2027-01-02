@@ -85,3 +85,8 @@ FW48 进气口、背鳍与侧箱参考[威廉姆斯巴林测试照片](https://w
 ## Industrial assembly robot / 工业装配机械臂
 
 The IRB 4600 visual meshes are adapted from the ROS-Industrial [ABB IRB 4600 support package](https://github.com/ros-industrial/abb/tree/45f4769d826cf3ac62a65495f2db67b78b0c81df/abb_irb4600_support), distributed under Apache-2.0. PitLens converts the geometry, modifies the materials and animation, and adds original tools and fixtures. See [the license and attribution](assets/irb4600-LICENSE.txt). ABB is not affiliated with or endorsing PitLens.
+
+
+## Opening film / 开场动画
+
+The five-second PitLens opening film is an original render of the project's illustrative RB22 model; the underlying [2026 Redbull RB22](https://sketchfab.com/3d-models/2026-redbull-rb22-0a3d24a58e0549d591a5a48c22eec383) is by Dave Love SketchFab, adapted under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The construction and internal geometry are educational approximations, not a team-approved manufacturing sequence. Mechanical field recordings edited into the film are CC0: [ServoMotor.wav](https://freesound.org/people/derjuli/sounds/824121/) (derjuli), [Metal Latch](https://freesound.org/people/mm4wood/sounds/760626/) (mm4wood) and [Pneumatic sound effect of screen printing machine](https://freesound.org/people/JappeHallunken/sounds/501304/) (JappeHallunken). No music or team radio was incorporated into this film.
