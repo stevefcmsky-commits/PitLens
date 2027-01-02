@@ -32,7 +32,7 @@ export class Opening {
   private late=0
   private look={x:0,y:0,tx:0,ty:0}
   private controls=document.querySelectorAll<HTMLElement>('#bar,#dock,#overlay')
-  constructor(private s:Studio,private end:()=>void,guide:()=>void,select:PickCar,private intro?:{model:Group,progress:(p:number)=>void}){
+  constructor(private s:Studio,private end:()=>void,guide:()=>void,switchLanguage:()=>void,select:PickCar,private intro?:{model:Group,progress:(p:number)=>void}){
     const team=s.car.team
     if(intro)this.assembly=new IntroAssembly(s,intro.model)
     this.run=new LaunchRun(team.id)
@@ -44,14 +44,15 @@ export class Opening {
     if(this.assembly){this.root.inert=true;this.root.style.setProperty('--assembly-ui','0');this.wall.style.opacity='0'}
     this.root.innerHTML=`<div class="brand">${logo}</div>
       <div class="launch-top">
-        <button type="button" data-audio aria-label="${t('声音','Audio')}"><i></i><i></i><i></i><i></i><i></i></button>
-        <button type="button" data-guide>${t('技术导览','Tour')}</button>
-        <button type="button" data-skip data-glass>${t('进入展厅','Showroom')} ${icon('ArrowUpRight',16)}</button>
+        <button type="button" data-lang></button>
+        <button type="button" data-audio><i></i><i></i><i></i><i></i><i></i></button>
+        <button type="button" data-guide></button>
+        <button type="button" data-skip data-glass></button>
       </div>
       <button type="button" class="launch-title" data-choose aria-haspopup="dialog"></button>
       <div class="launch-meter"><b>000</b><span><em>N</em>KM/H</span><i></i></div>
       <button type="button" data-launch aria-keyshortcuts="Space">
-        <span class="pedal" aria-hidden="true"></span><span class="pedal-label">${t('按住加速','Hold throttle')}</span><kbd>${t('空格','SPACE')}</kbd><output aria-live="off">0%</output></button>`
+        <span class="pedal" aria-hidden="true"></span><span class="pedal-label"></span><kbd></kbd><output aria-live="off">0%</output></button>`
     this.readout=this.root.querySelector('.launch-meter b')!
     this.gear=this.root.querySelector('em')!
     this.percent=this.root.querySelector('[data-launch] output')!
@@ -82,8 +83,20 @@ export class Opening {
       choose.innerHTML=`<b>${lap.number}</b><div><small>${team.car}<span data-glass>${icon('ArrowLeftRight',14)} ${t('选车','Choose car')}</span></small>
         <strong>${lap.driver}</strong></div>`
     }
-    label()
-    const dialog=picker(team,signal,async (next,no,request)=>{
+    const language=this.root.querySelector<HTMLButtonElement>('[data-lang]')!
+    const localize=()=>{
+      language.innerHTML=icon('Globe',15)+t('EN','中文')
+      language.setAttribute('aria-label',t('Switch to English','切换中文'))
+      audio.setAttribute('aria-label',t('声音','Audio'))
+      guided.textContent=t('技术导览','Tour')
+      skip.innerHTML=t('进入展厅','Showroom')+' '+icon('ArrowUpRight',16)
+      button.querySelector('.pedal-label')!.textContent=t('按住加速','Hold throttle')
+      button.querySelector('kbd')!.textContent=t('空格','SPACE')
+      label()
+    }
+    localize()
+    language.onclick=()=>{switchLanguage();localize()}
+    const pick:PickCar=async (next,no,request)=>{
       const previous=s.car.team
       await select(next,no,request)
       if(previous!==next){
@@ -93,14 +106,21 @@ export class Opening {
       label()
       // Draw in the unchanged intro camera before uncovering the new car.
       s.draw()
-    })
-    document.body.append(dialog)
+    }
+    let dialog:HTMLDialogElement|undefined
+    let grid:AbortController|undefined
+    signal.addEventListener('abort',()=>grid?.abort(),{once:true})
     choose.onclick=()=>{
       if(this.running)return
+      // Read the current language and selection when the grid opens.
+      grid?.abort()
+      const lifetime=grid=new AbortController()
+      dialog=picker(s.car.team,lifetime.signal,pick)
+      document.body.append(dialog)
+      dialog.onclose=()=>{lifetime.abort();button.focus({preventScroll:true})}
       dialog.showModal()
       dialog.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus()
     }
-    dialog.onclose=()=>button.focus({preventScroll:true})
     skip.onclick=this.stop
     button.onclick=e=>{if(e.detail===0&&!this.running)this.launch()}
     button.oncontextmenu=e=>e.preventDefault()
@@ -114,10 +134,10 @@ export class Opening {
     this.root.addEventListener('click',e=>e.stopPropagation(),{signal})
     audio.onpointerdown=e=>e.stopPropagation()
     window.addEventListener('keydown',e=>{
-      if(dialog.open||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+      if(dialog?.open||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
       if(this.assembly){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();this.finishAssembly()}return}
       if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();this.stop();return}
-      if(e.target===choose||e.target===guided||e.target===skip||e.target===audio)return
+      if(e.target===choose||e.target===guided||e.target===skip||e.target===audio||e.target===language)return
       if(e.code==='Space'||e.key===' '||e.key==='Enter'){
         e.preventDefault();e.stopImmediatePropagation()
         if(!e.repeat){this.keyboard=true;this.launch()}

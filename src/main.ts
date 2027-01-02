@@ -55,10 +55,15 @@ function startTour(page=1){
     }else camera('hero')
   },share)
 }
+function switchLanguage(){
+  document.documentElement.lang=en()?'zh-CN':'en'
+  try{localStorage.setItem('pitlens-language',document.documentElement.lang)}catch{}
+  render()
+}
 function playOpening(){
   if(s.view!=='studio'||stand||opening)return
   camera('hero')
-  opening=new Opening(s,()=>{opening=undefined},()=>startTour(),async (next,no,signal)=>{
+  opening=new Opening(s,()=>{opening=undefined},()=>startTour(),switchLanguage,async (next,no,signal)=>{
     // A grid choice is a change of car within the intro. Never navigate
     // through the showroom while waiting for a different team's model.
     if(next!==car()){
@@ -378,7 +383,7 @@ function actions(key:string){
     s.driving=!s.driving
     renderParts(s)
   }
-  if(key==='lang'){document.documentElement.lang=en()?'zh-CN':'en';render()}
+  if(key==='lang')switchLanguage()
   if(key==='close')void change('studio')
   if(key==='info'){stand?.releaseAll();showCredits()}
   if(key==='share'){stand?.releaseAll();share()}
@@ -635,7 +640,9 @@ async function main(){
   const saved=lastCar()
   const team=scene?teamById(scene.team):saved.team
   if(!scene)setDriver(team,saved.number)
-  document.documentElement.lang=scene?.language??'zh-CN'
+  let language='zh-CN'
+  try{if(localStorage.getItem('pitlens-language')==='en')language='en'}catch{}
+  document.documentElement.lang=scene?(scene.language??'zh-CN'):language
   const loader=$('#loading')
   $('#load-brand').innerHTML=logo
   const film=!scene&&!reduced?new IntroFilm(loader,()=>sound.enabled):undefined
