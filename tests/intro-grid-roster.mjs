@@ -64,8 +64,8 @@ try{
   assert.ok(active.every((f,i)=>!i||f.p>=active[i-1].p-.001))
   const rises=active.filter(f=>f.p>.75&&f.p<.98).map(f=>+f.opacity)
   assert.ok(Math.min(...rises)<.85&&Math.max(...rises)>.3)
-  assert.ok(requests.some(r=>r.endsWith('/cars/'+team+'.js')),JSON.stringify(requests))
-  assert.ok(requests.every(r=>r.endsWith('/cars/'+team+'.js')),JSON.stringify(requests))
+  assert.ok(requests.some(r=>new URL(r).pathname.endsWith('/cars/'+team+'.js')),JSON.stringify(requests))
+  assert.ok(requests.every(r=>new URL(r).pathname.endsWith('/cars/'+team+'.js')),JSON.stringify(requests))
   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('pitlens-garage-v1'))),{team,number})
   const data={team,number,driver,title:name,selectedAsset:requests,actualMotionSamples:active.length,risingNameSamples:rises.length,persisted:true}
   results.push(data)

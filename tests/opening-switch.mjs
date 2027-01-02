@@ -33,7 +33,7 @@ async function expectCar(team,number,model){
   assert.deepEqual(await saved(),{team,number})
 }
 async function hold(team,no){
-  const pattern='**/cars/'+team+'.js'
+  const pattern=new RegExp('/cars/'+team+'[.]js(?:[?].*)?$')
   let release
   const gate=new Promise(resolve=>{release=resolve})
   await p.route(pattern,async route=>{await gate;await route.continue()},{times:1})
@@ -42,7 +42,7 @@ async function hold(team,no){
   await request
   await p.waitForSelector(choice(no)+'[aria-busy=true]',{timeout:3500})
   return async()=>{
-    const finished=p.waitForEvent('requestfinished',{predicate:r=>r.url().endsWith('/cars/'+team+'.js'),timeout:55000})
+    const finished=p.waitForEvent('requestfinished',{predicate:r=>new URL(r.url()).pathname.endsWith('/cars/'+team+'.js'),timeout:55000})
     release()
     await finished
   }

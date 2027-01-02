@@ -43,7 +43,7 @@ async function load(id:string,signal?:AbortSignal){
   const bank=(window as ModelWindow).pitlensCars??={}
   const embedded=document.getElementById('model-'+id)
   const script=document.createElement('script')
-  script.src=`cars/${id}.js`
+  script.src="cars/"+id+".js"+(id==="mcl"?"?v=hwing-20270103":"")
   try{
     if(!embedded&&!bank[id])await new Promise<void>((resolve,reject)=>{
       script.onload=()=>resolve();script.onerror=()=>reject(Error('cars/'+id+'.js'))
