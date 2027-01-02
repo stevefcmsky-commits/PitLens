@@ -1,0 +1,60 @@
+
+import assert from 'node:assert/strict'
+import {setup} from './lab-browser.mjs'
+const {p,shot,go,done,click}=await setup('fer/studio?test=tcam&lang=en')
+const layouts=async()=>{
+ return p.evaluate(()=>{
+  const box=s=>{const el=document.querySelector(s),r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,b:r.bottom,r:r.right}}
+  return {timing:box('.race-timing'),meter:box('.race-power'),stand:box('#stand'),map:box('#stand .course-map'),instruments:box('#stand .instruments'),viewport:{w:innerWidth,h:innerHeight},speed:box('[data-speed]')}
+ })
+}
+const within=(r,w,h)=>r.x>=-1&&r.y>=-1&&r.r<=w+1&&r.b<=h+1
+try{
+ await p.waitForSelector('.race-timing')
+ assert.equal(await p.locator('.race-sector-grid>div').count(),3)
+ assert.equal(await p.locator('[data-hud-best]').textContent(),'—')
+ await p.keyboard.down('w')
+ await p.waitForFunction(()=>Number(document.querySelector('[data-speed]')?.textContent)>100)
+ const current=await p.locator('[data-hud-current]').textContent()
+ assert.match(current,/^0:0[1-9]\.\d{3}$/)
+ assert.match(await p.locator('[data-hud-energy]').textContent(),/^\d+%$/)
+ assert.ok(Number((await p.locator('[data-hud-energy]').textContent()).replace('%',''))<100)
+ assert.equal(await p.locator('[data-hud-sector="1"]').getAttribute('data-state'),'running')
+ const g=await layouts()
+ assert.ok(g.timing.x>g.viewport.w*.65,'timing top right')
+ assert.ok(g.meter.y>g.viewport.h*.78&&Math.abs(g.meter.x+g.meter.w/2-g.viewport.w/2)<25,'energy lower center')
+ assert.ok(g.map.x<g.viewport.w*.2&&g.instruments.x>g.viewport.w*.6,'map and tyre are separated')
+ await shot('hud-tcam-driving')
+ await p.keyboard.up('w')
+ await p.keyboard.press('x')
+ await p.waitForFunction(()=>document.querySelector('.race-power')?.dataset.aero==='straight')
+ assert.equal(await p.locator('[data-hud-wing]').textContent(),'STRAIGHT')
+ await shot('hud-aero')
+ await p.locator('[data-hud-minimal]').click()
+ assert.equal(await p.locator('.race-sector-grid').isVisible(),false)
+ assert.equal(await p.locator('.race-power').isVisible(),true)
+ await shot('hud-minimal')
+ await p.locator('[data-hud-minimal]').click()
+ await p.keyboard.press('v');await p.keyboard.press('v')
+ await p.waitForFunction(()=>document.querySelector('#stage')?.dataset.driveView==='cockpit')
+ await shot('hud-cockpit')
+ await p.setViewportSize({width:393,height:852})
+ await p.waitForTimeout(400)
+ const m=await layouts()
+ assert.ok(within(m.timing,m.viewport.w,m.viewport.h),'mobile timing clipped')
+ assert.ok(within(m.meter,m.viewport.w,m.viewport.h),'mobile energy clipped')
+ assert.ok(m.meter.b<=m.stand.b+1,'energy panel stays inside stable stand')
+ await shot('hud-portrait')
+ await p.setViewportSize({width:844,height:390})
+ await p.waitForTimeout(400)
+ const land=await layouts()
+ assert.ok(within(land.timing,land.viewport.w,land.viewport.h),'landscape timing clipped')
+ assert.ok(within(land.meter,land.viewport.w,land.viewport.h),'landscape meter clipped')
+ await shot('hud-landscape')
+ await p.setViewportSize({width:1440,height:883})
+ await go('fer/studio?test=guide&lang=en')
+ await p.waitForSelector('.wheel-guide')
+ assert.equal(await p.locator('.race-timing').isVisible(),false,'wheel guide retains original UI')
+ await shot('hud-wheel-guide')
+ console.log('HUD actual speed, battery, lap time, wing transition, minimal mode, cockpit/T-Cam, portrait/landscape and wheel guide passed.')
+}finally{await done()}

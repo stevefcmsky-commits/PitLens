@@ -223,3 +223,191 @@ body[data-mode=studio] #stage.testing + #dock{
   body[data-mode=studio] main:has(>#stage.testing),body[data-mode=studio] #stage.testing + #dock,#stand .bench-controls>div,#stand .bench-mode button{transition-duration:.01s!important}
 }
 #stand .barrier-impact{position:absolute;bottom:calc(100% + 16px);left:50%;transform:translateX(-50%);background:#3b171dee;color:#ffd1d1;font:700 13px Barlow,sans-serif;border:1px solid #ff6974;border-radius:6px;padding:7px 14px;z-index:5;pointer-events:none}
+
+/* Broadcast hierarchy, original PitLens design. The test rig's viewport,
+   stable drawing buffer and garage-rail animation are deliberately untouched. */
+.race-timing{
+ position:absolute;z-index:4;top:clamp(9px,2.1vh,22px);right:var(--edge,18px);
+ width:clamp(214px,19vw,300px);box-sizing:border-box;padding:11px 13px 9px;
+ background:linear-gradient(125deg,#10151de8,#0b0f15f4);
+ border:1px solid #ffffff25;border-top:2px solid var(--team,#ee4256);border-radius:6px;
+ color:#f3f5f8;pointer-events:none;font-variant-numeric:tabular-nums;
+ font-family:Barlow,Arial,sans-serif;box-shadow:0 4px 22px #03050640
+}
+.race-timing[hidden]{display:none}
+.race-time-head{display:flex;align-items:center;justify-content:space-between;color:#aeb8c6;font:var(--mono);font-size:10px;letter-spacing:.085em;min-height:20px}
+.race-time-head button{min-height:22px;background:#ffffff0d;color:#d7deeb;border:1px solid #ffffff26;border-radius:3px;padding:2px 7px;font:inherit;font-size:9px;letter-spacing:.04em;pointer-events:auto;touch-action:manipulation}
+.race-time-head button:hover,.race-time-head button:focus-visible{border-color:#a8d8ff}
+.race-time-head button[aria-pressed=true]{background:#dbe2eb;color:#09101b}
+.race-current{display:grid;grid-template-columns:1fr auto;gap:0 9px;align-items:end;margin:6px 0}
+.race-current small{grid-column:1/-1;font:var(--mono);font-size:9px;letter-spacing:.05em;color:#9facbc}
+.race-current strong{font:700 clamp(29px,2.8vw,41px)/1.04 Cond,Barlow,sans-serif;letter-spacing:.015em;white-space:nowrap}
+.race-current b{font:700 14px Cond,Barlow,sans-serif;color:#dfe5ec;background:#ffffff12;border:1px solid #ffffff16;border-radius:3px;padding:4px 7px;white-space:nowrap}
+.race-lap-progress{height:3px;background:#ffffff12;border-radius:2px;overflow:hidden;margin:0 0 9px}
+.race-lap-progress i{display:block;width:100%;height:100%;background:var(--team,#f04254);transform-origin:left;transform:scaleX(0)}
+.race-timing-history{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 0 8px;border-bottom:1px solid #ffffff16}
+.race-timing-history span{min-width:0;display:grid;gap:2px}
+.race-timing-history small{font:var(--mono);font-size:9px;color:#9dabbf;letter-spacing:.02em;white-space:nowrap}
+.race-timing-history output{font:600 clamp(13px,1.18vw,17px) Barlow,sans-serif;white-space:nowrap}
+.race-sector-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:8px 0 5px}
+.race-sector-grid>div{position:relative;display:grid;gap:2px;min-width:0;background:#ffffff08;padding:4px 5px 7px;border-radius:3px;--split:#5e6979}
+.race-sector-grid small{font:var(--mono);font-size:9px;color:#acb5c2}
+.race-sector-grid output{font:600 15px Barlow,sans-serif;white-space:nowrap}
+.race-sector-grid span{color:var(--split);font:var(--mono);font-size:10px;white-space:nowrap}
+.race-sector-grid i{height:3px;position:absolute;bottom:0;left:0;right:0;border-radius:1px;background:var(--split)}
+.race-sector-grid [data-state=running]{--split:#edf1f8}
+.race-sector-grid [data-state=first]{--split:#a5cee5}
+.race-sector-grid [data-state=best],.race-sector-grid [data-state=equal]{--split:#6de6ae}
+.race-sector-grid [data-state=slower]{--split:#ffd36e}
+.race-sector-grid [data-state=invalid]{--split:#ff7c68}
+.race-timing-foot{display:flex;align-items:center;justify-content:space-between;gap:5px;color:#a8b5c3;font:var(--mono);font-size:9px;white-space:nowrap;margin-top:5px}
+.race-timing-foot [data-hud-validity]{color:#a9e2d2}
+.race-timing[data-valid=false] [data-hud-validity]{color:#ff9e86}
+.race-timing-foot output[data-state=best]{color:#73e8b1}
+.race-timing-foot output[data-state=slower]{color:#ffdb84}
+.race-timing[data-timed=false] :is(.race-lap-progress,.race-timing-history,.race-sector-grid,.race-timing-foot span:last-child){display:none}
+.race-timing[data-timed=false] .race-timing-foot{white-space:normal}
+
+/* Lower-center power meter, keeping the original speed/gear/rpm selectors
+   and the stable controls' reservation. Wheel guide/pit keep their own UI. */
+.race-power{display:none}
+#stage.race-hud-active #stand .bench-meter{grid-template-columns:minmax(82px,1fr) 54px minmax(82px,1fr);gap:4px 10px;min-width:284px;position:relative}
+#stage.race-hud-active #stand .bench-meter b{font:700 35px/1 Cond,Arial,sans-serif}
+#stage.race-hud-active #stand .bench-meter strong{font-size:40px;line-height:1}
+#stage.race-hud-active #stand .bench-meter small{font-size:10px;color:#a2acba;letter-spacing:.03em}
+#stage.race-hud-active #stand .rev-strip{height:5px}
+#stage.race-hud-active #stand .race-power{grid-column:1/-1;display:grid;grid-template-columns:minmax(92px,1fr) auto auto;gap:6px;align-items:end;width:100%;font-variant-numeric:tabular-nums}
+.race-power>span{min-width:0;display:flex;flex-direction:column;gap:3px;white-space:nowrap;color:#dce7f3}
+.race-power .race-ers{--ers-ink:#70c7ff}
+.race-ers-head{display:flex;align-items:baseline;gap:4px}
+.race-power .race-ers-head output[data-hud-energy]{font:700 13px/1 Barlow,sans-serif;color:#d5ebff}
+.race-power .race-ers-head output[data-hud-power]{font:var(--mono);font-size:10px;color:#9bb2ca;margin-left:auto}
+.race-ers-track{height:4px;border-radius:1px;overflow:hidden;background:#a0bad52a}
+.race-ers-track i{height:100%;width:100%;background:var(--ers-ink);display:block;transform-origin:left;transform:scaleX(var(--ers,1));transition:background-color .15s}
+.race-power[data-power=recover] .race-ers{--ers-ink:#76e7a3}
+.race-power[data-power=recover] [data-hud-power]{color:#8be6ad}
+.race-power[data-power=deploy] .race-ers{--ers-ink:#f8ce73}
+.race-power[data-power=deploy] [data-hud-power]{color:#f9d990}
+.race-power :is(.race-wing,.race-drive){padding-left:8px;border-left:1px solid #ffffff28;text-align:center}
+.race-power :is(.race-wing,.race-drive) small{font:var(--mono)!important;font-size:8px!important}
+.race-power :is(.race-wing,.race-drive) output{font:700 12px/1 Barlow,sans-serif;color:#d2dce9}
+.race-power[data-aero=straight] [data-hud-wing]{color:#8de6a7}
+.race-power[data-aero=transit] [data-hud-wing]{color:#ffdd90}
+.race-power[data-mode=boost] [data-hud-mode]{color:#fbd58b}
+.race-power[data-mode=pit] [data-hud-mode]{color:#8ecfff}
+#stage.race-hud-active .hero,#stage.race-hud-active .driver{display:none}
+#stage.race-hud-active.drive-keyboard :is(.views,.tools){visibility:hidden}
+#stage.race-hud-active #stand .course-map{left:var(--edge);right:auto}
+#stage.race-hud-active #stand .instruments{left:auto;right:var(--edge);top:auto;bottom:calc(100% + 71px)}
+#stage.race-hud-active #stand .gamepad-guide{right:var(--edge);left:auto;transform:none}
+#stage.race-hud-active .duel-hud[data-state=race]{top:58px;left:var(--edge);right:auto;transform:none}
+#stage.race-hud-active.race-hud-minimal .race-timing :is(.race-timing-history,.race-sector-grid,.race-timing-foot){display:none}
+#stage.race-hud-active.race-hud-minimal .race-timing:not([data-timed=false]) .race-lap-progress{margin-bottom:1px}
+@media(hover:hover) and (pointer:fine){#stage.race-hud-active.race-hud-minimal #stand .instruments{display:none}}
+@media(max-width:1110px){
+ #stage.race-hud-active #stand .bench-meter{min-width:230px;grid-template-columns:72px 43px 72px;gap:4px 7px}
+ #stage.race-hud-active #stand .bench-meter b{font-size:28px}
+ #stage.race-hud-active #stand .bench-meter strong{font-size:33px}
+ #stage.race-hud-active #stand .bench-meter small{font-size:9px}
+ #stage.race-hud-active #stand .race-power{grid-template-columns:minmax(78px,1fr) auto auto;gap:4px}
+ .race-power :is(.race-wing,.race-drive){padding-left:5px}
+}
+@media(max-width:840px){
+ #stage.race-hud-active #stand .bench-meter{gap:3px 8px;grid-template-columns:76px 43px 76px;min-width:249px}
+ #stage.race-hud-active #stand .bench-meter b{font-size:26px}
+ #stage.race-hud-active #stand .bench-meter strong{font-size:29px}
+ #stage.race-hud-active #stand .rev-strip{height:4px}
+ #stage.race-hud-active #stand .bench-note{display:none}
+}
+@media(max-width:760px),(max-height:560px){
+ .race-timing{top:8px;right:10px;width:170px;padding:6px 7px}
+ .race-time-head{font-size:8px;letter-spacing:0;min-height:17px}
+ .race-time-head button{font-size:8px;padding:2px 4px;min-height:18px}
+ .race-current{margin:3px 0;gap:0 4px}
+ .race-current strong{font-size:26px}
+ .race-current small{font-size:8px}
+ .race-current b{padding:3px 4px;font-size:11px}
+ .race-lap-progress{margin-bottom:3px;height:2px}
+ .race-timing-history{padding:2px 0 5px;gap:5px}
+ .race-timing-history small{font-size:7px;letter-spacing:0}
+ .race-timing-history output{font-size:12px}
+ .race-sector-grid{margin:5px 0 2px;gap:3px}
+ .race-sector-grid>div{padding:3px 3px 5px;gap:2px}
+ .race-sector-grid small{font-size:8px}
+ .race-sector-grid output{font-size:11px}
+ .race-sector-grid span{font-size:8px}
+ .race-sector-grid i{height:2px}
+ .race-timing-foot{font-size:7px;gap:2px;margin-top:3px;letter-spacing:0}
+ #stage.race-hud-active #stand .course-map{left:10px}
+ #stage.race-hud-active #stand .instruments{position:absolute;right:10px;left:auto;top:auto;bottom:calc(100% + 55px);width:min(168px,43vw);padding-inline:8px}
+ #stage.race-hud-active .duel-hud[data-state=race]{top:48px;left:10px;min-width:145px}
+}
+@media(max-height:560px){
+ #stage.race-hud-active #stand .bench-meter{min-width:174px;grid-template-columns:62px 28px 62px;gap:3px 5px}
+ #stage.race-hud-active #stand .bench-meter b{font-size:23px}
+ #stage.race-hud-active #stand .bench-meter strong{font-size:26px}
+ #stage.race-hud-active #stand .race-power{grid-template-columns:minmax(65px,1fr) auto;gap:4px}
+ .race-power .race-drive{display:none}
+ .race-power .race-ers-head output[data-hud-energy]{font-size:11px}
+ .race-power .race-ers-head output[data-hud-power]{font-size:8px}
+ .race-power .race-wing output{font-size:10px}
+ #stage.race-hud-active #stand .instruments{bottom:calc(100% + 46px)}
+}
+
+/* Symmetric three-column control tray centers the speed instrument precisely.
+   On wider screens the two compact right control groups share one side,
+   while small portrait uses two rows exactly like the original touch layout. */
+@media(min-width:841px),(min-width:650px) and (max-height:560px) and (orientation:landscape){
+ #stage.race-hud-active #stand{grid-template-columns:minmax(0,1fr) minmax(230px,330px) minmax(0,1fr);column-gap:12px;justify-items:stretch}
+ #stage.race-hud-active #stand .bench-meter{grid-column:2;grid-row:1;justify-self:center;width:100%;max-width:330px;min-width:0}
+ #stage.race-hud-active #stand .steer-pad{grid-column:1;grid-row:1;justify-self:start;justify-content:start}
+ #stage.race-hud-active #stand .gear-pad{grid-column:3;grid-row:1;justify-self:start;justify-content:start}
+ #stage.race-hud-active #stand .pedals{position:static;grid-column:3;grid-row:1;justify-self:end;justify-content:end}
+ #stage.race-hud-active #stand .gear-pad button{min-width:43px;padding-inline:6px}
+ #stage.race-hud-active #stand .pedals button{width:clamp(66px,7vw,106px);font-size:clamp(11px,1.03vw,14px);padding:0 7px}
+ #stage.race-hud-active #stand .steer-pad button{width:clamp(62px,7vw,111px)}
+ #stage.race-hud-active #stand .bench-note{grid-column:1/-1}
+}
+@media(min-width:841px) and (max-width:1210px),(min-width:650px) and (max-height:560px) and (orientation:landscape){
+ #stage.race-hud-active #stand{grid-template-columns:minmax(0,1fr) minmax(170px,248px) minmax(0,1fr);padding-inline:12px;column-gap:6px}
+ #stage.race-hud-active #stand .bench-meter{max-width:248px}
+ #stage.race-hud-active #stand .gear-pad button{min-width:32px;padding:0 5px;font-size:12px}
+ #stage.race-hud-active #stand .pedals button{width:clamp(50px,6.4vw,72px);font-size:11px;line-height:1.15;white-space:normal;text-align:center}
+ #stage.race-hud-active #stand .steer-pad button{width:46px;min-width:0}
+ #stage.race-hud-active #stand .bench-controls>div{gap:4px}
+ #stage.race-hud-active #stand kbd{display:none}
+}
+@media(min-width:650px) and (max-height:560px) and (orientation:landscape){
+ #stage.race-hud-active #stand{grid-template-columns:minmax(0,1fr) 184px minmax(0,1fr)}
+ #stage.race-hud-active #stand .bench-meter{grid-template-columns:62px 28px 62px}
+ #stage.race-hud-active #stand .pedals button{min-width:0}
+}
+
+.race-timing{line-height:1.12}
+#stage.race-hud-active #stand .course-map{bottom:calc(100% + 71px)}
+#stage.race-hud-active #stand .course-map i{display:none}
+#stage.race-hud-active #stand .instruments .load-line [data-energy],
+#stage.race-hud-active #stand .instruments .load-line::before{display:none}
+#stage.race-hud-active #stand .instruments .load-line{padding-top:1px}
+@media(min-width:761px) and (min-height:561px){
+ .race-timing{width:clamp(212px,17vw,265px);padding:9px 11px 8px}
+ .race-current{margin:4px 0}
+ .race-current strong{font-size:clamp(30px,2.45vw,37px)}
+ .race-lap-progress{margin-bottom:5px}
+ .race-timing-history{padding:3px 0 6px;gap:6px}
+ .race-sector-grid{margin:6px 0 4px}
+ .race-sector-grid>div{gap:1px;padding:4px 5px 6px}
+}
+@media(min-width:1211px) and (min-height:561px){
+ #stage.race-hud-active #stand .bench-meter b{font-size:40px}
+ #stage.race-hud-active #stand .bench-meter strong{font-size:44px}
+ .race-power .race-ers-head output[data-hud-energy]{font-size:15px}
+ .race-power .race-ers-head output[data-hud-power]{font-size:11px}
+ .race-power :is(.race-wing,.race-drive) small{font-size:9px!important}
+}
+@media(max-width:760px),(max-height:560px){
+ #stage.race-hud-active #stand .course-map{bottom:calc(100% + 54px)}
+}
+@media(max-height:560px){
+ #stage.race-hud-active #stand .course-map{bottom:calc(100% + 46px)}
+}

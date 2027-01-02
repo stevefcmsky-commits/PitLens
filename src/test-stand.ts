@@ -1,4 +1,5 @@
 import {Instruments} from './instruments'
+import {DrivingHUD,energyMarkup} from './driving-hud'
 import {WheelGuide} from './wheel-guide'
 import {DrivingPad} from './gamepad'
 import * as T from 'three'
@@ -35,6 +36,7 @@ export class TestStand{
   private last=''
   private pad=new DrivingPad()
   private instruments=new Instruments()
+  private hud:DrivingHUD
   private oldWing:number
   private car
   wheel=false
@@ -67,6 +69,7 @@ export class TestStand{
     stage.dataset.driveView='car'
     stage.classList.add('testing')
     stage.append(this.root)
+    this.hud=new DrivingHUD(stage)
     this.attachLCD()
     this.render()
     if(level)this.startDuel(level)
@@ -186,7 +189,7 @@ export class TestStand{
         <div><b data-speed></b><small>KM/H</small></div>
         <strong data-gear></strong>
         <div><b data-rpm></b><small>RPM</small></div>
-        <div class="rev-strip"><i></i></div>
+        <div class="rev-strip"><i></i></div> ${energyMarkup()}
         <div class="start-lights" role="status"><span><i></i><i></i><i></i><i></i><i></i></span><small></small></div>
       </div>
       <div class="bench-note"><b data-angle></b><span></span><em data-load hidden></em><output data-heading></output></div>`
@@ -204,6 +207,7 @@ export class TestStand{
       else this.startDuel(this.duel.game.level)
     })
     this.instruments.mount(this.root,this.state)
+    this.hud.mount(this.root)
     this.guide?.render()
     this.root.insertAdjacentHTML('beforeend','<output class="gamepad-guide" hidden></output><output class="barrier-impact" role="status" hidden>'+t('护栏接触','BARRIER CONTACT')+'</output>')
     this.pit?.render()
@@ -234,6 +238,9 @@ export class TestStand{
   cycleCamera(){
     if(this.driver instanceof TCamera)this.view(false)
     else this.seat(!!this.driver)
+  }
+  private updateHUD(){
+    this.hud.update(this.state,this.practice.lapTiming,!this.pit&&!this.wheel&&!this.guide,!this.duel||this.duel.game.started,this.studio.aero,!!this.duel)
   }
   private drivingUI(){
     const active=!this.pit&&!this.wheel&&!this.lights&&(!this.duel||this.duel.game.started&&!this.duel.game.result)&&!this.practice.choosing
@@ -493,7 +500,7 @@ export class TestStand{
     const b=this.state,last=b.gear,prev=b.steer,speed=b.speed
     const pedal=this.heldInput('gas')?1:Math.max(this.pad.gas,this.lights||this.pit?0:this.instruments.gas)
     const stop=this.pit||this.heldInput('brake')?1:Math.max(this.pad.brake,this.instruments.brake)
-    if(this.duel&&!this.duel.ready(pedal)){this.drivingUI();return false}
+    if(this.duel&&!this.duel.ready(pedal)){this.drivingUI();this.updateHUD();return false}
     b.dynamics.compound=this.car.compound??'soft'
     const analog=!this.pit&&!this.heldInput('brake')&&!this.heldInput('gas')&&
       !!(this.pad.gas||this.pad.brake||this.instruments.gas||this.instruments.brake)
@@ -515,6 +522,7 @@ export class TestStand{
     this.instruments.update(b,!this.pit&&!this.lights)
     if(!this.pit)this.practice.step(b,dt)
     this.practice.show(!this.pit&&!this.wheel)
+    this.updateHUD()
     const settling=this.chassis.moving
     this.chassis.step(dt,last<0?-speed:speed,b.gear<0?-b.speed:b.speed,b.steer,b.straight,b.dynamics.ay)
     const pitActive=this.pit&& !['ready','done'].includes(this.pit.service.phase)
@@ -559,6 +567,7 @@ export class TestStand{
     sound.stopEngine()
     this.studio.onDial=undefined
     this.controller.abort()
+    this.hud.dispose()
     this.root.remove()
     this.stage.classList.remove('testing','drive-clean','drive-keyboard')
     delete this.stage.dataset.driveView

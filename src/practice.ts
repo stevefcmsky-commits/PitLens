@@ -121,6 +121,7 @@ export class Practice {
   private context=this.map.getContext('2d')!
   private lastDraw=-1
   private timer?:LapTimer
+  get lapTiming(){return this.duel?.timer??this.timer}
   duel?:Duel
   private lap=document.createElement('i')
   private preview=mapRange(0)

@@ -1,3 +1,4 @@
+import {LapSplits} from './lap-splits.ts'
 import {compileTrack,type TrackDesign} from "./custom-track.ts"
 // Endless courses extend along -X. Each sector meets its neighbours at z = 0
 // with zero heading. Rebuilding one in reverse order gives the same route.
@@ -303,6 +304,7 @@ export class Course {
 // Accumulate signed arc length. A backwards crossing only repays distance
 // on the next pass, and a recovery or a skipped section cannot set a best.
 export class LapTimer{
+  readonly splits=new LapSplits()
   number=1
   elapsed=0
   best=0
@@ -315,6 +317,7 @@ export class LapTimer{
   constructor(length:number){this.length=length}
   get sector(){return Math.max(1,Math.min(3,1+Math.floor(this.progress*3/this.length)))}
   recover(at:number){
+    this.splits.recover(at,this.length)
     this.previous=this.progress=at
     this.valid=false
   }
@@ -325,12 +328,16 @@ export class LapTimer{
     this.previous=at
     if(delta<-this.length/2)delta+=this.length
     if(delta>this.length/2)delta-=this.length
-    if(off>7||Math.abs(delta)>Math.max(14,dt*135))this.valid=false
+    const plausible=Math.abs(delta)<=Math.max(14,dt*135)
+    if(off>7||!plausible)this.valid=false
+    this.splits.step(this.progress,this.progress+delta,this.elapsed,dt,this.length,plausible)
     this.progress+=delta;this.elapsed+=dt
     if(this.progress<this.length-1e-6)return false
     const remainder=delta>0?dt*Math.max(0,this.progress-this.length)/delta:0
     this.last=this.valid?this.elapsed-remainder:0
-    if(this.last&&(!this.best||this.last<this.best))this.best=this.last
+    const personalBest=!!this.last&&(!this.best||this.last<this.best)
+    this.splits.finish(!!this.last,personalBest)
+    if(personalBest)this.best=this.last
     this.progress-=this.length;this.number++;this.elapsed=remainder;this.valid=true
     return true
   }
