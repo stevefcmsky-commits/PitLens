@@ -4,6 +4,7 @@ import {readFileSync,readdirSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {unpackGrid,width,height,depth,type Grid} from '../src/grid.ts'
 import {cell,blendedCell,stationX,sampleY,sampleZ,probeProfile,axialSection,fluxProfile,probeCSV,axialColor,traceWind} from '../src/wind-samples.ts'
+import {flowGuide,streamlineExtent} from '../src/wind-lines.ts'
 
 const synthetic=(encoded:number,fluid=255)=>{
   const raw=new Uint8Array(width*height*depth*4)
@@ -83,4 +84,16 @@ test('3D streamline integration stops before a voxelised solid and follows the d
   const real=traceWind(field,[-4.72,.64,.42])
   assert.ok(real.length>45)
   assert.ok(real.some(p=>Math.abs(p[1]-.64)>.03||Math.abs(p[2]-.42)>.03))
+})
+test('view-corridor direction guides never continue blocked, stalled or reversed flow',()=>{
+  const raw=synthetic(208)
+  const through=traceWind(raw,[-4.72,.3,.2])
+  const guides=flowGuide(through)
+  assert.deepEqual(guides.inlet,[-streamlineExtent,.3,.2])
+  assert.deepEqual(guides.outlet,[streamlineExtent,.3,.2])
+  for(let k=0;k<depth;k++)for(let j=0;j<height;j++)raw[((k*height+j)*width+48)*4+3]=0
+  const blocked=traceWind(raw,[-4.72,.3,.2])
+  assert.ok(flowGuide(blocked).inlet)
+  assert.equal(flowGuide(blocked).outlet,undefined)
+  assert.equal(flowGuide([[-4.72,.3,.2],[-4.8,.3,.2]]).inlet,undefined)
 })

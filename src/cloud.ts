@@ -2,6 +2,10 @@ import * as T from 'three'
 import {atlas} from './transport.ts'
 import type {SmokeInputs} from './smoke.ts'
 
+// Geometry and diagnostics occupy the original computed domain. Outside it
+// only an illustrative unobstructed approach/outlet is displayed.
+export const cloudExtent=32
+const vertex='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}'
 function volume(data:Uint8Array,w:number,h:number,d:number){
   const texture=new T.Data3DTexture(data,w,h,d)
   texture.minFilter=texture.magFilter=T.LinearFilter
@@ -21,141 +25,154 @@ export function noiseVolume(){
   return map
 }
 
-// Back-to-front integration, with the car's actual depth buffer clipping the
-// volume. Keep the measured parcel volume intact; beyond it only continue the
-// boundary tracer appearance. The long visual corridor stays outside the
-// normal orbit/zoom framing, rather than ending at the numerical grid walls.
-export const cloudExtent=32,cloudExtensionSlices=4
-const vertex=`
-uniform float slices,band;
-varying vec3 world;
-varying vec3 normalAxis;
-varying float thickness;
-void main(){
-  bool allCar=band<0.;
-  float dz=allCar?1.43:.18;
-  vec3 center=vec3(0.,1.12,allCar?0.:band*.405);
-  vec3 box=vec3(${cloudExtent.toFixed(1)},1.12,dz);
-  vec3 v=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);
-  vec3 a=abs(v);
-  vec2 p=position.xy;
-  float id=float(gl_InstanceID),extra=${cloudExtensionSlices.toFixed(1)};
-  bool edgeOn=allCar || a.z<.16;
-  vec3 local;
-  if(a.x>a.y && a.x>a.z && edgeOn){
-    // Preserve the full core sampling budget when looking down the tunnel.
-    // The visual-only approach/exit use a few extra, separately spaced slabs.
-    float k=v.x>0.?id:slices+2.*extra-1.-id;
-    float lo,hi,i,count;
-    if(k<extra){lo=-box.x;hi=-4.8;i=k;count=extra;}
-    else if(k<extra+slices){lo=-4.8;hi=4.8;i=k-extra;count=slices;}
-    else{lo=4.8;hi=box.x;i=k-extra-slices;count=extra;}
-    // An orbiting/zooming camera may enter the corridor. Clip the slab
-    // intervals at the eye rather than letting a full near slab pop into view.
-    if(v.x>0.)hi=min(hi,cameraPosition.x-.045);
-    else lo=max(lo,cameraPosition.x+.045);
-    if(hi<=lo){world=vec3(0.);normalAxis=vec3(1.,0.,0.);thickness=0.;gl_Position=vec4(2.,2.,2.,1.);return;}
-    local=vec3(mix(lo,hi,(i+.5)/count)/box.x,p.y,p.x);
-    normalAxis=vec3(1.,0.,0.);
-    thickness=(hi-lo)/count;
-  }else{
-    // The extra longitudinal slabs cost nothing in side/top views.
-    if(id>=slices){world=vec3(0.);normalAxis=vec3(0.,0.,1.);thickness=0.;gl_Position=vec4(2.,2.,2.,1.);return;}
-    float s=(id+.5)*2./slices-1.;
-    if(a.y>a.z && edgeOn){
-      local=vec3(p.x,s*sign(v.y),p.y);
-      normalAxis=vec3(0.,1.,0.);
-      thickness=2.*box.y/slices;
-    }else{
-      local=vec3(p,s*sign(v.z));
-      normalAxis=vec3(0.,0.,1.);
-      thickness=2.*box.z/slices;
-    }
-  }
-  world=center+local*box;
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(world,1.);
-}`
+// A ray through a continuous 3D extinction field, not stacks of transparent
+// cards. Clip the ray to opaque geometry's measured camera depth. As the
+// camera rotates, the very same noise and advected parcels keep their shape.
 const fragment=`
 precision highp sampler3D;
 uniform sampler3D turbulence;
-uniform float age,phase,blend,air,opacity,density,band,inspectWing;
+uniform sampler2D depthMap;
+uniform mat4 inverseProjection,worldMatrix;
+uniform vec3 eye;
+uniform float age,phase,air,opacity,density,band,inspectWing,steps;
 ${atlas}
-varying vec3 world;
-varying vec3 normalAxis;
-varying float thickness;
+varying vec2 vUv;
 float n(vec3 p){return texture(turbulence,(p+.5)/64.).r-.5;}
-void main(){
-  if(opacity<=.001||thickness<=0.)discard;
-  float x=world.x,y=world.y,z=world.z;
-  float outside=smoothstep(0.,3.,max(0.,abs(x)-4.78));
+vec3 densityAt(vec3 p){
+  float x=p.x,y=p.y,z=p.z;
   float windowX=1.-smoothstep(${(cloudExtent-4).toFixed(1)},${cloudExtent.toFixed(1)},abs(x));
-  float mask=windowX*smoothstep(.01,.12,y);
-  if(mask<.002)discard;
-  // The atlas clamps at its physical boundary. Extended fog only continues
-  // the edge parcels and the same moving noise; no solver samples are added.
-  vec4 tracer=parcel(world);
+  float mask=windowX*smoothstep(.01,.14,y)*(1.-smoothstep(1.65,2.15,y));
+  vec4 tracer=parcel(p);
   mask*=tracer.r;
-  if(mask<.002)discard;
-  vec3 ray=normalize(cameraPosition-world);
-  float axial=smoothstep(.28,.96,abs(ray.x));
+  if(mask<.002)return vec3(0.);
   float wake=smoothstep(1.25,5.4,x);
-  float height=mix(tracer.g*2.4,y,.22+.59*wake);
-  float u=x+(tracer.b-.5)*3.*mix(.92,.30,wake)-phase;
-  float t=age*.17;
-  // Three-dimensional warped noise, elongated along the local flow. No
-  // periodic horizontal ribbon term: look into the cloud, not at white cards.
-  // Keep the streamwise frequency constant. Multiplying elapsed travel by a
-  // spatially varying frequency creates increasingly tight crosswise bands.
-  vec3 p=vec3(u*1.24,height*mix(2.8,4.4,air),z*mix(2.7,4.5,air));
-  vec3 warp=vec3(n(p*.64+vec3(t,0.,-t)),n(p.yzx*.64+vec3(9.,t,-t)),n(p.zxy*.64+vec3(21.,0.,t)));
-  vec3 q=p+(1.25+.81*wake)*warp;
-  float broad=n(q*.71+vec3(3.,-t*.65,t));
-  float medium=n(q*1.93+vec3(t*.78,broad*.8,0.));
-  float fine=n(q*4.37+warp+vec3(0.,t,medium));
-  float billow=.72*broad+.36*medium+.16*fine;
+  // Keep a continuous world-space frequency. Parcel-lag shifts individual
+  // billows, but never stretches a temporal frequency into crosswise bands.
+  float u=x+(tracer.b-.5)*2.1*mix(.85,.4,wake)-phase;
+  float h=mix(y,tracer.g*2.4,.30*(1.-wake));
+  float t=age*.16;
+  vec3 q=vec3(u*1.15,h*3.2,z*3.0);
+  vec3 warp=vec3(n(q*.63+vec3(t,0.,-t)),n(q.yzx*.63+vec3(9.,t,-t)),n(q.zxy*.63+vec3(21.,0.,t)));
+  q+=(1.35+.60*wake)*warp;
+  float broad=n(q*.73+vec3(3.,-t*.52,t));
+  float medium=n(q*1.91+vec3(.72*t,broad*.9,0.));
+  float billow=.76*broad+.39*medium;
   float fill=smoothstep(.25,4.,density);
-  // Soft irregular outline in cross-section and separately visible wisps
-  // inside it; mild entrainment behind the car is only an illustrative texture.
-  float ceiling=1.04+.28*wake+.22*fill+.38*warp.y;
-  float body=1.-smoothstep(ceiling-.39,ceiling+.35,y);
-  if(band<0.)body*=1.-smoothstep(.55+.12*wake,.99+.15*wake,abs(z+.19*warp.z));
-  if(body<.002)discard;
-  float cloud=smoothstep(-.11,.19,billow+.04*fill);
-  float whorl=smoothstep(-.13,.20,medium+.23*broad+.19*fine);
-  float wisps=(.055*cloud+.87*cloud*cloud)*(.53+.47*whorl);
-  // Legibility normalisation belongs only to the display. Looking along a
-  // long fog column shouldn't saturate the model; side views retain contrast.
-  float densityGain=density/(1.+.22*density);
-  float nearSide=smoothstep(-.08,.63,z*clamp(cameraPosition.z,-1.,1.)+max(ray.y,0.)*.38);
-  float silhouette=smoothstep(-3.12,-2.56,x)*(1.-smoothstep(2.20,2.94,x));
-  float wing=smoothstep(1.48,1.93,x)*(1.-smoothstep(2.54,3.06,x));
-  float foreground=max(silhouette,inspectWing*wing)*nearSide*(1.-smoothstep(.85,1.49,y));
-  float clarity=1.-foreground*.58;
-  float extension=mix(1.,mix(.74,.27,axial),outside);
-  // Correct distance per ray, not per camera axis. Fade wisps near the eye
-  // rather than painting a large opaque sheet across a close-up.
-  float lensFade=smoothstep(.22,1.40,length(cameraPosition-world));
-  float path=thickness/max(.32,abs(dot(ray,normalAxis)));
-  float sigma=mix(band<0.?2.3:5.2,band<0.?.43:1.16,axial);
-  float volume=body*wisps*mask*opacity*densityGain*clarity*extension*lensFade;
-  float alpha=1.-exp(-volume*path*sigma);
-  float light=clamp(.81+.61*broad+.31*medium+.12*fine+.13*y,.54,1.05);
-  gl_FragColor=vec4(vec3(.94,.965,1.)*light,alpha);
+  // Irregular but continuous soft cross-section; this outlines a fog
+  // plume, not a rectangular sheet or cylinders glued to the camera.
+  float ceiling=1.07+.28*wake+.19*fill+.40*warp.y;
+  float body=1.-smoothstep(ceiling-.32,ceiling+.35,y);
+  if(band<0.)body*=1.-smoothstep(.56+.10*wake,1.1+.11*wake,abs(z+.22*warp.z));
+  else body*=1.-smoothstep(.065,.24,abs(z-band*.405+.026*warp.z));
+  float cloud=smoothstep(-.16,.18,billow+.018*fill);
+  float wisps=.09*cloud+.88*cloud*cloud;
+  float light=clamp(.68+.67*broad+.31*medium+.12*y,.42,.99);
+  return vec3(mask*body*wisps,light,wake);
+}
+void main(){
+  if(opacity<=.001){gl_FragColor=vec4(0.);return;}
+  vec4 farP=inverseProjection*vec4(vUv*2.-1.,1.,1.);
+  vec3 ray=normalize((worldMatrix*vec4(farP.xyz/farP.w,0.)).xyz);
+  float zCenter=band<0.?0.:band*.405;
+  float zRadius=band<0.?1.43:.26;
+  vec3 low=vec3(-${cloudExtent.toFixed(1)},.01,zCenter-zRadius);
+  vec3 high=vec3(${cloudExtent.toFixed(1)},2.2,zCenter+zRadius);
+  vec3 inv=1./(sign(ray)*max(abs(ray),vec3(.00001))+vec3(equal(ray,vec3(0.)))*.00001);
+  vec3 a=(low-eye)*inv,b=(high-eye)*inv;
+  vec3 first=min(a,b),last=max(a,b);
+  float nearT=max(.035,max(max(first.x,first.y),first.z));
+  float farT=min(min(last.x,last.y),last.z);
+  float z=texture2D(depthMap,vUv).r;
+  // Unproject actual scene depth rather than guessing from the voxel shape.
+  if(z<.999999){
+    vec4 clip=inverseProjection*vec4(vUv*2.-1.,z*2.-1.,1.);
+    farT=min(farT,length(clip.xyz/clip.w)-.015);
+  }
+  if(farT<=nearT){gl_FragColor=vec4(0.);return;}
+  float axial=smoothstep(.28,.96,abs(ray.x));
+  float densityGain=density/(1.+.25*density);
+  float sigma=mix(band<0.?2.55:4.8,band<0.?.31:.64,axial);
+  float dt=(farT-nearT)/steps;
+  vec4 accum=vec4(0.);
+  // Small, fixed spatial jitter avoids a banded ray integral. It does not
+  // flicker while the fan is paused or when the camera sits still.
+  float seed=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453);
+  for(int i=0;i<48;i++){
+    if(float(i)>=steps||accum.a>.90)break;
+    float offset=.07+.86*fract(seed+float(i)*.61803399);
+    float dist=nearT+(float(i)+offset)*dt;
+    vec3 p=eye+dist*ray;
+    vec3 d=densityAt(p);
+    float outside=smoothstep(0.,3.,max(0.,abs(p.x)-4.78));
+    float extension=mix(1.,mix(.77,.30,axial),outside);
+    float lensFade=smoothstep(.18,1.0,dist);
+    float aStep=1.-exp(-d.x*opacity*densityGain*sigma*dt*extension*lensFade);
+    vec3 tint=vec3(.91,.95,1.)*d.y;
+    accum.rgb+=(1.-accum.a)*tint*aStep;
+    accum.a+=(1.-accum.a)*aStep;
+  }
+  // Premultiplied colour is filtered correctly by the composite pass.
+  gl_FragColor=accum;
 }`
-export function cloud(parcels:{value:T.Texture|null},band:number,uniforms:SmokeInputs,turbulence:T.Data3DTexture,inspectWing:{value:number}){
-  const quad=new T.PlaneGeometry(2,2)
-  const g=new T.InstancedBufferGeometry()
-  g.setIndex(quad.index);g.setAttribute('position',quad.attributes.position)
-  const layers=band>=0?10:22
-  g.instanceCount=layers+cloudExtensionSlices*2
-  const material=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,
-    uniforms:{...uniforms,inspectWing,parcels,turbulence:{value:turbulence},band:{value:band},slices:{value:layers}},
-    transparent:true,side:T.DoubleSide,depthWrite:false})
-  material.forceSinglePass=true
-  const mist=new T.Mesh(g,material)
-  mist.frustumCulled=false
-  // Optical depth is integrated over the full thickness even at lower tiers.
-  const counts=band>=0?[10,8,6]:matchMedia('(pointer:coarse)').matches?[18,14,10]:[22,16,12]
-  mist.userData.slices=counts
-  return mist
+
+export class CloudVolume{
+  readonly mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
+  private depthTarget=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
+  private fogTarget=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
+  private depthMaterial=new T.MeshDepthMaterial({side:T.DoubleSide})
+  private quad:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
+  private camera=new T.OrthographicCamera(-1,1,1,-1,0,2)
+  private port=new T.Vector4()
+  private uniforms
+  constructor(parcels:{value:T.Texture|null},band:number,uniforms:SmokeInputs,turbulence:T.Data3DTexture,inspectWing:{value:number}){
+    this.uniforms={...uniforms,inspectWing,parcels,turbulence:{value:turbulence},band:{value:band},
+      depthMap:{value:this.depthTarget.depthTexture},inverseProjection:{value:new T.Matrix4()},worldMatrix:{value:new T.Matrix4()},
+      eye:{value:new T.Vector3()},steps:{value:40}}
+    this.quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,
+      uniforms:this.uniforms,depthWrite:false,depthTest:false,toneMapped:false}))
+    this.quad.frustumCulled=false
+    this.mesh=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+      vertexShader:vertex,
+      fragmentShader:'varying vec2 vUv;uniform sampler2D fog;void main(){vec4 c=texture2D(fog,vUv);if(c.a<.001)discard;gl_FragColor=vec4(c.rgb/max(c.a,.001),c.a);}',
+      uniforms:{fog:{value:this.fogTarget.texture}},depthTest:false,depthWrite:false,transparent:true,toneMapped:false}))
+    this.mesh.frustumCulled=false
+    this.mesh.renderOrder=8
+  }
+  render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,tier:number,omit:T.Object3D[]){
+    if(!this.mesh.visible||this.uniforms.opacity.value<=.001||!this.uniforms.parcels.value)return
+    const old=renderer.getRenderTarget(),port=renderer.getViewport(this.port)
+    // Full projected depth at a capped CSS resolution; the fog raymarch runs
+    // below it. The expensive samples are budgeted independently from DPR.
+    const area=port.z*port.w,scale=Math.min([.55,.47,.39][tier],Math.sqrt([170000,112000,72000][tier]/Math.max(1,area)))
+    const w=Math.max(1,Math.round(port.z*scale)),h=Math.max(1,Math.round(port.w*scale))
+    this.depthTarget.setSize(w,h);this.fogTarget.setSize(w,h)
+    this.uniforms.eye.value.copy(camera.position)
+    this.uniforms.inverseProjection.value.copy(camera.projectionMatrixInverse)
+    this.uniforms.worldMatrix.value.copy(camera.matrixWorld)
+    this.uniforms.steps.value=[48,40,32][tier]
+    const visible=omit.map(o=>o.visible)
+    const override=scene.overrideMaterial
+    try{
+      this.mesh.visible=false
+      omit.forEach(o=>o.visible=false)
+      scene.overrideMaterial=this.depthMaterial
+      renderer.setRenderTarget(this.depthTarget)
+      renderer.render(scene,camera)
+      scene.overrideMaterial=override
+      renderer.setRenderTarget(this.fogTarget)
+      renderer.render(this.quad,this.camera)
+    }finally{
+      scene.overrideMaterial=override
+      omit.forEach((o,i)=>o.visible=visible[i])
+      this.mesh.visible=true
+      renderer.setRenderTarget(old)
+      renderer.setViewport(port)
+    }
+  }
+  dispose(){
+    this.mesh.removeFromParent()
+    this.mesh.geometry.dispose();this.mesh.material.dispose()
+    this.quad.geometry.dispose();this.quad.material.dispose();this.depthMaterial.dispose()
+    this.depthTarget.dispose();this.fogTarget.dispose()
+  }
 }

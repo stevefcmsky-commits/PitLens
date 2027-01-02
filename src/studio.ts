@@ -127,6 +127,7 @@ export class Studio{
   onDraw?:()=>void
   onReset?:()=>void
   beforeRender?:()=>void
+  windVolumeRender?:()=>void
   renderLab?:()=>void
   crop?:HTMLElement
   constructor(public canvas:HTMLCanvasElement,team:Team){
@@ -678,6 +679,7 @@ export class Studio{
     }else{
       this.frameCamera(w,h)
       this.beforeRender?.()
+      if(this.view==='wind')this.windVolumeRender?.()
       if(this.renderLab)this.renderLab()
       else r.render(this.scene,this.camera)
     }
