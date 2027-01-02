@@ -18,19 +18,14 @@ try{
    await page.waitForSelector('#loading',{state:'detached',timeout:90000})
  }
  const expected=readFileSync('docs/apexform-mark.svg','utf8').match(/ d="([^"]+)"/)[1]
- const wide=readFileSync('docs/apexform-peak.svg','utf8').match(/ d="([^"]+)"/)[1]
+ const vector=readFileSync('docs/apexform-wordmark.svg','utf8');const expectedPaths=[...vector.matchAll(/ d="([^"]+)"/g)].map(m=>m[1]);
  const logo=async (selector)=>{
    assert.equal(await page.locator(selector+' .sign .compact').getAttribute('d'),expected)
-   assert.equal(await page.locator(selector+' .sign .peak').getAttribute('d'),wide)
    assert.equal(await page.locator(selector+' .wordmark').getAttribute('aria-label'),'APEXFORM')
    const sign=page.locator(selector+' .sign'),word=page.locator(selector+' .wordmark')
-   assert.ok(await sign.isVisible())
-   if(await word.isVisible()){
-      const b=await sign.boundingBox(),w=await word.boundingBox()
-      assert.ok(b.y+b.height<=w.y+1,'B peak must be above A wordmark')
-      assert.ok(Math.abs(b.x+b.width/2-w.x-w.width/2)<2,'B peak must be centered')
-      assert.ok(await page.locator(selector+' .sign .peak').isVisible())
-   }else assert.ok(await page.locator(selector+' .sign .compact').isVisible())
+   assert.deepEqual(await word.locator('path').evaluateAll(paths=>paths.map(p=>p.getAttribute('d'))),expectedPaths)
+   if(await word.isVisible())assert.equal(await sign.isVisible(),false,'no second decorative mark')
+   else assert.ok(await sign.isVisible(),'compact mark must be visible when wordmark is hidden')
  }
  await open('')
  await page.waitForSelector('#opening[data-state=waiting]')
