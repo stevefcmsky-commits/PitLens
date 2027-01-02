@@ -79,7 +79,9 @@ function playOpening(intro?:ConstructorParameters<typeof Opening>[5]){
   opening=new Opening(s,()=>{opening=undefined},()=>startTour(),switchLanguage,pickShowroomCar,intro)
 }
 let garageRequest:AbortController|undefined
+let queuedGarage:Team|undefined
 async function selectCar(next:Team,keepTest=false){
+  if(s.showroomSwitching&&garageRequest){queuedGarage=next;return}
   if(busy&&!garageRequest)return
   const card=dock.querySelector<HTMLButtonElement>(`[data-car="${next.id}"]`)
   if(card?.hasAttribute('aria-busy'))return
@@ -94,6 +96,8 @@ async function selectCar(next:Team,keepTest=false){
   card?.removeAttribute('aria-busy')
   garageRequest=undefined
   if(s.view==='studio'&&car()===next)rememberCar(next)
+  const queued=queuedGarage;queuedGarage=undefined
+  if(queued&&queued!==car())void selectCar(queued,keepTest)
 }
 let s:Studio,replay:Replay|undefined,stand:TestStand|undefined
 let tunnel:Tunnel|undefined,archive:Archive|undefined
@@ -155,7 +159,7 @@ const anchors=new WeakMap<HTMLElement,Vector3>()
 const visiblePins=(team:Team)=>team.id==='fer'?pins:pins.slice(0,-1)
 function markersPosition(){
   if(s.view!=='studio'||opening||tour)return
-  const visible=!stand&&markers&&!s.rotating&&!freeView&&['side','hero'].includes(s.currentPose)&&s.rig.zoom<1.25&&!s.moving
+  const visible=!s.showroomSwitching&&!stand&&markers&&!s.rotating&&!freeView&&['side','hero'].includes(s.currentPose)&&s.rig.zoom<1.25&&!s.moving
   const container=$('#pins')
   if(!container)return
   container.hidden=!visible
@@ -291,6 +295,7 @@ function openLab(next:LabLaunch){
 }
 async function change(mode:Mode,primary=car(),others?:Team[],keepTest=false,launch?:LabLaunch,duel?:Scene['duel'],signal?:AbortSignal){
   if(busy&&!signal)return
+  const drive=mode==='studio'&&s.view==='studio'&&primary!==car()&&garageRequest?.signal===signal&&!!signal&&!stand&&!opening&&!tour
   closeTour()
   busy=true
   const again=keepTest&&!!stand&&mode==='studio'
@@ -308,7 +313,7 @@ async function change(mode:Mode,primary=car(),others?:Team[],keepTest=false,laun
     mode==='lab'&&(launch?.name==='chase'||launch?.name==='online')?[primary,lead]:[primary]
   if(lineup.some((team,i)=>s.fleet[i]?.team!==team))document.body.classList.add('busy')
   try{
-    await s.setFleet(lineup,signal)
+    await s.setFleet(lineup,signal,drive?c=>c.numbers.apply(c.team,sampleLap(c.team)):undefined)
     if(mode!=='telemetry')seasonGrid()
     if(different&&mode!=='compare')s.setWing(0,true)
     if(mode!=='telemetry'){replay=undefined;sound.stopRadio(true)}
@@ -533,6 +538,7 @@ function events(){
   $('#dialog').onclick=e=>{if(e.target===$('#dialog'))$<HTMLDialogElement>('#dialog').close()}
   document.onfullscreenchange=()=>{if(s.view!=='telemetry')updateTools()}
   document.addEventListener('keydown',e=>{
+    if(s.showroomSwitching&&e.key==='Escape'){s.skipShowroomSwap();e.preventDefault();return}
     if(opening||tour||busy||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
     if(stand&&e.key==='Escape'){if(stand.guide)stand.closeGuide();else actions('end-test');return}
     if(e.code==='KeyF'&&stand&&!stand.pit&&!e.repeat&&!(e.target as HTMLElement).matches('input,select,textarea')){

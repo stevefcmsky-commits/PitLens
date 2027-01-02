@@ -137,6 +137,7 @@ export class ShowroomLighting{
   private fill=new T.DirectionalLight('#fff8f5',.59)
   private ground=new T.Mesh(new T.PlaneGeometry(11,10),new T.ShadowMaterial({opacity:.30,depthWrite:false}))
   private root?:T.Group
+  private other?:T.Group
   private flags:{mesh:T.Mesh,cast:boolean,receive:boolean}[]=[]
   private lastPose=''
   private previous?:{
@@ -153,7 +154,7 @@ export class ShowroomLighting{
   }
   private unmarkCar(){
     for(const {mesh,cast,receive} of this.flags){mesh.castShadow=cast;mesh.receiveShadow=receive}
-    this.flags=[];this.root=undefined
+    this.flags=[];this.root=undefined;this.other=undefined
   }
   clear(){
     const old=this.previous
@@ -177,7 +178,7 @@ export class ShowroomLighting{
     floor.getRenderTarget().setSize(640,360)
     this.previous=undefined;this.lastPose=''
   }
-  apply(root:T.Group,visible:boolean,pose:string,width:number){
+  apply(root:T.Group,visible:boolean,pose:string,width:number,other?:T.Group){
     const {renderer,scene,floor,keys:{key,rim}}=this
     const lights=[key,rim]
     if(!this.previous){
@@ -210,10 +211,10 @@ export class ShowroomLighting{
     }
     const target=floor.getRenderTarget(),w=narrow?640:896,h=narrow?360:504
     if(target.width!==w||target.height!==h)target.setSize(w,h)
-    if(root!==this.root){
+    if(root!==this.root||other!==this.other){
       this.unmarkCar()
-      this.root=root
-      root.traverse(o=>{
+      this.root=root;this.other=other
+      for(const car of other?[root,other]:[root])car.traverse(o=>{
         if(o instanceof T.Mesh){
           this.flags.push({mesh:o,cast:o.castShadow,receive:o.receiveShadow})
           o.castShadow=o.receiveShadow=true

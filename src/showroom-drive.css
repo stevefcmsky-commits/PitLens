@@ -1,0 +1,7 @@
+/* The models move in the real scene. Keep the labels and technical anchors
+   out of the travelling bodywork, then use the existing title reveal. */
+#stage.showroom-swap #overlay :is(.hero,.driver){
+ opacity:0;pointer-events:none;transition:opacity .18s ease;
+}
+#stage.showroom-swap #pins{visibility:hidden;pointer-events:none}
+#stage.showroom-swap #viewer{cursor:default}

@@ -1,3 +1,4 @@
+import {convoyTravel,garageDistance} from './showroom-drive'
 import {bodyDrop} from './stance'
 import * as T from 'three'
 import {lighting, platform, ShowroomLighting, tunnelFloor} from './stage-light'
@@ -52,6 +53,9 @@ export class Studio{
   get fleet(){return [this.car,...this.rivals]}
   private ports:DOMRect[]=[]
   shadow=shadowPlane()
+  private swap?:{next:Car;shadow:ReturnType<typeof shadowPlane>;ready:boolean;start:number;waiting:number;distance:number;skip:boolean;resolve:()=>void}
+  get showroomSwitching(){return !!this.swap}
+  skipShowroomSwap(){if(this.swap)this.swap.skip=true}
   floor=platform()
   readonly lights:ReturnType<typeof lighting>
   private belt=tunnelFloor()
@@ -151,7 +155,7 @@ export class Studio{
     requestAnimationFrame(this.tick)
   }
   async changeCar(team:Team){await this.setFleet([team])}
-  async setFleet(teams:Team[],signal?:AbortSignal){
+  async setFleet(teams:Team[],signal?:AbortSignal,drive?:(car:Car)=>void){
     if(!teams.length||teams.length>maxCars||new Set(teams).size!==teams.length)throw Error('Invalid comparison')
     const current=this.fleet
     if(current.length===teams.length&&current.every((c,i)=>c.team===teams[i]))return
@@ -168,6 +172,9 @@ export class Studio{
         // next one. Dispose only its new assets, leaving the live car alone.
         signal?.throwIfAborted()
       }
+      if(drive&&current.length===1&&next.length===1&&current[0]!==next[0]){
+        drive(next[0]);await this.driveShowroom(next[0]);signal?.throwIfAborted()
+      }
     }catch(e){
       for(const c of next)if(!current.includes(c))c.dispose()
       throw e
@@ -178,6 +185,58 @@ export class Studio{
     for(const c of next)c.root.position.set(0,0,0)
     this.scene.add(this.car.root)
     this.ports=[];this.zoomAnchor=undefined;this.changed=true
+  }
+  private async driveShowroom(next:Car){
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    this.setView('hero');this.pointers.clear()
+    this.car.root.position.set(0,0,0)
+    next.pose(0,0);next.roll(0);next.root.position.x=50
+    const shadow=this.shadow.clone()
+    shadow.position.x=50
+    const stage=document.getElementById('stage')
+    let resolve!:()=>void
+    const finished=new Promise<void>(r=>{resolve=r})
+    const swap={next,shadow,ready:false,start:-1,waiting:0,distance:0,skip:false,resolve}
+    this.swap=swap
+    this.scene.add(next.root,shadow)
+    try{
+      // Upload the arriving model while the old car is still onscreen.
+      // Shader compilation is asynchronous when the browser supports it.
+      const textures=new Set<T.Texture>()
+      for(const {material} of next.meshes)for(const t of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap])if(t)textures.add(t)
+      for(const t of textures)this.renderer.initTexture(t)
+      await this.renderer.compileAsync(this.scene,this.camera)
+      swap.ready=true;swap.waiting=performance.now()
+      stage?.classList.add('showroom-swap')
+      await finished
+    }finally{
+      this.scene.remove(next.root,shadow)
+      this.car.root.position.set(0,0,0)
+      this.shadow.position.x=0
+      next.root.position.set(0,0,0)
+      this.swap=undefined;stage?.classList.remove('showroom-swap')
+      this.changed=true
+    }
+  }
+  private advanceShowroomSwap(time:number){
+    const swap=this.swap
+    if(!swap?.ready)return
+    if(swap.start<0){
+      if(!swap.skip&&this.moving&&time-swap.waiting<430)return
+      this.frameCamera(this.viewport.clientWidth,this.viewport.clientHeight)
+      swap.next.root.position.x=0
+      swap.next.root.updateMatrixWorld(true)
+      this.car.root.updateMatrixWorld(true)
+      swap.distance=garageDistance(this.camera,new T.Box3().setFromObject(this.car.root),new T.Box3().setFromObject(swap.next.root))
+      swap.start=time
+    }
+    const progress=swap.skip?1:Math.min(1,(time-swap.start)/1150)
+    const {out,in:incoming,travel}=convoyTravel(progress,swap.distance)
+    this.car.root.position.x=out;this.shadow.position.x=out
+    swap.next.root.position.x=incoming;swap.shadow.position.x=incoming
+    this.car.roll(travel);swap.next.roll(travel)
+    this.changed=true
+    if(progress===1)swap.resolve()
   }
   resize(){
     // The moving launch view does not need the full showroom shadow maps.
@@ -442,7 +501,7 @@ export class Studio{
     const distance=()=>{const [a,b]=this.pointers.values();return a.distanceTo(b)}
     c.oncontextmenu=e=>e.preventDefault()
     c.onpointerdown=e=>{
-      if(e.button>2||this.pointers.size>=2)return
+      if(this.showroomSwitching||e.button>2||this.pointers.size>=2)return
       // The cut-outs between the hub and the grips are part of the drag
       // area too. Use the projected wheel for both wheel and cockpit views.
       const centre=this.onDial&&!this.pointers.size&&e.button===0&&!e.shiftKey
@@ -514,13 +573,13 @@ export class Studio{
     c.parentElement!.addEventListener('wheel',e=>{
       if(e.target!==c&&!(e.target as Element).closest('.pin'))return
       e.preventDefault()
-      if(this.fixedCamera||!e.deltaY)return
+      if(this.showroomSwitching||this.fixedCamera||!e.deltaY)return
       const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?this.viewport.clientHeight:1)
       const scale=Math.exp(-clamp(dy,-150,150)*(e.ctrlKey?.005:.0018))
       this.zoomAt(scale,this.anchor(e.clientX,e.clientY))
       this.rotating=false;this.onMove?.()
     },{passive:false})
-    c.ondblclick=()=>this.fixedCamera?undefined:this.onReset?this.onReset():this.setView(this.view==='wind'||this.view==='compare'&&!this.active?'side':'hero')
+    c.ondblclick=()=>this.showroomSwitching||this.fixedCamera?undefined:this.onReset?this.onReset():this.setView(this.view==='wind'||this.view==='compare'&&!this.active?'side':'hero')
   }
   private tick=(time:number)=>{
     requestAnimationFrame(this.tick)
@@ -561,6 +620,7 @@ export class Studio{
     }
     const wasMoving=this.moving
     this.moving=diff+Math.abs(ex)+Math.abs(air)>.00005
+    this.advanceShowroomSwap(time)
     const frame=this.onFrame?.(dt,elapsed)
     if(this.changed||this.moving||wasMoving||frame){this.draw();this.changed=false}
   }
@@ -641,12 +701,13 @@ export class Studio{
     this.floor.visible=!this.fixedCamera&&!this.practice&&(this.view==='studio'||!!this.crop)&&!this.solo&&this.rig.elevation>.015
     this.belt.visible=this.view==='wind'&&this.rig.elevation>.015
     if(this.view==='studio'&&!document.body.classList.contains('launching')&&!this.practice&&!this.fixedCamera&&!this.pitOrbit&&!this.solo){
-      const pose=[this.explode,this.aero,this.car.flip,this.angle,this.car.root.rotation.y,this.active,this.ghost].join('|')
-      this.showroom.apply(this.car.root,this.floor.visible,pose,w)
+      const pose=[this.explode,this.aero,this.car.flip,this.angle,this.car.root.rotation.y,this.active,this.ghost,this.swap?.next.root.position.x,this.car.root.position.x].join('|')
+      this.showroom.apply(this.car.root,this.floor.visible,pose,w,this.swap?.next.root)
     }else this.showroom.clear()
     ;(this.floor.material as T.ShaderMaterial).uniforms.color.value.set(this.car.team.accent)
     this.shadow.rotation.z=this.car.root.rotation.y
     this.shadow.visible=this.rig.elevation>-.015&&!this.solo
+    if(this.swap){this.swap.shadow.visible=this.shadow.visible;this.swap.shadow.rotation.z=this.shadow.rotation.z}
     this.shadow.material.opacity=clamp(1-this.explode*1.5,0,1)*(this.active?.35:1)
     if(this.view==='compare'&&this.rivals.length){
       const ports=this.compareRects(),cars=this.fleet
