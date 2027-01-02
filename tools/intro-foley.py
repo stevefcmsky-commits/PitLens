@@ -96,21 +96,32 @@ def mix(label,kind,keys,name,t,start,dur,rms,pan=0,lp=1850,body=.25,fi=.014,fo=.
         a=list(soften_screw_edges(a))
         fi=max(.011,fi)
     gain=rms/max(.0001,math.sqrt(sum(x*x for x in a)/len(a)))
-    dest_l,dest_r=(CL,CR) if kind in ("contact","accent","internal-contact") else (L,R)
+    foreground=kind in ("contact","accent","internal-contact")
+    dest_l,dest_r=(CL,CR) if foreground else (L,R)
+    # Final listening revision: the individual tightening sounds were
+    # too forward. Trim only actual socket/ratchet foreground and the
+    # wheel-gun contacts. Other joints, hydraulic movement, travel,
+    # ambience and the completed engine retain exactly their own gain.
+    trim_db=0.
+    if foreground and name in ("socket","ratchet","ratchet2"):
+        trim_db=-4.
+    elif foreground and "wheel/hub" in label and name in ("heavy","airlow"):
+        trim_db=-3.
+    trim=10**(trim_db/20)
     l,r=math.sqrt((1-pan)/2),math.sqrt((1+pan)/2)
     for i,x in enumerate(a):
         k=round(t*SR)+i
         if k>=N:
             break
         s=i/SR
-        y=math.tanh(x*gain)*smooth(0,fi,s)*(1-smooth(dur-fo,dur,s))
+        y=math.tanh(x*gain)*smooth(0,fi,s)*(1-smooth(dur-fo,dur,s))*trim
         if env:
             y*=env(s)
         dest_l[k]+=l*y
         dest_r[k]+=r*y
     cues.append({"label":label,"kind":kind,"tracks":keys,"source":name,
                  "start":round(t,4),"duration":round(min(AUDIO_SECONDS-t,dur),4),
-                 "pan":pan,"sourceStart":start})
+                 "pan":pan,"sourceStart":start,"trimDb":trim_db})
 
 
 def stereo_mix(label,kind,name,t,start,dur,rms,lp=3200,body=.25,fi=.025,fo=.12,hp=45):
@@ -410,7 +421,7 @@ coverage={k for s in spans for k in s["tracks"]}
 report={"frameRate":30,"seconds":ANIMATION_SECONDS,"audioSeconds":AUDIO_SECONDS,"motionGroups":spans,"illustrativeInternalGroups":internal_report,
         "voices":sorted(cues,key=lambda c:c["start"]),"coveredTracks":sorted(coverage),
         "uncoveredMotionTracks":sorted(set(positions)-coverage),
-        "foregroundGainDb":2.6,"screwEdgeEqDb":-4.5,"travelPerspective":"Four sustained recorded roles; every group track contributes its actual movement to the corresponding role. Foreground prioritized contacts are physically grouped. No new assembly motion is implied.",
+        "foregroundGainDb":2.6,"screwEdgeEqDb":-4.5,"fastenerTrimDb":-4,"wheelGunTrimDb":-3,"travelPerspective":"Four sustained recorded roles; every group track contributes its actual movement to the corresponding role. Foreground prioritized contacts are physically grouped. No new assembly motion is implied.",
         "scopeNote":"One coordinated acoustic event for parts sharing one motion; cues are educational sound design, not real factory sequence."}
 if len(sys.argv)>3:
     Path(sys.argv[3]).write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")

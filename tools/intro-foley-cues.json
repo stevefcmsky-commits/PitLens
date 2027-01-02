@@ -525,7 +525,8 @@
       "start": 0.0,
       "duration": 4.4667,
       "pan": 0,
-      "sourceStart": 29.0
+      "sourceStart": 29.0,
+      "trimDb": 0.0
     },
     {
       "label": "survival cell sustained fitting",
@@ -537,7 +538,8 @@
       "start": 0.478,
       "duration": 0.2,
       "pan": 0.23,
-      "sourceStart": 1.46
+      "sourceStart": 1.46,
+      "trimDb": -4.0
     },
     {
       "label": "survival cell seat / latch",
@@ -549,7 +551,8 @@
       "start": 0.48,
       "duration": 0.24,
       "pan": -0.21,
-      "sourceStart": 5.015
+      "sourceStart": 5.015,
+      "trimDb": 0.0
     },
     {
       "label": "left pneumatic transport",
@@ -566,7 +569,8 @@
       "start": 0.5,
       "duration": 2.8667,
       "pan": -0.52,
-      "sourceStart": 0.12
+      "sourceStart": 0.12,
+      "trimDb": 0.0
     },
     {
       "label": "support table raises seat / latch",
@@ -578,7 +582,8 @@
       "start": 0.5467,
       "duration": 0.145,
       "pan": 0.0,
-      "sourceStart": 8.22
+      "sourceStart": 8.22,
+      "trimDb": 0.0
     },
     {
       "label": "V6 internal parts shared slider travel",
@@ -590,7 +595,8 @@
       "start": 0.6333,
       "duration": 0.7233,
       "pan": 0.22,
-      "sourceStart": 2.13
+      "sourceStart": 2.13,
+      "trimDb": 0.0
     },
     {
       "label": "battery seat / latch",
@@ -602,7 +608,8 @@
       "start": 0.78,
       "duration": 0.19,
       "pan": 0.33599999999999997,
-      "sourceStart": 3.72
+      "sourceStart": 3.72,
+      "trimDb": -4.0
     },
     {
       "label": "right electric carrier",
@@ -633,7 +640,8 @@
       "start": 0.8667,
       "duration": 2.8,
       "pan": 0.49,
-      "sourceStart": 1.32
+      "sourceStart": 1.32,
+      "trimDb": 0.0
     },
     {
       "label": "V6 headers illustrative internal seat",
@@ -645,7 +653,8 @@
       "start": 0.978,
       "duration": 0.17,
       "pan": -0.31,
-      "sourceStart": 0.13
+      "sourceStart": 0.13,
+      "trimDb": 0.0
     },
     {
       "label": "cell carrier withdraws seat / latch",
@@ -657,7 +666,8 @@
       "start": 0.98,
       "duration": 0.2,
       "pan": -0.182,
-      "sourceStart": 2.16
+      "sourceStart": 2.16,
+      "trimDb": 0.0
     },
     {
       "label": "lower cell structure seat / latch",
@@ -669,7 +679,8 @@
       "start": 1.0133,
       "duration": 0.29,
       "pan": -0.364,
-      "sourceStart": 3.26
+      "sourceStart": 3.26,
+      "trimDb": -4.0
     },
     {
       "label": "V6 cam covers illustrative internal seat",
@@ -681,7 +692,8 @@
       "start": 1.078,
       "duration": 0.14,
       "pan": 0.26,
-      "sourceStart": 25.7
+      "sourceStart": 25.7,
+      "trimDb": 0.0
     },
     {
       "label": "V6 fuel injection illustrative internal seat",
@@ -693,7 +705,8 @@
       "start": 1.1447,
       "duration": 0.15,
       "pan": -0.2,
-      "sourceStart": 1.46
+      "sourceStart": 1.46,
+      "trimDb": -4.0
     },
     {
       "label": "gearbox internal parts shared shaft travel",
@@ -705,7 +718,8 @@
       "start": 1.2,
       "duration": 0.69,
       "pan": -0.22,
-      "sourceStart": 23.0
+      "sourceStart": 23.0,
+      "trimDb": 0.0
     },
     {
       "label": "V6 intake plenum illustrative internal seat",
@@ -717,7 +731,8 @@
       "start": 1.2113,
       "duration": 0.19,
       "pan": 0.03,
-      "sourceStart": 5.025
+      "sourceStart": 5.025,
+      "trimDb": 0.0
     },
     {
       "label": "V6 coolant hoses illustrative internal seat",
@@ -729,7 +744,8 @@
       "start": 1.2447,
       "duration": 0.18,
       "pan": 0.38,
-      "sourceStart": 1.7
+      "sourceStart": 1.7,
+      "trimDb": 0.0
     },
     {
       "label": "power unit / electric module sustained fitting",
@@ -742,7 +758,8 @@
       "start": 1.278,
       "duration": 0.37,
       "pan": -0.3,
-      "sourceStart": 2.23
+      "sourceStart": 2.23,
+      "trimDb": -4.0
     },
     {
       "label": "power unit / electric module seat / latch",
@@ -755,7 +772,8 @@
       "start": 1.28,
       "duration": 0.24,
       "pan": 0.154,
-      "sourceStart": 5.27
+      "sourceStart": 5.27,
+      "trimDb": 0.0
     },
     {
       "label": "rear axle tooling",
@@ -782,7 +800,8 @@
       "start": 1.3,
       "duration": 3.1,
       "pan": 0.18,
-      "sourceStart": 21.85
+      "sourceStart": 21.85,
+      "trimDb": 0.0
     },
     {
       "label": "turbo / induction module seat / latch",
@@ -794,7 +813,8 @@
       "start": 1.5467,
       "duration": 0.19,
       "pan": 0.154,
-      "sourceStart": 5.71
+      "sourceStart": 5.71,
+      "trimDb": -4.0
     },
     {
       "label": "gearbox input shaft illustrative internal seat",
@@ -806,7 +826,8 @@
       "start": 1.578,
       "duration": 0.16,
       "pan": -0.25,
-      "sourceStart": 31.55
+      "sourceStart": 31.55,
+      "trimDb": 0.0
     },
     {
       "label": "gearbox output cluster illustrative internal seat",
@@ -818,7 +839,8 @@
       "start": 1.6447,
       "duration": 0.23,
       "pan": 0.26,
-      "sourceStart": 1.23
+      "sourceStart": 1.23,
+      "trimDb": -4.0
     },
     {
       "label": "gearbox selector / forks illustrative internal seat",
@@ -830,7 +852,8 @@
       "start": 1.678,
       "duration": 0.14,
       "pan": -0.3,
-      "sourceStart": 3.72
+      "sourceStart": 3.72,
+      "trimDb": -4.0
     },
     {
       "label": "gearbox rear casing illustrative internal seat",
@@ -842,7 +865,8 @@
       "start": 1.7447,
       "duration": 0.19,
       "pan": 0.02,
-      "sourceStart": 4.75
+      "sourceStart": 4.75,
+      "trimDb": 0.0
     },
     {
       "label": "power unit carrier withdraws seat / latch",
@@ -854,7 +878,8 @@
       "start": 1.7467,
       "duration": 0.2,
       "pan": 0.13999999999999999,
-      "sourceStart": 0.15
+      "sourceStart": 0.15,
+      "trimDb": 0.0
     },
     {
       "label": "gearbox output couplings illustrative internal seat",
@@ -866,7 +891,8 @@
       "start": 1.778,
       "duration": 0.16,
       "pan": 0.29,
-      "sourceStart": 6.42
+      "sourceStart": 6.42,
+      "trimDb": -4.0
     },
     {
       "label": "gearbox sustained fitting",
@@ -878,7 +904,8 @@
       "start": 1.8113,
       "duration": 0.32,
       "pan": 0.31,
-      "sourceStart": 3.25
+      "sourceStart": 3.25,
+      "trimDb": -4.0
     },
     {
       "label": "gearbox seat / latch",
@@ -890,7 +917,8 @@
       "start": 1.8133,
       "duration": 0.24,
       "pan": 0.11199999999999999,
-      "sourceStart": 5.015
+      "sourceStart": 5.015,
+      "trimDb": 0.0
     },
     {
       "label": "floor sustained fitting",
@@ -902,7 +930,8 @@
       "start": 1.9113,
       "duration": 0.19,
       "pan": -0.46,
-      "sourceStart": 31.55
+      "sourceStart": 31.55,
+      "trimDb": 0.0
     },
     {
       "label": "floor seat / latch",
@@ -914,7 +943,8 @@
       "start": 1.9133,
       "duration": 0.24,
       "pan": 0.322,
-      "sourceStart": 5.27
+      "sourceStart": 5.27,
+      "trimDb": 0.0
     },
     {
       "label": "front suspension - near seat / latch",
@@ -926,7 +956,8 @@
       "start": 2.1467,
       "duration": 0.29,
       "pan": -0.476,
-      "sourceStart": 2.23
+      "sourceStart": 2.23,
+      "trimDb": -4.0
     },
     {
       "label": "front suspension - far seat / latch",
@@ -938,7 +969,8 @@
       "start": 2.1587,
       "duration": 0.23,
       "pan": 0.42,
-      "sourceStart": 3.26
+      "sourceStart": 3.26,
+      "trimDb": -4.0
     },
     {
       "label": "cockpit seat / latch",
@@ -950,7 +982,8 @@
       "start": 2.18,
       "duration": 0.19,
       "pan": 0.0,
-      "sourceStart": 9.06
+      "sourceStart": 9.06,
+      "trimDb": -4.0
     },
     {
       "label": "gearbox carrier withdraws seat / latch",
@@ -962,7 +995,8 @@
       "start": 2.2467,
       "duration": 0.2,
       "pan": 0.16799999999999998,
-      "sourceStart": 1.7
+      "sourceStart": 1.7,
+      "trimDb": 0.0
     },
     {
       "label": "rear suspension - near seat / latch",
@@ -974,7 +1008,8 @@
       "start": 2.3133,
       "duration": 0.29,
       "pan": -0.40599999999999997,
-      "sourceStart": 4.93
+      "sourceStart": 4.93,
+      "trimDb": -4.0
     },
     {
       "label": "rear suspension - far seat / latch",
@@ -986,7 +1021,8 @@
       "start": 2.3253,
       "duration": 0.23,
       "pan": 0.434,
-      "sourceStart": 0.13
+      "sourceStart": 0.13,
+      "trimDb": -4.0
     },
     {
       "label": "rear cell structure seat / latch",
@@ -998,7 +1034,8 @@
       "start": 2.58,
       "duration": 0.24,
       "pan": 0.13999999999999999,
-      "sourceStart": 5.27
+      "sourceStart": 5.27,
+      "trimDb": 0.0
     },
     {
       "label": "cockpit carrier withdraws seat / latch",
@@ -1010,7 +1047,8 @@
       "start": 2.58,
       "duration": 0.2,
       "pan": 0.0,
-      "sourceStart": 2.16
+      "sourceStart": 2.16,
+      "trimDb": 0.0
     },
     {
       "label": "Halo sustained fitting",
@@ -1022,7 +1060,8 @@
       "start": 2.6447,
       "duration": 0.32,
       "pan": 0.27,
-      "sourceStart": 4.38
+      "sourceStart": 4.38,
+      "trimDb": -4.0
     },
     {
       "label": "Halo seat / latch",
@@ -1034,7 +1073,8 @@
       "start": 2.6467,
       "duration": 0.19,
       "pan": 0.0,
-      "sourceStart": 1.46
+      "sourceStart": 1.46,
+      "trimDb": -4.0
     },
     {
       "label": "rear brake - near seat / latch",
@@ -1046,7 +1086,8 @@
       "start": 2.8267,
       "duration": 0.29,
       "pan": -0.364,
-      "sourceStart": 4.93
+      "sourceStart": 4.93,
+      "trimDb": -4.0
     },
     {
       "label": "front brake - near seat / latch",
@@ -1058,7 +1099,8 @@
       "start": 2.8387,
       "duration": 0.23,
       "pan": -0.48999999999999994,
-      "sourceStart": 3.26
+      "sourceStart": 3.26,
+      "trimDb": -4.0
     },
     {
       "label": "front brake - far seat / latch",
@@ -1070,7 +1112,8 @@
       "start": 2.8607,
       "duration": 0.19,
       "pan": 0.476,
-      "sourceStart": 3.72
+      "sourceStart": 3.72,
+      "trimDb": -4.0
     },
     {
       "label": "rear brake - far seat / latch",
@@ -1082,7 +1125,8 @@
       "start": 2.8697,
       "duration": 0.145,
       "pan": 0.33599999999999997,
-      "sourceStart": 25.7
+      "sourceStart": 25.7,
+      "trimDb": 0.0
     },
     {
       "label": "sidepod / boards - near sustained fitting",
@@ -1095,7 +1139,8 @@
       "start": 2.878,
       "duration": 0.3,
       "pan": -0.5,
-      "sourceStart": 1.68
+      "sourceStart": 1.68,
+      "trimDb": 0.0
     },
     {
       "label": "sidepod / boards - near seat / latch",
@@ -1108,7 +1153,8 @@
       "start": 2.88,
       "duration": 0.145,
       "pan": -0.476,
-      "sourceStart": 31.55
+      "sourceStart": 31.55,
+      "trimDb": 0.0
     },
     {
       "label": "sidepod / boards - far seat / latch",
@@ -1121,7 +1167,8 @@
       "start": 2.894,
       "duration": 0.19,
       "pan": 0.44799999999999995,
-      "sourceStart": 6.42
+      "sourceStart": 6.42,
+      "trimDb": -4.0
     },
     {
       "label": "engine cover / exhaust seat / latch",
@@ -1134,7 +1181,8 @@
       "start": 3.0467,
       "duration": 0.24,
       "pan": 0.06999999999999999,
-      "sourceStart": 5.015
+      "sourceStart": 5.015,
+      "trimDb": 0.0
     },
     {
       "label": "camera assembly seat / latch",
@@ -1146,7 +1194,8 @@
       "start": 3.1133,
       "duration": 0.145,
       "pan": 0.06999999999999999,
-      "sourceStart": 59.26
+      "sourceStart": 59.26,
+      "trimDb": 0.0
     },
     {
       "label": "mirror - near seat / latch",
@@ -1158,7 +1207,8 @@
       "start": 3.1467,
       "duration": 0.145,
       "pan": -0.504,
-      "sourceStart": 60.97
+      "sourceStart": 60.97,
+      "trimDb": 0.0
     },
     {
       "label": "mirror - far seat / latch",
@@ -1170,7 +1220,8 @@
       "start": 3.1607,
       "duration": 0.19,
       "pan": 0.504,
-      "sourceStart": 9.06
+      "sourceStart": 9.06,
+      "trimDb": -4.0
     },
     {
       "label": "rear wing / endplates sustained fitting",
@@ -1184,7 +1235,8 @@
       "start": 3.3447,
       "duration": 0.29,
       "pan": 0.33,
-      "sourceStart": 4.95
+      "sourceStart": 4.95,
+      "trimDb": -4.0
     },
     {
       "label": "rear wing / endplates seat / latch",
@@ -1198,7 +1250,8 @@
       "start": 3.3467,
       "duration": 0.29,
       "pan": 0.16799999999999998,
-      "sourceStart": 1.23
+      "sourceStart": 1.23,
+      "trimDb": -4.0
     },
     {
       "label": "nose / front wing / endplates seat / latch",
@@ -1213,7 +1266,8 @@
       "start": 3.4133,
       "duration": 0.19,
       "pan": -0.16799999999999998,
-      "sourceStart": 10.36
+      "sourceStart": 10.36,
+      "trimDb": -4.0
     },
     {
       "label": "rain light seat / latch",
@@ -1225,7 +1279,8 @@
       "start": 3.4467,
       "duration": 0.145,
       "pan": 0.13999999999999999,
-      "sourceStart": 31.55
+      "sourceStart": 31.55,
+      "trimDb": 0.0
     },
     {
       "label": "cover carrier withdraws seat / latch",
@@ -1237,7 +1292,8 @@
       "start": 3.4467,
       "duration": 0.2,
       "pan": 0.11199999999999999,
-      "sourceStart": 0.15
+      "sourceStart": 0.15,
+      "trimDb": 0.0
     },
     {
       "label": "rear wheel/hub - near seat / latch",
@@ -1249,7 +1305,8 @@
       "start": 3.69,
       "duration": 0.21,
       "pan": -0.518,
-      "sourceStart": 1.375
+      "sourceStart": 1.375,
+      "trimDb": -3.0
     },
     {
       "label": "rear wheel/hub - far seat / latch",
@@ -1261,7 +1318,8 @@
       "start": 3.705,
       "duration": 0.16,
       "pan": 0.476,
-      "sourceStart": 0.355
+      "sourceStart": 0.355,
+      "trimDb": -3.0
     },
     {
       "label": "front wheel/hub - far sustained fitting",
@@ -1273,7 +1331,8 @@
       "start": 3.7447,
       "duration": 0.22,
       "pan": -0.33,
-      "sourceStart": 0.075
+      "sourceStart": 0.075,
+      "trimDb": -3.0
     },
     {
       "label": "front wheel/hub - near seat / latch",
@@ -1285,7 +1344,8 @@
       "start": 3.7567,
       "duration": 0.16,
       "pan": -0.434,
-      "sourceStart": 0.075
+      "sourceStart": 0.075,
+      "trimDb": -3.0
     },
     {
       "label": "front wheel/hub - far seat / latch",
@@ -1297,7 +1357,8 @@
       "start": 3.7717,
       "duration": 0.21,
       "pan": 0.476,
-      "sourceStart": 1.375
+      "sourceStart": 1.375,
+      "trimDb": -3.0
     },
     {
       "label": "rear wheel rams withdraw seat / latch",
@@ -1310,7 +1371,8 @@
       "start": 4.1467,
       "duration": 0.2,
       "pan": -0.238,
-      "sourceStart": 1.7
+      "sourceStart": 1.7,
+      "trimDb": 0.0
     },
     {
       "label": "front wheel rams withdraw seat / latch",
@@ -1323,7 +1385,8 @@
       "start": 4.18,
       "duration": 0.2,
       "pan": 0.196,
-      "sourceStart": 2.16
+      "sourceStart": 2.16,
+      "trimDb": 0.0
     },
     {
       "label": "support table lowering seat / latch",
@@ -1335,7 +1398,8 @@
       "start": 4.2467,
       "duration": 0.2,
       "pan": 0.0,
-      "sourceStart": 0.15
+      "sourceStart": 0.15,
+      "trimDb": 0.0
     },
     {
       "label": "Finished car engine catch, rise and tail",
@@ -1403,6 +1467,8 @@
   "uncoveredMotionTracks": [],
   "foregroundGainDb": 2.6,
   "screwEdgeEqDb": -4.5,
+  "fastenerTrimDb": -4,
+  "wheelGunTrimDb": -3,
   "travelPerspective": "Four sustained recorded roles; every group track contributes its actual movement to the corresponding role. Foreground prioritized contacts are physically grouped. No new assembly motion is implied.",
   "scopeNote": "One coordinated acoustic event for parts sharing one motion; cues are educational sound design, not real factory sequence."
 }
