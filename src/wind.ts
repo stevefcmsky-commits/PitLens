@@ -8,6 +8,9 @@ import {RollingRoad,wheelRPM,slowFactors,maxSpeed,maxDensity,defaultDensity} fro
 import type {Studio} from './studio'
 import {noiseTexture,smoke,rake} from './smoke'
 import {dynamicPressure} from './potential'
+import {WindDiagnostics} from './wind-diagnostics'
+import {height,depth} from './grid'
+import {spacing} from './wind-samples'
 import {$,icon,t,keyButton,level,range,aeroControl} from './ui'
 
 const palette=`
@@ -70,6 +73,19 @@ export class Tunnel{
   private flow=new Atmosphere()
   private transport?:Transport
   private guide?:ReturnType<typeof wakeGuide>
+  private probeTexture=new T.DataTexture(new Uint8Array(2*depth*height*4),2*depth,height)
+  private probe=new T.Mesh(new T.PlaneGeometry(2*depth*spacing,height*spacing),
+    new T.MeshBasicMaterial({map:this.probeTexture,side:T.DoubleSide,transparent:true,opacity:.42,
+      depthWrite:false,toneMapped:false}))
+  private diagnostics=new WindDiagnostics((data,x,on)=>{
+    this.probe.visible=on
+    if(on){
+      this.probeTexture.image.data.set(data)
+      this.probeTexture.needsUpdate=true
+      this.probe.position.x=x
+    }
+    this.studio.changed=true
+  })
   private inspectWing={value:0}
   get wake(){return !!this.inspectWing.value}
   private set wake(on:boolean){this.inspectWing.value=Number(on)}
@@ -115,7 +131,12 @@ export class Tunnel{
   }
   constructor(public studio:Studio){
     this.supply.value.minFilter=this.supply.value.magFilter=T.LinearFilter
-    studio.scene.add(this.group)
+    this.probe.rotation.y=Math.PI/2
+    this.probe.position.y=height*spacing/2
+    this.probeTexture.colorSpace=T.SRGBColorSpace
+    this.probeTexture.minFilter=this.probeTexture.magFilter=T.NearestFilter
+    this.probe.visible=false
+    studio.scene.add(this.group,this.probe)
     this.changeCar()
   }
   private focusWake(){
@@ -152,6 +173,7 @@ export class Tunnel{
     this.studio.car.root.position.x=this.studio.shadow.position.x=this.road.x
     this.transport?.dispose()
     const grid=this.studio.car.grid
+    this.diagnostics.setData(grid,this.solutions,this.studio.car.team.id)
     this.transport=grid?new Transport(this.studio.renderer,grid,this.blend,this.flow):undefined
     this.failed=!this.solutions||!grid
     this.blend.value=this.studio.aero
@@ -219,6 +241,7 @@ export class Tunnel{
         <button class="soft" id="pause-flow"></button>
       </div>
       <div class="flow-info"><span id="wind-status"></span><span id="air-state" aria-live="polite"></span></div>
+      ${this.studio.car.grid?`<button class="wind-data-jump" id="wind-data-jump">${icon('Layers',14)} ${t('数值流场测量与图表','Flow diagnostics & plots')} ${icon('ChevronDown',14)}</button>`:''}
       ${this.white?`<div class="smoke-options">${range('density',t('烟雾浓度','Smoke density'),15,maxDensity,Math.round(this.density.value*100),'%',5)}</div>`:''}
       <div class="readout"><span class="eyebrow">${t('来流动压','Free-stream dynamic pressure')}</span>
         <strong id="pressure"></strong> <span id="pressure-unit">kPa</span><small>ρ = 1.225 kg/m³</small>
@@ -240,6 +263,7 @@ export class Tunnel{
         <div class="label">${t('纵向截面','Longitudinal section')}</div><div class="switch section">
         ${options.map(([zh,eng],i)=>`<button data-band="${i-1}" aria-pressed="${this.band===i-1}">${t(zh,eng)}</button>`).join('')}</div>
       </div>
+      ${this.diagnostics.html()}
       ${this.white?`<p class="note">${t('关风后，余风逐渐减弱，白雾留在车旁。送风时重新开雾，新雾从车头进入，残雾继续向车尾排出。暂停可定格画面。','Air coasts to a stop when the fan is off. With the fan on, new smoke enters at the nose while older smoke moves aft. Pause to freeze motion.')}</p>
         `:`<div class="legend"><div class="label">${t('局部速度 / 来流速度','Local speed / air speed')}</div><div class="spectrum"></div><div class="scale"><span>0</span><span>0.5</span><span>1.0</span><span>1.5</span><span>2.0+</span></div><p class="note">${t('箭头表示截面内的流向，粉红色表示向车头回流。','Arrows show in-plane direction. Pink indicates flow towards the nose.')}</p></div>`}
       <p class="note">${t('动能按关风瞬间的来流动能归一。转速按当前风速和模型前轮半径估算，假设轮胎无滑移。轮动与气流均放慢','Energy is relative to the instant of cutoff. RPM uses current air speed and model radius with no slip. Wheel and flow animations are slowed')} <span id="slow-factor">${this.slowFactor}</span> ${t('倍。慢放会同时拉长滑行时间。','times. Slow playback also stretches the coast.')}</p>
@@ -316,6 +340,13 @@ export class Tunnel{
       this.draw()
     })
     switches();this.status()
+    this.diagnostics.mount(this.studio.aero,this.flow.speed)
+    const jump=$('#wind-data-jump')
+    if(jump)jump.onclick=()=>{
+      const section=$<HTMLDetailsElement>('#wind-diagnostics')
+      section.open=true
+      section.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+    }
   }
   tick(dt:number){
     this.blend.value=this.studio.aero
@@ -323,6 +354,7 @@ export class Tunnel{
     const wasChanging=this.flow.changing
     const start=this.phase.value
     this.flow.step(dt,this.speed,this.slowFactor)
+    this.diagnostics.update(this.blend.value,this.flow.speed)
     sound.wind(this.flow.paused?0:this.flow.speed)
     if(this.mist){
       const layers=this.mist.userData.slices[this.studio.flowTier]
@@ -358,6 +390,8 @@ export class Tunnel{
     this.studio.car.roll(0)
     this.removeGuide()
     this.transport?.dispose()
+    this.studio.scene.remove(this.probe)
+    this.probe.geometry.dispose();this.probe.material.dispose();this.probeTexture.dispose()
     this.reset();this.supply.value.dispose();this.turbulence.dispose();this.noiseMap.value.dispose();this.studio.scene.remove(this.group)
   }
 }

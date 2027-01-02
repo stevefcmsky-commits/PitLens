@@ -47,3 +47,55 @@ body[data-mode=wind] #horizon:before{background:linear-gradient(180deg,#08090e 0
 .wind-panel .smoke-options{margin-top:13px}
 .wind-panel .smoke-options+.readout{margin-top:12px}
 
+
+/* Wind investigation: measured from the delivered numerical grid, not
+   illustrative force graphics. Keep the plot readable inside the side rail. */
+.wind-data-jump{width:100%;justify-content:flex-start;gap:6px;margin:11px 0 2px;padding:8px 9px;color:#9de6ee;background:#0f2129;border:1px solid #418a9d55;border-radius:5px;font-size:12px;text-align:left}
+.wind-data-jump svg:last-child{margin-left:auto}
+.wind-data-jump:hover{border-color:#7bd8e6;color:#fff}
+.wind-diagnostics{margin:19px 0 15px;border:1px solid #ffffff20;border-radius:7px;background:#0b1016;scroll-margin-top:64px}
+.wind-diagnostics summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;cursor:pointer;list-style:none}
+.wind-diagnostics summary::-webkit-details-marker{display:none}
+.wind-diagnostics summary small{display:block;color:#93a8b5;font-size:11px;margin-top:4px;font-weight:400}
+.wind-diagnostics summary b{font-size:14px;color:#f0f4f8}
+.wind-diagnostics[open] summary{border-bottom:1px solid #ffffff18}
+.wind-diagnostics[open] summary>svg{transform:rotate(180deg)}
+.wind-diagnostics-body{padding:11px 12px 13px}
+.wind-probe-control{margin:1px 0 12px}
+.wind-probe-control label,.wind-chart-title{display:flex;align-items:baseline;justify-content:space-between;gap:9px;color:#bbcad4;font:600 12px Barlow,sans-serif;line-height:1.4}
+.wind-probe-control label b,.wind-chart-title b{font:var(--mono);text-align:right;font-size:10px;color:#9edce8;font-weight:500}
+.wind-probe-control input{appearance:none;display:block;width:100%;margin:6px 0 3px;padding:0;height:22px;background:none;cursor:pointer;touch-action:pan-y}
+.wind-probe-control input::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#70d1e0 var(--level),#303b45 var(--level))}
+.wind-probe-control input::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:#eaf7fb;margin-top:-4.5px;box-shadow:0 0 5px #101820}
+.wind-probe-control input::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#70d1e0 var(--level),#303b45 var(--level))}
+.wind-probe-control input::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:#eaf7fb}
+.wind-axis-caption,.wind-cross-axis{display:flex;align-items:center;justify-content:space-between;gap:4px;font:var(--mono);font-size:10px;color:#9aaab5}
+.wind-axis-caption button{border:1px solid #ffffff26;border-radius:4px;padding:4px 6px;font:600 11px Barlow,sans-serif;gap:4px;color:#c1d3df}
+.wind-axis-caption button[aria-pressed=true]{background:#214451;border-color:#70d3e6;color:#dbfbff}
+.wind-cross-plot{display:grid;grid-template-columns:37px minmax(0,1fr);gap:3px 5px;align-items:stretch;margin:9px 0}
+.wind-y-axis{display:flex;flex-direction:column;justify-content:space-between;text-align:right;color:#9aaab5;font:var(--mono);font-size:9px}
+.wind-cross-frame{position:relative;border:1px solid #ffffff25;background:#171c23;overflow:hidden}
+.wind-cross-frame canvas{display:block;width:100%;height:auto;aspect-ratio:56/36;image-rendering:pixelated}
+.wind-cross-frame i{position:absolute;top:0;bottom:0;border-left:1px dashed #fff;filter:drop-shadow(0 0 1px #030507);pointer-events:none}
+.wind-data-legend{margin:0 0 8px 42px}
+.wind-data-legend>i{display:block;height:5px;border-radius:2px;background:linear-gradient(90deg,#e05b9b,#2e4697,#2c7dc2,#32cdc9,#f2bc39)}
+.wind-data-legend>div{display:flex;justify-content:space-between;color:#afbac5;font:var(--mono);font-size:10px;margin-top:4px}
+.wind-data-note{font:400 11px/1.55 Barlow,sans-serif;color:#a4b0bb;margin:7px 0 9px;overflow-wrap:anywhere}
+.wind-profile-control{margin-top:14px}
+.wind-line-key{display:flex;justify-content:flex-start;flex-wrap:wrap;align-items:center;gap:7px 12px;font-size:10px;color:#c5d0d9;margin-top:8px}
+.wind-line-key span{display:inline-flex;gap:5px;align-items:center}
+.wind-line-key span:before{content:'';width:17px;border-top:2px solid #57d7ee}
+.wind-line-key span:nth-child(2):before{border-top:2px dashed #ffc35d}
+.wind-line-key span:nth-child(3):before{border-top:3px solid #f0f4f9}
+.wind-profile{display:block;width:100%;height:auto;margin:6px 0 4px}
+.wind-profile text{fill:#a5b8c4;font:9px "IBM Plex Mono",monospace}
+.wind-export.soft{display:flex;justify-content:space-between;align-items:center;width:100%;font-size:11px;padding:7px 9px;height:30px;gap:4px;margin:0 0 13px}
+.wind-checks{border-top:1px solid #ffffff20;padding-top:12px}
+.wind-checks .wind-chart-title b{color:#e2b76f;font-size:9px}
+.wind-checks dl{margin:8px 0 6px;padding:0;display:grid;gap:0}
+.wind-checks dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #ffffff0d}
+.wind-checks dt{font-size:11px;color:#b5c2cb;line-height:1.4}
+.wind-checks dd{margin:0;white-space:nowrap;font:var(--mono);color:#e8eff5;font-size:11px}
+.wind-sources{display:flex;flex-wrap:wrap;gap:6px 12px}
+.wind-sources a{color:#8be0f1;font-size:10px;display:inline-flex;gap:2px;align-items:center}
+@media(max-width:380px){.wind-diagnostics-body{padding-inline:9px}.wind-cross-plot{grid-template-columns:32px minmax(0,1fr)}.wind-data-legend{margin-left:37px}.wind-data-jump{font-size:11px}.wind-checks dl>div{gap:6px}}
