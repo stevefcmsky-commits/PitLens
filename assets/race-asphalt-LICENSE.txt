@@ -1,0 +1,4 @@
+Poly Haven / Dimitrios Savva — Asphalt Track, CC0 1.0 Universal.
+Original diffuse, GL normal and roughness maps: https://polyhaven.com/a/asphalt_track
+License: https://polyhaven.com/license ; https://creativecommons.org/publicdomain/zero/1.0/
+Modified for APEXFORM: tiled 2×2 metre PBR material, resized to 512²; normal X/Y, diffuse luma, roughness packed into RGBA, six-bit quantization, lossless WebP.

@@ -1,9 +1,16 @@
 import * as T from 'three'
+import asphaltTexture from '../assets/race-asphalt-packed.webp'
 import {courseRails} from './barrier'
 import {guardrailGeometry} from './guardrail-model'
 import {landGLSL,sunVector} from './track-visuals'
 import {TrackScenery} from './track-scenery'
 import {roadside,sectorSize,type Course,type CoursePoint} from './course'
+
+// Poly Haven Asphalt Track, CC0; packed normal X/Y, linear-use diffuse
+// luma and roughness. Decode once. A 2 m scan tile matches world road metres;
+// mipmaps avoid distant shimmer. No network fetch at runtime.
+const asphaltScan=new T.TextureLoader().load(asphaltTexture)
+asphaltScan.wrapS=asphaltScan.wrapT=T.RepeatWrapping;asphaltScan.colorSpace=T.NoColorSpace;asphaltScan.magFilter=T.LinearFilter;asphaltScan.minFilter=T.LinearMipmapLinearFilter;asphaltScan.anisotropy=4
 
 // One texture for the three distance boards, shared by the whole road.
 function brakeSigns(){
@@ -27,7 +34,7 @@ export class Road {
   private points?:CoursePoint[]
   private signs=brakeSigns()
   private stripe=new T.ShaderMaterial({
-    uniforms:{signs:{value:this.signs},wet:{value:0},rain:{value:0},snow:{value:0},service:{value:0},day:{value:1},dusk:{value:0},sun:{value:sunVector(14)}},
+    uniforms:{signs:{value:this.signs},asphaltScan:{value:asphaltScan},wet:{value:0},rain:{value:0},snow:{value:0},service:{value:0},day:{value:1},dusk:{value:0},sun:{value:sunVector(14)}},
     side:T.DoubleSide,transparent:true,depthWrite:true,
     vertexShader:`varying vec2 road,world;
       void main(){
@@ -36,7 +43,7 @@ export class Road {
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
     fragmentShader:`varying vec2 road,world;
-      uniform sampler2D signs;
+      uniform sampler2D signs,asphaltScan;
       uniform float wet,rain,snow,service,day,dusk;
       uniform vec3 sun;
       ${landGLSL}
@@ -47,8 +54,16 @@ export class Road {
       void main(){
         float x=road.x,z=abs(road.y);
         float grain=tvGrain(road,100.);
+        vec4 scan=texture2D(asphaltScan,road*.5);
+        // A second rotated UV breaks repetitive periodic marks on long straights.
+        vec4 rotatedScan=texture2D(asphaltScan,mat2(.819,-.574,.574,.819)*road*.47+.37);
+        scan=mix(scan,rotatedScan,.42);
         float mixgrain=tvNoise(road*vec2(.063,.31));
-        vec3 asphalt=vec3(.085,.081,.075)*(.94+.055*mixgrain+.19*(grain-.5)+.09*(tvGrain(road,24.)-.5));
+        vec3 asphalt=vec3(.077,.075,.072)*(.96+.10*mixgrain+.055*(grain-.5)+1.65*(scan.b-.12));
+        // Photographed micro-relief receives the same directional sunlight;
+        // with no direct sun the normal response smoothly recedes.
+        vec2 microNormal=(scan.rg*2.-1.);
+        asphalt*=1.+dot(microNormal,normalize(vec2(sun.x+.0001,sun.z)))*.25*day*(1.-rain*.88);
         // A faint racing groove and two narrow rubber paths: not a repeating
         // centre dash in circuit races, nor a harsh screen-space pattern.
         float ideal=.70*sin(x*.013)+.28*sin(x*.037);
@@ -56,7 +71,7 @@ export class Road {
         asphalt*=1.-.23*rubber-.15*exp(-pow((road.y-ideal)*.67,2.));
         asphalt*=.985+.045*tvNoise(road*vec2(.75,2.8));
         float aggregate=tvNoise(road*vec2(6.,14.));
-        asphalt*=1.+.17*(aggregate-.5)*(1.-smoothstep(.16,.65,max(fwidth(road.x),fwidth(road.y))));
+        asphalt*=1.+.075*(aggregate-.5)*(1.-smoothstep(.16,.65,max(fwidth(road.x),fwidth(road.y))));
         vec3 color=asphalt;
         color=mix(color,vec3(.042,.045,.039)*(.84+.24*mixgrain),smoothstep(5.55,6.1,z));
         color=mix(color,tvGrass(vec2(x,road.y),day,dusk,wet),smoothstep(6.05,6.75,z));
@@ -88,9 +103,10 @@ export class Road {
           vec3 viewDir=normalize(cameraPosition-vec3(world.x,-.008,world.y));
           float grit=tvGrain(road,41.);
           float detailFade=1.-smoothstep(.025,.28,max(fwidth(road.x),fwidth(road.y)));
-          vec3 n=normalize(vec3((grit-.5)*.075*detailFade,1.,(aggregate-.5)*.09*detailFade));
+          vec2 scanN=(scan.rg*2.-1.)*detailFade*.30;
+          vec3 n=normalize(vec3(scanN.x+(grit-.5)*.025*detailFade,1.,scanN.y+(aggregate-.5)*.03*detailFade));
           n=mix(n,vec3(0.,1.,0.),pools*.84);
-          float rough=mix(.82,mix(.35,.12,pools),film);
+          float rough=mix(clamp(scan.a,.52,.95),mix(.35,.12,pools),film);
           float cosV=max(.02,dot(n,viewDir)),fresnel=.022+.978*pow(1.-cosV,5.);
           vec3 reflected=reflect(-viewDir,n),halfDir=normalize(viewDir+sun);
           float nh=max(0.,dot(n,halfDir)),a=rough*rough,a2=a*a;
