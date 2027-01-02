@@ -80,3 +80,14 @@
 body[data-mode=lab] #stage:has(#lab-deck[data-drive-input-mode=touch]>.drive-input-panel:not([hidden])) .trial-call{
  bottom:46px;
 }
+
+/* The shared input mode/gyro strip occupies the lower-left edge.
+   Keep the floating opponent map and its distance label above it. */
+#stage.online-stage:has(#lab-deck>.drive-input-panel:not([hidden])) #overlay button.course-map{
+ bottom:49px;
+}
+@media(max-height:560px) and (orientation:landscape){
+ #stage.online-stage:has(#lab-deck>.drive-input-panel:not([hidden])) #overlay button.course-map{
+  bottom:43px;
+ }
+}

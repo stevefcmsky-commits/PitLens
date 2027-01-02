@@ -99,17 +99,19 @@ try{
       const parse=s=>{const [m,sec]=s.split(':');return 60*Number(m)+Number(sec)}
       const bounds=[...hud.querySelectorAll('.online-position,.online-time,.online-dash')].map(e=>e.getBoundingClientRect().toJSON())
       const outer=hud.getBoundingClientRect()
+      const mapBox=document.querySelector('#overlay button.course-map').getBoundingClientRect(),inputBox=document.querySelector('#lab-deck>.drive-input-panel')?.getBoundingClientRect()
+      const mapClear=!inputBox||mapBox.bottom<=inputBox.top+.5||mapBox.right<=inputBox.left||mapBox.left>=inputBox.right
       return {lap:parse(stamp('time')),race:parse(stamp('race-time')),cells:hud.querySelectorAll('[data-online-split]').length,
         active:hud.querySelector('[data-online-split="1"]').dataset.state,
         revs:hud.querySelector('.online-revs i').style.clipPath,
         map:getComputedStyle(document.querySelector('#overlay button.course-map')).backgroundColor,
-        fits:bounds.every(b=>b.x>=outer.x&&b.y>=outer.y&&b.right<=outer.right+.5&&b.bottom<=outer.bottom+.5),
+        mapClear, fits:bounds.every(b=>b.x>=outer.x&&b.y>=outer.y&&b.right<=outer.right+.5&&b.bottom<=outer.bottom+.5),
         clear:bounds.every((a,i)=>bounds.every((b,j)=>i===j||a.right<=b.x||a.x>=b.right||a.bottom<=b.y||a.y>=b.bottom))}
     })
     assert.ok(Math.abs(timing.lap-timing.race)<=.002,JSON.stringify(timing))
     assert.equal(timing.cells,3);assert.equal(timing.active,'running')
     assert.ok(timing.revs.startsWith('inset('))
-    assert.equal(timing.map,'rgba(0, 0, 0, 0)');assert.ok(timing.fits&&timing.clear,JSON.stringify(timing))
+    assert.equal(timing.map,'rgba(0, 0, 0, 0)');assert.ok(timing.fits&&timing.clear&&timing.mapClear,JSON.stringify(timing))
     console.log('Measured HUD',JSON.stringify(timing))
   }
 
