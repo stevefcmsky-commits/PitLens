@@ -21,7 +21,7 @@ export class RaceStrategy{
   private root=document.createElement('section')
   private last=''
   constructor(private b:Bench,private practice:Practice,private car:Car,private chassis:Chassis,
-    public weather:WeatherMode,private seed:number,lockedWeather=false,public time:RaceTime=21){
+    public weather:WeatherMode,private seed:number,lockedWeather=false,public time:RaceTime=14){
     this.root.className='race-strategy'
     this.root.setAttribute('aria-label',t('轮胎策略与天气','Tyre strategy and weather'))
     this.root.innerHTML=`<header><span data-strategy-weather></span><b data-strategy-water></b></header>

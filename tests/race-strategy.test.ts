@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {weatherMode,raceWeather,suggestedTyre,serviceBay,canService} from '../src/race-weather.ts'
+import {weatherMode,raceWeather,raceTime,raceHour,daylight,suggestedTyre,serviceBay,canService} from '../src/race-weather.ts'
 import {waterGrip,Contact} from '../src/contact.ts'
 import {Service,tyreOptions,isCompound} from '../src/service.ts'
 import {snapshot} from '../src/race-sync.ts'
@@ -46,4 +46,11 @@ test('online tyre snapshot validation rejects invalid wear and unrecognized tyre
  assert.ok(snapshot(v,1000))
  assert.equal(snapshot({...v,wear:1.1},1000),undefined)
  assert.equal(snapshot({...v,compound:'snow'},1000),undefined)
+})
+
+test('manual and random weather/time choices are valid, deterministic and preserve the daytime default',()=>{
+ assert.equal(raceTime(null),14);assert.equal(raceTime('25'),14);assert.equal(raceTime('16'),16);assert.equal(raceTime('random'),'random')
+ assert.equal(raceHour('random',123),raceHour('random',123));assert.equal(raceHour(16,123),16)
+ assert.ok(daylight(14).day>.8&&daylight(0).day===0);assert.equal(raceWeather('light',0,123).water,.37)
+ assert.deepEqual(raceWeather('random',100,123),raceWeather('random',100,123));assert.equal(weatherMode('random'),'random')
 })

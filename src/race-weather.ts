@@ -7,8 +7,8 @@ export const weatherMode=(v:string|null,defaultMode:WeatherMode='dry')=>weatherM
 export type RaceTime=number|'random'
 export function raceTime(value:string|null):RaceTime{
   if(value==='random')return 'random'
-  const n=value!==null&&value.trim()!==''?Number(value):21
-  return Number.isInteger(n)&&n>=0&&n<=23?n:21
+  const n=value!==null&&value.trim()!==''?Number(value):14
+  return Number.isInteger(n)&&n>=0&&n<=23?n:14
 }
 export const raceHour=(time:RaceTime,seed:number)=>time==='random'?Math.abs(Math.imul(seed,1664525)+1013904223)%24:time
 export function daylight(hour:number){
