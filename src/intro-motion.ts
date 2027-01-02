@@ -64,11 +64,11 @@ export class IntroCamera {
     // Begin on the structural joint, not an isolated far-off tub. Pull back
     // within the first third-second and reveal the incoming machinery earlier.
     const initial=1-smootherstep(frame,0,12)
-    const spread=smootherstep(frame,5,25)*(1-smootherstep(frame,65,92))
+    const spread=smootherstep(frame,5,25)*(1-smootherstep(frame,52,86))
     target.x-=.82*initial;target.y+=.08*initial
     eye.y+=.20*initial+1.15*spread
     eye.z*=1+.27*spread
-    target.x=target.x*(1-.30*spread)+.44*spread
+    target.x=target.x*(1-.30*spread)+(.06+.44*(1-smootherstep(frame,27,39)))*spread
     target.y=lerp(target.y,.48,.28*spread)
     const depth=eye.distanceTo(target)
     const a=camera.aspect

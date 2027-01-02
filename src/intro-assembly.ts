@@ -111,7 +111,7 @@ export class IntroAssembly {
         if(wheel)rest.add(wheel.center).sub(new T.Vector3(front?-1.699:1.701,front?.3525:.355,side*(front?.775:.736)))
       }
       if(name==='cell-core')node.traverse(o=>{
-        if(o instanceof T.Mesh){o.material=o.material.clone();o.material.clippingPlanes=[new T.Plane(new T.Vector3(0,1,0),-.07)]}
+        if(o instanceof T.Mesh){o.material=o.material.clone();o.material.clippingPlanes=[new T.Plane(new T.Vector3(0,1,0),-.07),new T.Plane(new T.Vector3(0,0,-1),.415),new T.Plane(new T.Vector3(0,0,1),.415)]}
       })
       if(name==='table')node.traverse(o=>{
         if(o instanceof T.Mesh)o.material.clippingPlanes=[new T.Plane(new T.Vector3(0,1,0),.008)]
@@ -132,7 +132,11 @@ export class IntroAssembly {
       if(curve===tracks.v6||curve===tracks['rail-v6'])node.position.x=rest.x+.07+(node.position.x-rest.x-.07)*lerp(.32,1,smootherstep(f,29,42))
       if(curve===tracks.gearbox||curve===tracks['rail-gearbox'])node.position.x=rest.x+(node.position.x-rest.x)*lerp(.60,1,smootherstep(f,44,55))
       if(node.name==='cell-core')node.traverse(o=>{
-        if(o instanceof T.Mesh&&o.material.clippingPlanes?.[0])o.material.clippingPlanes[0].constant=-.07-(node.position.y-rest.y)
+        if(o instanceof T.Mesh&&o.material.clippingPlanes?.length===3){
+          const planes=o.material.clippingPlanes,offset=node.position.z-rest.z
+          planes[0].constant=-.07-(node.position.y-rest.y)
+          planes[1].constant=.415+offset;planes[2].constant=.415-offset
+        }
       })
       // Far-side carriers must clear the whole field of view before
       // turning onto their straight final approach at the hub.
