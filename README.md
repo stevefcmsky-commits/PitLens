@@ -59,3 +59,11 @@ Open [http://127.0.0.1:4173/](http://127.0.0.1:4173/), or open `dist/index.html`
 PitLens is an independent educational and portfolio project, unaffiliated with Formula 1, the FIA or any team. Historical telemetry and published technical submissions are source data; the internal geometry, flow fields, vehicle dynamics and incident simulations are educational approximations, not validated against team measurements. They must not be used to infer exact real-world performance or proprietary specifications.
 
 Original project code and developer documentation are licensed under the [MIT License](LICENSE). Third-party models, textures, datasets, photographs, recordings and trademarks retain their respective terms. See [CREDITS.md](CREDITS.md) for sources, attribution, licences and modifications.
+
+## Interactive steering-wheel guide
+
+The guide uses surveyed front-view coordinates from the eleven existing 3D wheel meshes (shared by their two driver variants); the clickable areas rotate with the steering wheel and a control list is available for small screens. Model markings are treated as visual references, not verified team-specific switch maps.
+
+The teaching bench implements real actions for the shift paddles, front/rear brake bias, neutral, illustrative 80 km/h pit limiter, explicit boost/overtake input and the marked display selector. The LCD can show engine, energy and brake values. It does **not** emulate proprietary ECU mappings: other inputs show independent button, rotary or request states. Team markings and configurations remain approximate.
+
+General references: [Mercedes-AMG F1's steering-wheel explanation](https://www.mercedesamgf1.com/news/how-does-an-f1-steering-wheel-work) and [Formula 1 glossary](https://www.formula1.com/en/latest/article/f1-glossary-a-e.1MFONigMlQSbSQtpP7YCy2).

@@ -1,7 +1,8 @@
 import * as T from 'three'
-import {lock,gearLabel,type Bench} from './bench'
+import {lock,gearLabel,pitSpeedLimit,type Bench} from './bench'
 import type {Studio} from './studio'
 import {icon,t} from './ui'
+import {wheelControls,type WheelControl} from './wheel-controls'
 
 // The function map is illustrative. Use each model's own LCD, hub and rim
 // positions. A paddle sits behind the grip; the screen is on its own layer.
@@ -40,23 +41,121 @@ export class WheelGuide{
   private cy=0
   private compact=false
   private pulse?:Animation
+
+  private chosen=-1
+  private controls:WheelControl[]=[]
+  private controlButtons:HTMLButtonElement[]=[]
+  private positions:number[]=[]
+  private picker!:HTMLSelectElement
+  private changeControl(i:number,step=1){
+    const c=this.controls[i]
+    if(!c)return
+    if(c.kind==='up'||c.kind==='down')this.act(c.kind)
+    else if(c.kind==='biasPlus'||c.kind==='biasMinus'||c.kind==='biasDial')this.act(step<0||c.kind==='biasMinus'?'back':'forward')
+    else if(c.kind==='wing')this.act('wing')
+    else if(c.kind==='neutral')this.b.neutral()
+    else if(c.kind==='pit')this.b.pitLimiter=!this.b.pitLimiter
+    else if(c.kind==='boost')this.b.boost=!this.b.boost
+    else if(c.kind==='display')this.b.displayPage=(this.b.displayPage+step+3)%3
+    else if(c.kind==='toggle')this.positions[i]=1-this.positions[i]
+    else if(c.kind==='dial')this.positions[i]=(this.positions[i]+step+12)%12
+    else if(c.kind==='press')this.positions[i]++
+    const el=this.controlButtons[i]
+    if(el&&!this.reduce.matches)el.animate([{boxShadow:'0 0 0 1px #fff,0 0 0 4px #fff5',backgroundColor:'#fff5'},{boxShadow:'0 0 0 1px #fff5',backgroundColor:'transparent'}],{duration:230,easing:'ease-out'})
+    this.update()
+    this.s.changed=true
+  }
+
+  private controlPurpose(c:WheelControl){
+    const label=c.label.toUpperCase()
+    if(/STRAT|ENGINE|HPP|^PU$/.test(label))return t('动力单元策略通常影响动力输出、能量管理及保护逻辑。具体策略档位未公开；以下仅为可调的教学选择。','Power-unit strategies influence deployment, energy management and protection. Exact team detents are unavailable; this is an adjustable teaching state.')
+    if(/DIF|ENTRY|^EXIT$|^MID$/.test(label))return t('差速器类调节通常影响内外后轮之间的扭矩分配及入弯、弯中、出弯平衡。这里不推断车队具体档位。','Differential-related adjustments can affect rear-wheel torque distribution and corner balance. Exact mappings are not assumed.')
+    if(/TYRE|FUEL/.test(label))return t('车手可向控制系统选择轮胎或燃油相关设置。这里独立演示选择状态，不以未知标定更改轮胎或燃油模型。','Tyre and fuel-related selections can inform control systems. These teaching detents do not change tyres or fuel through unknown mappings.')
+    if(/^RAD$|RADIO/.test(label))return t('无线电按键用于向车队发起通讯。这里展示按键输入，不播放伪造的车手通话。','Radio controls request team communications. This demonstrates the input without fabricated driver recordings.')
+    if(/^BW$/.test(label))return t('制动加热控制在部分车队用于改变制动力分配帮助轮胎及刹车升温；此处不猜测真实标定。','Brake-warming controls on some cars alter braking distribution to build temperature. No proprietary calibration is assumed.')
+    if(/PADDLE/.test(label))return t('方向盘后部的其他拨片可能控制离合器或辅助功能，具体布局因车队而异。这里可测试实际输入状态。','Additional rear paddles may control clutch or auxiliary operations; layouts differ. This is an input-state demonstration.')
+    return ''
+  }
+
+  private showControl(i:number,activate=false){
+    const c=this.controls[i];if(!c)return
+    this.chosen=i
+    this.picker.value=String(i)
+    this.controlButtons.forEach((el,j)=>el.dataset.selected=String(j===i))
+    this.pins.forEach((el,j)=>{el.setAttribute('aria-pressed','false');this.lines[j].classList.remove('lit');this.targets[j].classList.remove('lit')})
+    const shift=c.kind==='up'||c.kind==='down'
+    const bias=c.kind==='biasPlus'||c.kind==='biasMinus'||c.kind==='biasDial'
+    const live=shift||bias||c.kind==='wing'||c.kind==='neutral'||c.kind==='pit'||c.kind==='boost'||c.kind==='display'
+    let name=c.label
+    if(shift)name=t(c.kind==='up'?'升挡拨片':'降挡拨片',c.label)
+    let desc=shift?t('此拨片直接驱动试车台变速箱，自动切换为手动；超转降挡会被保护逻辑拒绝。','This paddle operates the test-stand gearbox in manual mode. Over-rev downshifts are rejected.'):
+      bias?t('此控件直接调整试车台前轴制动力比例，可观察车轮锁止与制动稳定性的变化。','This control changes the test-stand front brake bias. Observe wheel lock and braking stability.'):
+      c.kind==='neutral'?t('低速停车时切至空挡；动力与车轮断开，可踩油门听发动机自由升转。再次按下或拉升挡拨片恢复一挡。','At parking speed, select neutral to disconnect drive and free-rev. Press again or pull the upshift paddle to return to first.'):
+      c.kind==='pit'?t('教学模拟的进站限速目标为 80 km/h；启用后在接近目标时削减动力，已超速仍需主动制动。','The illustrative pit limit is 80 km/h. Engine demand tapers near the target; brake manually if already above it.'):
+      c.kind==='boost'?t('教学能量释放模式：有电量时提高试车台电机功率需求，观察电池电量与实际电功率。不是车队专有标定。','Illustrative deployment mode: requests more electric power while charge is available. Observe energy and actual power; not team ECU calibration.'):
+      c.kind==='display'?t('切换方向盘屏幕的车速转速、能量和制动数据页面。','Cycle the physical LCD between speed/revs, energy and brake data.'):
+      c.kind==='wing'?t('切换试车台直道与弯道翼面模式。','Switch the test stand between straight and corner wing modes.'):
+      c.kind==='dial'?t('旋钮可逐档调整。真实车队的挡位映射未公开，此处是独立教学状态，不改变赛车动力参数。','Change this selector by one detent at a time. Team mappings are not public; this teaching state does not modify vehicle physics.'):
+      c.kind==='toggle'?t('模拟按键的请求状态；不假设真实车队控制映射，不改变赛车动力参数。','Toggle the illustrative request state. It does not assume team software or modify vehicle physics.'):
+      t('按下实体按键可获得即时反馈。此功能仅展示输入状态，真实车队指令映射未公开。','Press the physical button for immediate input feedback. Team command mapping is not public.')
+    if(!live)desc=this.controlPurpose(c)||desc
+    const stepButton=(k:string,label:string)=>'<button data-wheel-step="'+k+'">'+label+'</button>'
+    let actions=stepButton('1',shift?t('操作拨片','Pull paddle'):bias?(c.kind==='biasMinus'?'− 0.5%':'+ 0.5%'):(c.kind==='dial'||c.kind==='display')?t('下一档','Next detent'):(c.kind==='toggle'||c.kind==='pit'||c.kind==='neutral'||c.kind==='boost')?t('切换','Toggle'):t('按下','Press'))
+    if(c.kind==='dial'||c.kind==='biasDial'||c.kind==='display')actions+=stepButton('-1',(c.kind==='dial'||c.kind==='display')?t('上一档','Previous detent'):'− 0.5%')
+    if(!live)actions+=stepButton('0',t('复位','Reset'))
+    const n=this.controls.length
+    this.info.innerHTML='<div class="wg-sheet"><small class="wg-id">'+String(i+1).padStart(2,'0')+' / '+n+' · '+(live?t('实际模拟','LIVE SIMULATION'):t('教学示意','ILLUSTRATIVE'))+'</small><h2 aria-live="polite">'+name+'</h2><p>'+desc+'</p><div class="wg-reading"><b></b><span></span></div><div class="wg-actions">'+actions+'</div><div class="wg-status"><span role="status"></span></div></div><div class="wg-nav"><button data-wheel-nav="'+((i+n-1)%n)+'">'+icon('ChevronLeft',16)+t('上一个','Previous')+'</button><button data-wheel-nav="'+((i+1)%n)+'">'+t('下一个','Next')+icon('ChevronRight',16)+'</button></div>'
+    this.value=this.info.querySelector('.wg-reading b')!
+    this.sub=this.info.querySelector('.wg-reading span')!
+    this.hint=this.info.querySelector('.wg-status span')!
+    if(activate)this.changeControl(i)
+    else this.update()
+    this.s.changed=true
+  }
+  private updateControl(){
+    const c=this.controls[this.chosen],b=this.b,n=this.positions[this.chosen]
+    if(!c)return
+    const write=(el:Element,str:string)=>{if(el.textContent!==str)el.textContent=str}
+    let value='',unit='',hint=''
+    if(c.kind==='up'||c.kind==='down'){value=gearLabel(b.gear);unit=t('挡位','GEAR');hint=Math.round(b.rpm)+' RPM  ·  '+(b.auto?t('自动','Auto'):t('手动','Manual'))}
+    else if(c.kind==='biasPlus'||c.kind==='biasMinus'||c.kind==='biasDial'){value=(b.dynamics.brakeBias*100).toFixed(1);unit=t('% 前轴','% FRONT');hint=t('实际制动平衡','Live brake balance')}
+    else if(c.kind==='wing'){value=b.straight?'STR':'COR';unit=t('翼面模式','WING MODE')}
+    else if(c.kind==='neutral'){value=gearLabel(b.gear);unit=t('实际挡位','LIVE GEAR');hint=b.speed>3?t('请先停车','Stop first'):Math.round(b.rpm)+' RPM'}
+    else if(c.kind==='pit'){value=b.pitLimiter?'ON':'OFF';unit=pitSpeedLimit+' km/h';hint=Math.round(b.speed)+' km/h '+t('当前速度','CURRENT')}
+    else if(c.kind==='boost'){value=b.boost?'ON':'OFF';unit=Math.round(b.electricKW)+' kW';hint=t('剩余电量 ','Energy ')+Math.round(b.energy/4*100)+'%'}
+    else if(c.kind==='display'){value=['RPM','ERS','BRK'][b.displayPage];unit=t('仪表页','LCD PAGE');hint=t('仪表已切换','LCD page switched')}
+    else if(c.kind==='dial'){value=String(n+1);unit=t('/ 12 档','/ 12 DETENTS');hint=t('独立教学状态','Illustrative setting')}
+    else if(c.kind==='toggle'){value=n?'ON':'OFF';unit=t('请求','REQUEST');hint=t('独立教学状态','Illustrative request')}
+    else {value=String(n);unit=t('次输入','INPUTS');hint=t('按键输入演示','Input feedback')}
+    write(this.value,value);write(this.sub,unit);write(this.hint,hint)
+  }
+
   private reduce=matchMedia('(prefers-reduced-motion:reduce)')
   constructor(private s:Studio,private b:Bench,private act:(a:Action)=>void){
+    this.controls=wheelControls(s.car.team.id)
+    this.positions=this.controls.map(()=>0)
     this.root.className='wheel-guide'
     this.root.innerHTML=`<div class="wg-head"><strong>${s.car.team.car} <small></small></strong>
-      <button data-guide="exit"></button></div>
+      <div class="wg-head-actions"><select class="wg-picker"></select><button data-guide="exit"></button></div></div>
       <svg class="wg-lines" aria-hidden="true">${this.pages.map(()=>'<line/>').join('')}</svg>
       ${this.pages.map((_,i)=>`<button class="wg-pin" data-page="${i}">0${i+1}</button>
         <button class="wg-spot" data-page="${i}" tabindex="-1" aria-hidden="true"></button>`).join('')}
+      ${this.controls.map((c,i)=>`<button class="wg-control" data-wheel-control="${i}" type="button" aria-label="${c.label}" title="${c.label}"></button>`).join('')}
       <div class="wg-info"></div><div class="wg-note"><span></span><small></small></div>`
     this.info=this.root.querySelector('.wg-info')!
+    this.controlButtons=Array.from(this.root.querySelectorAll('.wg-control'))
+    this.picker=this.root.querySelector('.wg-picker')!
+    this.picker.onchange=()=>{if(this.picker.value)this.showControl(+this.picker.value);else this.select(this.index)}
     this.pins=Array.from(this.root.querySelectorAll('.wg-pin'))
     this.targets=Array.from(this.root.querySelectorAll('.wg-spot'))
     this.lines=Array.from(this.root.querySelectorAll('.wg-lines line'))
     this.root.onclick=e=>{
       const el=(e.target as Element).closest('button')
       if(!el)return
-      const {page,guide}=el.dataset
+      const {page,guide,wheelControl,wheelStep,wheelNav}=el.dataset
+      if(wheelControl!=null){this.showControl(+wheelControl,true);return}
+      if(wheelNav!=null){this.showControl(+wheelNav);return}
+      if(wheelStep!=null){if(+wheelStep===0){this.positions[this.chosen]=0;this.update()}else this.changeControl(this.chosen,+wheelStep);return}
       if(page!=null){
         this.select(+page)
         if(!el.isConnected)this.info.querySelector<HTMLButtonElement>(el.className.includes('prev')?'.wg-prev':'.wg-next')?.focus({preventScroll:true})
@@ -87,9 +186,15 @@ export class WheelGuide{
     text('.wg-note small',t('功能示意 / 各车队键位有差异','Illustration / layouts vary by team'))
     this.root.setAttribute('aria-label',t('互动方向盘','Interactive steering wheel'))
     this.pins.forEach((el,i)=>{el.title=this.pages[i].name;el.setAttribute('aria-label',el.title)})
-    this.select(this.index)
+    this.picker.setAttribute('aria-label',t('选择实体控件','Choose physical control'))
+    this.picker.innerHTML='<option value="">'+t('全部控件','All controls')+' · '+this.controls.length+'</option>'+this.controls.map((c,i)=>'<option value="'+i+'">'+String(i+1).padStart(2,'0')+' · '+c.label+'</option>').join('')
+    this.root.querySelector('.wg-note span')!.textContent=t('直接点击方向盘按键、旋钮、拨片 · 拖动握把转向','Click buttons, knobs and paddles · Drag grips to steer')
+    if(this.chosen>=0)this.showControl(this.chosen);else this.select(this.index)
   }
   private select(i:number){
+    this.chosen=-1
+    this.picker.value=''
+    this.controlButtons.forEach(el=>el.dataset.selected='false')
     this.index=i
     this.msgUntil=0
     const n=this.pages.length,item=this.pages[i],prev=(i+n-1)%n,next=(i+1)%n
@@ -123,6 +228,7 @@ export class WheelGuide{
     this.s.changed=true
   }
   update(){
+    if(this.chosen>=0){this.updateControl();return}
     const b=this.b,i=this.index,d=b.dynamics
     const write=(el:Element,str:string)=>{if(el.textContent!==str)el.textContent=str}
     const action=(key:Action)=>this.info.querySelector<HTMLButtonElement>('[data-guide='+key+']')!
@@ -170,7 +276,7 @@ export class WheelGuide{
     rim.frame.localToWorld(this.hub.copy(rim.centre))
     c.fov=27;c.near=.009;c.far=8
     const dist=rim.size.z*h/(this.size*2*Math.tan(c.fov*Math.PI/360))+rim.size.x*.22
-    c.position.set(1,.126,.045).normalize().multiplyScalar(dist).add(this.hub)
+    c.position.set(1,0,0).normalize().multiplyScalar(dist).add(this.hub)
     c.lookAt(this.hub)
     c.setViewOffset(w,h,w*.5-this.cx,h*.5-this.cy,w,h)
   }
@@ -179,6 +285,17 @@ export class WheelGuide{
     if(!rim||!this.size)return
     const display=a.dash
     const scale=this.size
+    const face=rim.centre.x+rim.size.x*.42
+    const P=(y:number,z:number)=>this.s.project(rim.frame.localToWorld(new T.Vector3(face,rim.centre.y+y*rim.size.y,rim.centre.z+z*rim.size.z)))
+    const projected=this.controls.map(c=>P(.5-c.v/420,.5-c.u/640))
+    for(let i=0;i<projected.length;i++){
+      const {x,y}=projected[i],el=this.controlButtons[i]
+      let nearest=Infinity
+      for(let j=0;j<projected.length;j++)if(j!==i)nearest=Math.min(nearest,Math.hypot(x-projected[j].x,y-projected[j].y))
+      const hit=Math.max(5,Math.min(34,nearest*.87,scale*.053))
+      el.style.width=el.style.height=hit+'px'
+      el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
+    }
     for(let i=0;i<this.pages.length;i++){
       const pt=this.point
       if(display&&(i===0||i===3)){

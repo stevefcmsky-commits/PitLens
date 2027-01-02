@@ -108,3 +108,12 @@
   .wg-nav button{min-height:30px}
 }
 @media(prefers-reduced-motion:reduce){.wheel-guide *{transition:none}}
+
+.wg-head-actions{display:flex;gap:8px;align-items:center}
+.wg-picker{pointer-events:auto;min-width:0;max-width:clamp(90px,15vw,200px);height:38px;border:1px solid #ffffff36;border-radius:24px;background:#12151b;color:#f4f5f6;padding:0 10px;font:inherit;font-size:12px;cursor:pointer}
+.wg-control{position:absolute;top:0;left:0;padding:0;border:1px solid transparent;border-radius:50%;background:transparent;z-index:2;cursor:pointer;touch-action:manipulation}
+.wg-control:hover,.wg-control:focus-visible,.wg-control[data-selected=true]{border-color:#e5f4ff;background:#d3eaff15;box-shadow:0 0 0 2px #0008,0 0 10px #c4ddff70;outline:none}
+.wg-control:active{background:#fff5}
+.wg-info,.wg-head{z-index:3}
+.wheel-guide .wg-spot{pointer-events:none}
+@media(max-width:760px) and (orientation:portrait){.wg-picker{height:30px;max-width:102px;font-size:10px}.wg-head-actions{gap:4px}.wg-head button{padding-inline:7px}.wg-info h2{max-width:60%;overflow-wrap:anywhere}}

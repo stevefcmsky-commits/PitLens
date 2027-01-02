@@ -6,6 +6,8 @@ export const limit=12000
 // A deliberately limited parking/recovery gear, not team reverse-gear data.
 export const reverseLimit=18
 export const reverseDelay=.34
+// Illustrative pit-lane target; actual event speed limits vary.
+export const pitSpeedLimit=80
 export const gearLabel=(gear:number)=>gear<0?'R':gear===0?'N':String(gear)
 // Symmetric lock-to-lock range for this simulation. The road wheels have
 // their own Ackermann geometry (roadAngle), independent of handwheel travel.
@@ -29,6 +31,9 @@ export class Bench {
   rpm=3500
   gear=1
   auto=true
+  pitLimiter=false
+  displayPage=0
+  boost=false
   steer=0
   travel=0
   straight=false
@@ -48,17 +53,26 @@ export class Bench {
     this.speed=this.steer=this.travel=this.throttle=this.brake=this.electricKW=0
     this.rpm=3500
     this.gear=1
+    this.pitLimiter=false
+    this.displayPage=0;this.boost=false
     this.energy=4
     this.hold=this.reverseHold=0
     this.dynamics.reset(fresh)
   }
   shift(direction:number,manual=true){
-    if(this.gear<1)return false
+    if(this.gear<0||this.gear===0&&direction<1)return false
     const gear=this.gear+direction
     if(gear<1||gear>8||Math.max(this.speed,this.dynamics.drivenSpeed*3.6)*this.rates[gear-1]>limit)return false
     this.gear=gear
     this.hold=.155
     if(manual)this.auto=false
+    return true
+  }
+  // The teaching rig permits neutral selection at parking speed only.
+  neutral(){
+    if(this.speed>3||this.gear<0)return false
+    if(this.gear===0)return this.shift(1)
+    this.gear=0;this.auto=false;this.hold=0;this.reverseHold=0
     return true
   }
   // Reduce sensitivity of keys and short sticks at high speed. A dragged
@@ -75,7 +89,7 @@ export class Bench {
     const gas=Math.max(0,Math.min(1,+pedal)),brake=Math.max(0,Math.min(1,+stop))
     // Keep AI, timed demos and reaction tests on the forward-only path; only
     // deliberate, continuous driver input opts into brake-to-reverse.
-    const requestReverse=reverseInput&&!gas&&(brake>=.5||this.gear<0&&brake>.05)
+    const requestReverse=reverseInput&&this.gear!==0&&!gas&&(brake>=.5||this.gear<0&&brake>.05)
     const rack=Math.max(-1,Math.min(1,direction))
     const d=this.dynamics
     d.clearOdometer()
@@ -96,11 +110,12 @@ export class Bench {
         this.reverseHold=requestReverse&&stopped?this.reverseHold+h:0
         if(this.reverseHold>=reverseDelay){this.gear=-1;this.hold=.115;this.reverseHold=0}
       }
-      const reversing=this.gear<0
+      const reversing=this.gear<0,neutral=this.gear===0
       const reverseDrive=reversing&&requestReverse
       const stopPressure=reversing?(reverseDrive?0:Math.max(brake,.72)):brake
       // Keyboard pressure ramps; analogue controls retain their exact endpoint.
-      const target=reverseDrive?brake:stopPressure?0:gas
+      const limiter=this.pitLimiter&&!reversing&&!neutral?Math.max(0,Math.min(1,(pitSpeedLimit-this.speed)/4)):1
+      const target=reverseDrive?brake:stopPressure?0:gas*limiter
       const pressure=taper?releaseCurve(stopPressure,this.speed,this.steer):stopPressure
       if(analog){
         this.throttle=target;this.brake=pressure
@@ -109,34 +124,34 @@ export class Bench {
         this.brake+=Math.max(-h*(taper?13:10),Math.min(h*(taper?5.3:8.5),pressure-this.brake))
       }
       const prev=this.speed,u=prev/3.6
-      const rate=reversing?395:this.rates[this.gear-1]
+      const rate=neutral?0:reversing?395:this.rates[this.gear-1]
       const rim=d.ready?Math.max(0,d.drivenSpeed*(reversing?-1:1)):u
       const coupled=3.6*rim*rate
       const rpm=Math.max(3500+2280*this.throttle,coupled)
       // Power is limited by gear, clutch pickup, electrical energy and traction.
       // This is an illustrative hybrid map, not an ECU or qualifying lap model.
       const combustion=397000*Math.min(1,rpm/10500)*(1-.07*Math.max(0,(rpm-10900)/1100))
-      const assist=reversing?0:Math.min(this.straight?350000:250000,350000*Math.max(0,(345-prev)/55),this.energy*1e6/h)
-      const driveable=!stopPressure&&this.hold<.094&&coupled<limit
+      const assist=reversing||neutral?0:Math.min(this.straight||this.boost?350000:250000,350000*Math.max(0,(345-prev)/55),this.energy*1e6/h)
+      const driveable=!neutral&&!stopPressure&&this.hold<.094&&coupled<limit
       const pedalForce=driveable?this.throttle**1.28:0
       const total=(combustion+assist)*.95
       const clutch=8350+Math.min(19500,2.75*u*u)
       const demand=reversing?
         -2200*pedalForce*Math.min(1,Math.max(0,(reverseLimit-prev)/4))*Math.max(0,1-this.brake*10):
         pedalForce*Math.min(clutch,total*rate*3.6/rpm)*Math.min(1,Math.max(0,(limit-coupled)/380))
-      const overrun=reversing?0:Math.min(1,u/9)*(1-this.throttle)*(500+720*coupled/limit)
+      const overrun=reversing||neutral?0:Math.min(1,u/9)*(1-this.throttle)*(500+720*coupled/limit)
       const next=d.step(h,u,this.steer,demand,overrun,this.brake,this.straight&&!reversing)
-      const power=reversing?0:Math.min(assist,d.driveForce*rim*assist/total)
-      const regen=reversing?0:Math.min(350000,d.rearBrake*rim*.72,(4-this.energy)*1e6/h)
+      const power=reversing||neutral?0:Math.min(assist,d.driveForce*rim*assist/total)
+      const regen=reversing||neutral?0:Math.min(350000,d.rearBrake*rim*.72,(4-this.energy)*1e6/h)
       this.electricKW=(power-regen)/1000
       this.energy=Math.min(4,Math.max(0,this.energy-this.electricKW*h/1000))
       this.speed=3.6*next
       this.travel+=(reversing?-1:1)*(u+next)*.5*h
-      if(!reversing&&this.auto&&!this.hold){
+      if(!reversing&&!neutral&&this.auto&&!this.hold){
         if(gas&&!brake&&this.speed*rate>10100&&d.drivenSpeed*3.6*rate>11450)this.shift(1,false)
         else if(this.gear>1&&this.speed*this.rates[this.gear-2]<9700)this.shift(-1,false)
       }
-      const targetRPM=Math.min(limit,Math.max(3500+2280*this.throttle,(reversing?-d.drivenSpeed*395:d.drivenSpeed*this.rates[this.gear-1])*3.6))
+      const targetRPM=neutral?3500+8500*this.throttle:Math.min(limit,Math.max(3500+2280*this.throttle,(reversing?-d.drivenSpeed*395:d.drivenSpeed*rate)*3.6))
       this.rpm+=(targetRPM-this.rpm)*(1-Math.exp(-h*22))
       if(Math.abs(targetRPM-this.rpm)<.5)this.rpm=targetRPM
     }

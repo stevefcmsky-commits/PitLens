@@ -143,12 +143,14 @@ export class TestStand{
     }
     g.textAlign='center';g.fillStyle='#fff'
     g.font='bold 162px Arial';g.fillText(gearLabel(b.gear),192,167)
-    g.font='bold 43px Arial';g.fillText(String(speed),65,115)
-    g.font='bold 36px Arial';g.fillText(String(rpm),317,115)
+    const alternate=b.displayPage%3
+    const figures=alternate===1?[Math.round(b.energy/4*100),Math.round(b.electricKW)]:alternate===2?[Math.round(b.dynamics.brakeBias*1000)/10,Math.round(b.brake*100)]:[speed,rpm]
+    g.font='bold 43px Arial';g.fillText(String(figures[0]),65,115)
+    g.font='bold 36px Arial';g.fillText(String(figures[1]),317,115)
     g.fillStyle=this.car.team.accent;g.font='bold 22px Arial'
-    g.fillText('KM/H',65,62);g.fillText('RPM',317,62)
+    g.fillText(alternate===1?'ERS %':alternate===2?'BIAS %':'KM/H',65,62);g.fillText(alternate===1?'kW':alternate===2?'BRK %':'RPM',317,62)
     g.fillStyle='#a6b4c6';g.font='bold 20px Arial'
-    g.fillText(b.auto?'AUTO':'MAN',65,164);g.fillText(b.straight?'STR':'COR',317,164)
+    g.fillText(b.auto?'AUTO':'MAN',65,164);g.fillText(b.pitLimiter?'PIT':b.boost?'BOOST':b.straight?'STR':'COR',317,164)
     g.fillStyle='#27313c';g.fillRect(6,192,179,13);g.fillRect(199,192,179,13)
     g.fillStyle='#fa4151';g.fillRect(185,192,-179*b.brake,13)
     g.fillStyle='#29e394';g.fillRect(199,192,179*b.throttle,13)
@@ -440,7 +442,7 @@ export class TestStand{
     const {heave,pitch,roll}=this.chassis
     const active=!this.pit&&!this.wheel&&!this.lights&&this.result===undefined&&this.chassis.moving
     const course=this.practice.heading
-    const id=[speed,rpm,b.gear,course,Math.round(100*b.throttle),Math.round(100*b.brake),active?Math.round(10000*(pitch+roll+heave)):''].join('/')
+    const id=[speed,rpm,b.gear,b.pitLimiter,b.boost,b.displayPage,b.displayPage===1?Math.round(b.electricKW):b.displayPage===2?b.dynamics.brakeBias:0,course,Math.round(100*b.throttle),Math.round(100*b.brake),active?Math.round(10000*(pitch+roll+heave)):''].join('/')
     if(this.last===id)return false
     this.last=id
     this.root.querySelector<HTMLOutputElement>('[data-heading]')!.hidden=this.wheel
@@ -458,7 +460,7 @@ export class TestStand{
     this.root.querySelector('[data-rpm]')!.textContent=String(rpm)
     this.root.style.setProperty('--rev',String(rpm/limit))
     this.root.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled=!!this.lights||b.gear<=1||b.rates[b.gear-2]*b.speed>limit
-    this.root.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled=!!this.lights||b.gear<1||b.gear===8
+    this.root.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled=!!this.lights||b.gear<0||b.gear===8
     this.paint(speed,rpm)
     return true
   }

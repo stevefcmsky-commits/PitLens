@@ -113,3 +113,28 @@ test('moving cars yaw progressively, mirror each other and settle on the new cou
     assert.ok(Math.abs(r.path.heading-course)<1e-4)
   }
 })
+
+test('physical wheel neutral disconnects torque, free revs, and restores first gear',()=>{
+ const b=new Bench('fer')
+ assert.equal(b.neutral(),true)
+ assert.equal(b.gear,0)
+ for(let i=0;i<120;i++)b.step(1/60,true,false,0)
+ assert.ok(b.speed<.2&&b.rpm>10000&&Number.isFinite(b.rpm))
+ assert.equal(b.shift(1),true)
+ assert.equal(b.gear,1)
+ for(let i=0;i<120;i++)b.step(1/60,true,false,0)
+ assert.ok(b.speed>20)
+ assert.equal(b.neutral(),false)
+})
+test('pit limiter tapers torque around the illustrative target; grid resets wheel modes',()=>{
+ const b=new Bench('fer')
+ b.pitLimiter=true
+ let max=0
+ for(let i=0;i<720;i++){b.step(1/60,true,false,0);max=Math.max(max,b.speed)}
+ assert.ok(max<82&&b.speed>74,'limited top speed '+max)
+ b.pitLimiter=false
+ for(let i=0;i<240;i++)b.step(1/60,true,false,0)
+ assert.ok(b.speed>105)
+ b.boost=true;b.displayPage=1;b.pitLimiter=true;b.grid()
+ assert.equal(b.boost,false);assert.equal(b.displayPage,0);assert.equal(b.pitLimiter,false)
+})
