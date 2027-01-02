@@ -16,8 +16,8 @@ APEXFORM is an independent, open-source interactive Formula 1 engineering playgr
 
 | Experience | Inside the experience |
 | --- | --- |
-| [3D showroom and technical tour](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&lang=en) | Interactive 360° car inspection, team and driver selection with rolling drive-out/drive-in transitions, cinematic assembly opening, guided camera chapters and independent component views. Clean slick-rubber material and the line-led APEXFORM presentation are used throughout the fleet. |
-| [Component teardown](https://stevefcmsky-commits.github.io/PitLens/#fer/parts/rear-wing?solo=1&split=90&lang=en) | Exploded and isolated assemblies with component names, descriptions, internal subassemblies and variable-speed mechanisms: V6, gearbox, suspension, brakes, cooling, floor and active wings. |
+| [3D showroom and technical tour](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&lang=en) | Interactive 360° car inspection, team and driver selection with rolling drive-out/drive-in transitions, cinematic assembly opening, guided camera chapters, direct interactive steering-wheel access and independent component views. Clean slick-rubber material and the line-led APEXFORM presentation are used throughout the fleet. |
+| [Component teardown](https://stevefcmsky-commits.github.io/PitLens/#fer/parts/rear-wing?solo=1&split=90&lang=en) | Exploded and isolated assemblies with component names, descriptions, internal subassemblies, interactive steering-wheel controls and variable-speed mechanisms: V6, gearbox, suspension, brakes, cooling, floor and active wings. |
 | [Virtual wind tunnel](https://stevefcmsky-commits.github.io/PitLens/#fer/wind?lang=en) | Adjustable airspeed, volumetric smoke, streamlines, numerical velocity fields, measurement charts, and active-wing configuration comparison. |
 | [Assembly workshop](https://stevefcmsky-commits.github.io/PitLens/#wil/lab/build?lang=en) | Build the car in stages and explore the relationship between its mechanical systems. |
 
@@ -30,17 +30,17 @@ APEXFORM is an independent, open-source interactive Formula 1 engineering playgr
 | [Qualifying telemetry](https://stevefcmsky-commits.github.io/PitLens/#fer/telemetry?round=china&driver=44&pair=1&lang=en) | Replay 440 recorded laps and 141,681 OpenF1 samples from 20 rounds; examine sector times, speed, throttle, braking, gear, engine RPM and lap-time differences. |
 | [Setup workbench](https://stevefcmsky-commits.github.io/PitLens/#alp/lab/setup?lang=en) | Pin an A/B setup, change aerodynamic and mechanical settings, compare repeatable simulated runs on three route types, and inspect speed, delta and clearance curves. |
 | [Failure and recovery](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/incident?lang=en) | Seven simulated fault scenarios with independently moving debris, rigid-body contact, drag, gravity, recovery controls and replay. |
-| [Photo workshop](https://stevefcmsky-commits.github.io/PitLens/#mcl/lab/photo?lang=en) | Curated camera compositions, adjustable lighting and lenses, PNG export and four-view reference boards. |
+| [Photo workshop](https://stevefcmsky-commits.github.io/PitLens/#mcl/lab/photo?lang=en) | Curated camera compositions, adjustable lighting and lenses, rain with growing puddles, snowfall with persistent ground cover, PNG export and four-view reference boards. |
 
 ### 03 / Get behind the wheel
 
 | Experience | Inside the experience |
 | --- | --- |
-| [Driving simulator](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&test=driver&course=circuit&seed=12345&lang=en) | Cockpit, T-Cam and exterior views; live speed, gear, revs, ERS, active-wing status, tyre telemetry, floating circuit map, sector timing and personal-best comparisons. Four-wheel grip, load transfer, tyre slip, wear, brake bias and physical track barriers. |
+| [Driving simulator](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&test=driver&course=circuit&seed=12345&lang=en) | Cockpit, T-Cam and exterior views; live speed, gear, revs, ERS, active-wing status, tyre telemetry, floating circuit map, sector timing and personal-best comparisons. Four-wheel grip, load transfer, tyre slip and wear, brake bias, physical track barriers, selectable or randomized weather and time of day, and timed in-race tyre service. |
 | [22-car grid challenge](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?driver=44&test=driver&course=circuit&seed=12345&duel=sport&against=rbr&grid=1&slot=1&lang=en) | Choose a starting position, launch against 21 simulated opponents and practise overtaking, defending and managing energy. |
 | [Two-car pursuit](https://stevefcmsky-commits.github.io/PitLens/#rbr/lab/chase?lead=fer&lang=en) | Follow another car, explore slipstream effects and practise racecraft using the driving physics. |
 | [Online head-to-head](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/online?lang=en) | Invite a second human player, choose 1–10 laps and an existing or custom-built circuit, synchronise the start and see the rival move in real time. Includes track-limit penalties and shared race results. |
-| [Pit stop](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?test=pit&lang=en) and steering-wheel trainer | Interactive tyre service and practical wheel-control missions (pit limiter, shifting, braking and energy deployment). |
+| [Pit stop](https://stevefcmsky-commits.github.io/PitLens/#fer/studio?test=pit&lang=en) and steering-wheel trainer | Interactive tyre service for slick, intermediate and full wet tyres, plus practical wheel-control missions (pit limiter, shifting, braking and energy deployment). |
 | [Phone controller](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/phone?lang=en) and [engineer station](https://stevefcmsky-commits.github.io/PitLens/#fer/lab/engineer?lang=en) | Connect a separate device to operate the car or act as the race engineer. |
 
 | V6 mechanical teardown | In-car driving |
@@ -58,7 +58,7 @@ APEXFORM is an independent, open-source interactive Formula 1 engineering playgr
 
 - **Rendering:** TypeScript, Three.js and WebGL 2; on-demand vehicle assets, real-time mechanical animation, and a lightweight mipmapped rubber microtexture that preserves original tyre markings and clean showroom surfaces.
 - **Aerodynamics:** precomputed three-dimensional lattice Boltzmann flow fields, two-dimensional potential-flow references and volume rendering; Python and CUDA support offline data processing.
-- **Simulation:** simplified four-wheel vehicle dynamics, tyre slip and thermal model, procedural/custom circuits, opponent path planning, brake-pressure assistance, rigid-body debris and measured lap timing.
+- **Simulation:** simplified four-wheel vehicle dynamics, tyre slip, thermal wear and wet-surface grip models, procedural/custom circuits, opponent path planning, brake-pressure assistance, rigid-body debris and measured lap timing.
 - **Connectivity:** WebRTC, PeerJS and an existing HTTPS relay for cross-device interaction; client-side race state interpolation and clock synchronisation.
 - **Validation:** unit tests and browser regression tests for models, physics, timing, controls and scene links. Mobile motion-sensor behaviour is tested with simulated sensor events; physical device and cross-network results may vary.
 
@@ -78,6 +78,6 @@ Open [http://127.0.0.1:4173/](http://127.0.0.1:4173/) or open `dist/index.html` 
 
 ## Data, limitations and licensing
 
-APEXFORM (formerly PitLens) is an independent educational and portfolio project, unaffiliated with Formula 1, the FIA or any team. Historical qualifying telemetry and public FIA submissions are source data. Internal geometry, flow fields, vehicle dynamics, engine sound models and incident simulations are educational approximations, not proprietary team data or validated predictions of real-world performance. Steering-wheel markings are visual references; the trainer does not emulate team-specific ECU mappings.
+APEXFORM (formerly PitLens) is an independent educational and portfolio project, unaffiliated with Formula 1, the FIA or any team. Historical qualifying telemetry and public FIA submissions are source data. Internal geometry, flow fields, vehicle dynamics, engine sound models and incident simulations are educational approximations, not proprietary team data or validated predictions of real-world performance. Weather accumulation and tyre crossover are illustrative models, and the circuit service area is a simplified marked strip rather than a measured real pit lane. Steering-wheel markings are visual references; the trainer does not emulate team-specific ECU mappings.
 
 Original project code and developer documentation are licensed under the [MIT License](LICENSE). Third-party models, textures, datasets, images, audio and trademarks retain their respective terms. See [CREDITS.md](CREDITS.md) for sources, attribution, licences and modifications. The repository and public URL retain their original PitLens slug for compatibility.
