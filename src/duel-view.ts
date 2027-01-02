@@ -44,7 +44,7 @@ export class DuelView{
   private elapsed=0
   private hits=0
   private alert=0
-  constructor(s:Studio,private practice:Practice,player:Bench,level:Level,retry:(pace:Level,slot?:number,laps?:number,performance?:PerformanceMode)=>void,grid=false,slot=12,laps=1,performance:PerformanceMode='equal'){
+  constructor(s:Studio,private practice:Practice,player:Bench,level:Level,retry:(pace:Level,slot?:number,laps?:number,performance?:PerformanceMode)=>void,grid=false,slot=12,laps=1,performance:PerformanceMode='equal',onStart?:()=>void){
     const car=this.car=s.rivals[0]
     const front=car.specimen('front-wheels')!.center,rear=car.specimen('rear-wheels')!.center
     const p=new DrivePath(rear.x-front.x,rear.x,2*Math.abs(front.z),2*Math.abs(rear.z))
@@ -107,7 +107,7 @@ export class DuelView{
     }
     this.root.onclick=e=>{
       const button=(e.target as HTMLElement).closest('button')
-      if(button&&button===this.countdown){this.grid!.arm();return}
+      if(button&&button===this.countdown){onStart?.();this.grid!.arm();return}
       if(button)retry(button.dataset.level as Level||level,undefined,laps,performance)
     }
     this.rank=this.root.querySelector('strong')!
@@ -212,6 +212,12 @@ export class DuelView{
     if(this.elapsed>.075||g.result||g.started&&this.root.dataset.state==='grid'){this.paint();this.elapsed=0}
     if(g.result){sound.stopEngine();sound.click(g.result==='won'?'lock':'mode')}
   }
+  checkpoint(){return {elapsed:this.elapsed,hits:this.hits,alert:this.alert,spin:this.car.wheels.map(w=>w.spin.rotation.z)}}
+  restoreCheckpoint(saved:ReturnType<DuelView['checkpoint']>){
+    this.elapsed=saved.elapsed;this.hits=saved.hits;this.alert=saved.alert
+    this.position();this.car.wheels.forEach((w,i)=>w.spin.rotation.z=saved.spin[i]);this.paint()
+  }
+  postponeStart(ms:number){if(this.grid&&!this.grid.green)this.grid.lights?.postpone(ms)}
   recover(){this.game.finish('recovered');sound.stopEngine();this.paint()}
   dispose(){
     this.game.player.dynamics.draft=0

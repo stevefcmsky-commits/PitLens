@@ -308,7 +308,7 @@ function startTest(view:Scene['test']='car',duel?:Scene['duel'],grid=false,slot=
   freeView=false
   s.explode=s.targetExplode=0
   s.setView('hero')
-  stand=new TestStand(s,()=>{freeView=false;updateTools()},duel,grid,slot,laps,performance)
+  stand=new TestStand(s,()=>{freeView=false;updateTools()},duel,grid,slot,laps,performance,()=>{endTest();camera('hero')})
   if(view==='wheel')stand.view(true)
   if(view==='guide')stand.teach(returnWheel?closeWheelInteraction:undefined)
   if(view==='driver'||view==='tcam')stand.seat(view==='tcam')
@@ -392,7 +392,7 @@ function actions(key:string){
   }
   if(key==='wheel-test')void change('studio').then(()=>startTest('wheel'))
   if(key==='wheel-guide')openWheelInteraction()
-  if(key==='end-test'){if(returnWheel)closeWheelInteraction();else{endTest();camera('hero')}}
+  if(key==='end-test'){if(returnWheel)closeWheelInteraction();else if(!stand?.pauseRace()){endTest();camera('hero')}}
   if(key==='engine'&&s.view==='parts'){
     s.solo=true;s.ghost=false;s.rotating=false
     s.focus('v6');s.targetSplit=0
@@ -570,6 +570,7 @@ function events(){
   document.addEventListener('keydown',e=>{
     if(s.showroomSwitching&&e.key==='Escape'){s.skipShowroomSwap();e.preventDefault();return}
     if(opening||tour||busy||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
+    if(stand?.pauseKey(e))return
     if(stand&&e.key==='Escape'){if(returnWheel)closeWheelInteraction();else if(stand.guide)stand.closeGuide();else actions('end-test');return}
     if(e.code==='KeyF'&&stand&&!stand.pit&&!e.repeat&&!(e.target as HTMLElement).matches('input,select,textarea')){
       e.preventDefault();actions('freeze');return

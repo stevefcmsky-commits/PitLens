@@ -36,6 +36,7 @@ try{
   await click('.duel-retry')
   await p.waitForSelector(grid)
   await p.keyboard.press('Escape')
+  await p.waitForSelector('.race-pause-menu:not([hidden])');await p.click('[data-pause-act=quit]')
   await p.waitForSelector('.duel-hud',{state:'detached'})
   await go('rbr/studio?test=driver&course=circuit&seed=12345&duel=pro&against=haa&lang=en')
   await p.waitForSelector(grid)

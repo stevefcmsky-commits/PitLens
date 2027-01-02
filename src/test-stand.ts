@@ -17,6 +17,9 @@ import {type PerformanceMode} from './race-roster'
 import {Practice} from './practice'
 import {RaceStrategy} from './race-strategy'
 import {params} from './lab-view'
+import {RacePause,type PauseAction} from './race-pause'
+import {RaceFullscreen} from './race-fullscreen'
+import {CheckpointHistory,raceState,restoreRace,flatState,restoreFlat} from './race-checkpoint'
 
 const pedals:Record<string,Input>={
   KeyW:'gas',ArrowUp:'gas',KeyS:'brake',Space:'brake',ArrowDown:'brake',
@@ -55,10 +58,14 @@ export class TestStand{
   private practice:Practice
   private strategy:RaceStrategy
   private duel?:DuelView
+  private raceMenu?:RacePause
+  private fullscreen?:RaceFullscreen
+  private pauseAt?:number
+  private history=new CheckpointHistory<ReturnType<TestStand['checkpoint']>>(8,.25)
   get level(){return this.duel?.game.level}
   private get stage(){return document.getElementById('stage')!}
   get mode(){return this.pit?'pit':this.driver instanceof TCamera?'tcam':this.driver?'driver':this.guide?'guide':this.wheel?'wheel':'car'}
-  constructor(private studio:Studio,private refresh:()=>void,level?:Level,public grid=false,public slot=12,public raceLaps=1,public performance:PerformanceMode='equal'){
+  constructor(private studio:Studio,private refresh:()=>void,level?:Level,public grid=false,public slot=12,public raceLaps=1,public performance:PerformanceMode='equal',private quitRace:()=>void=()=>{}){
     const {signal}=this.controller
     sound.driving()
     this.car=studio.car
@@ -80,7 +87,7 @@ export class TestStand{
     this.mobile=new MobileDrive(this.root,()=>{this.last='';this.studio.changed=true})
     this.attachLCD()
     this.render()
-    if(level)this.startDuel(level)
+    if(level){this.fullscreen=new RaceFullscreen(()=>studio.resize(),()=>{if(!this.raceMenu?.open)this.pauseRace()});this.raceMenu=new RacePause(stage,this.pauseAction);this.startDuel(level)}
     studio.resize()
     this.root.onpointerdown=e=>{
       const button=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-hold]')
@@ -107,11 +114,13 @@ export class TestStand{
       if(button.dataset.rig==='guide')this.teach()
     }
     window.addEventListener('blur',()=>this.releaseAll(),{signal})
-    document.addEventListener('visibilitychange',()=>this.releaseAll(),{signal})
+    document.addEventListener('visibilitychange',()=>{this.releaseAll();if(document.hidden&&this.duel?.game.started&&!this.raceMenu?.open)this.pauseRace()},{signal})
     document.addEventListener('keyup',e=>this.release(e.code),{signal})
   }
   private startDuel=(level:Level,slot=this.slot,laps=this.raceLaps,performance=this.performance)=>{
     this.slot=slot;this.raceLaps=laps;this.performance=performance
+    this.raceMenu?.hide();this.pauseAt=undefined;this.history.clear();this.stage.dataset.raceSimTime='0';delete this.stage.dataset.raceRewind
+    this.strategy.reset()
     sound.stopEngine()
     this.duel?.dispose()
     this.duel=undefined
@@ -122,9 +131,49 @@ export class TestStand{
       this.state.straight=false;this.studio.setWing(0,true)
       this.car.steer(0);this.car.roll(0)
       this.pad.guard()
-      this.duel=new DuelView(this.studio,this.practice,this.state,level,this.startDuel,this.grid,this.slot,this.raceLaps,this.performance)
+      this.duel=new DuelView(this.studio,this.practice,this.state,level,this.startDuel,this.grid,this.slot,this.raceLaps,this.performance,()=>this.fullscreen?.enter())
     }
     this.sync()
+  }
+  private checkpoint(){
+    return {race:raceState(this.duel!.game),strategy:this.strategy.checkpoint(),chassis:flatState(this.chassis),practice:this.practice.checkpoint(),view:this.duel!.checkpoint()}
+  }
+  private recordCheckpoint(){const g=this.duel?.game;if(g?.started){this.history.record(g.time,()=>this.checkpoint());this.stage.dataset.raceSimTime=g.time.toFixed(3)}}
+  private resumeRace(){
+    if(this.pauseAt!==undefined)this.duel?.postponeStart(performance.now()-this.pauseAt)
+    this.pauseAt=undefined;this.raceMenu?.hide();this.releaseAll();this.pad.guard();this.studio.changed=true
+  }
+  pauseRace(){
+    if(!this.duel||!this.raceMenu)return false
+    if(this.raceMenu.open){this.resumeRace();return true}
+    this.pauseAt=performance.now();this.releaseAll();this.pad.guard();sound.stopEngine()
+    this.raceMenu.show(this.history.target(this.duel.game.time)?.seconds??0,!!this.fullscreen?.active)
+    this.studio.changed=true;return true
+  }
+  pauseKey(e:KeyboardEvent){if(!this.raceMenu)return false;if(this.raceMenu.key(e))return true;if(e.key==='Escape'){e.preventDefault();if(!e.repeat)this.pauseRace();return true}return false}
+  private pauseAction=(action:PauseAction)=>{
+    if(!this.duel||!this.raceMenu)return
+    if(action==='resume'){this.pauseRace();return}
+    if(action==='quit'){this.fullscreen?.leave(true);this.quitRace();return}
+    if(action==='restart'){const level=this.duel.game.level;this.resumeRace();this.startDuel(level);return}
+    if(action==='fullscreen'){if(this.fullscreen?.active)this.fullscreen.leave(true);else this.fullscreen?.enter();this.raceMenu.refresh(this.history.target(this.duel.game.time)?.seconds??0,!!this.fullscreen?.active);return}
+    const frame=this.history.rewind(this.duel.game.time)
+    if(!frame)return
+    this.releaseAll();this.pad.guard();sound.stopEngine()
+    restoreRace(this.duel.game,frame.state.race);restoreFlat(this.chassis,frame.state.chassis)
+    this.practice.restoreCheckpoint(frame.state.practice);this.strategy.restoreCheckpoint(frame.state.strategy);this.duel.restoreCheckpoint(frame.state.view)
+    this.car.steer(this.state.steer);this.studio.setWing(this.state.dynamics.wing,true)
+    this.barrierUntil=0;this.instruments.update(this.state,true);this.last='';this.update();this.updateHUD();this.studio.changed=true
+    this.stage.dataset.raceSimTime=this.duel.game.time.toFixed(3);this.stage.dataset.raceRewind=frame.seconds.toFixed(3)
+    this.raceMenu.refresh(this.history.target(this.duel.game.time)?.seconds??0,!!this.fullscreen?.active)
+    this.raceMenu.note(t('已恢复赛车、AI、轮胎和计时至 ','Restored car, rivals, tyres and timing by ')+frame.seconds.toFixed(1)+' s')
+  }
+  private pausedPad(){
+    this.pad.poll(true)
+    if(this.pad.pressed(9)||this.pad.pressed(1)){this.resumeRace();return}
+    if(this.pad.pressed(12))this.raceMenu?.move(-1)
+    if(this.pad.pressed(13))this.raceMenu?.move(1)
+    if(this.pad.pressed(0))this.raceMenu?.confirm()
   }
   private attachLCD(){
     const dash=this.car.assemblies.dash
@@ -399,6 +448,7 @@ export class TestStand{
   }
   private press(id:string|number,input:Input){
     this.pointerDriving=typeof id==='number'
+    if(input==='gas'&&this.duel&&!this.grid&&!this.duel.game.started&&!this.fullscreen?.active)this.fullscreen?.enter()
     if(input==='gas'&&this.lights){
       this.result=this.lights.reaction(performance.now())
       this.lights=undefined
@@ -505,7 +555,7 @@ export class TestStand{
     if(pad.pressed(0))this.wing()
     if(pad.pressed(4))this.shift(-1)
     if(pad.pressed(5))this.shift(1)
-    if(pad.pressed(9)){this.state.auto=!this.state.auto;this.sync()}
+    if(pad.pressed(9)){if(this.duel){this.pauseRace();return}this.state.auto=!this.state.auto;this.sync()}
     if(pad.pressed(2)){this.launch();pad.guard()}
     if(this.lights&&pad.gas){
       this.press('trigger','gas');this.release('trigger')
@@ -513,14 +563,18 @@ export class TestStand{
     }
   }
   tick(dt:number){
+    if(this.raceMenu?.open){this.pausedPad();return false}
     if(this.practice.choosing){this.drivingUI();this.releaseAll();this.pad.guard();sound.stopEngine();return false}
     this.gamepad(dt)
+    if(this.raceMenu?.open)return false
     if(this.duel?.game.result){this.drivingUI();return false}
     if(this.lights)this.signal()
     const b=this.state,last=b.gear,prev=b.steer,speed=b.speed
     const pedal=this.heldInput('gas')?1:Math.max(this.pad.gas,this.lights||this.pit?0:this.instruments.gas)
     const stop=this.pit||this.heldInput('brake')?1:Math.max(this.pad.brake,this.instruments.brake)
     if(this.duel&&!this.duel.ready(pedal)){this.drivingUI();this.updateHUD();return false}
+    if(this.duel&&!this.grid&&pedal>0&&!this.duel.game.started&&!this.fullscreen?.active)this.fullscreen?.enter()
+    this.recordCheckpoint()
     b.dynamics.compound=this.car.compound??'soft'
     const analog=!this.pit&&!this.heldInput('brake')&&!this.heldInput('gas')&&
       !!(this.pad.gas||this.pad.brake||this.instruments.gas||this.instruments.brake)
@@ -576,9 +630,11 @@ export class TestStand{
     this.clock+=dt
     let dirty=false
     if(this.clock>.04||last!==b.gear||!this.last){this.clock=0;dirty=this.update();this.guide?.update()}
+    this.recordCheckpoint()
     return !!(this.duel?.game.started||dirty||pitActive||this.practice.fading||settling||this.chassis.moving||prev!==b.steer||speed||b.speed||this.strategy.active||this.strategy.weather!=='dry')
   }
   dispose(){
+    this.raceMenu?.dispose();this.fullscreen?.dispose();this.history.clear();delete this.stage.dataset.raceSimTime;delete this.stage.dataset.raceRewind
     this.guide?.dispose()
     this.guide=undefined
     this.duel?.dispose()

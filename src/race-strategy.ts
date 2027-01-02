@@ -7,6 +7,7 @@ import {Service,compoundNames,compounds,tyreOptions,type Compound} from './servi
 import {raceWeather,suggestedTyre,wearPercent,canService,serviceBay,weatherModes,raceHour,daylight,raceTime,type RaceTime,type WeatherMode} from './race-weather'
 import {t} from './ui'
 import {sound} from './sound'
+import {flatState,restoreFlat,type Flat} from './race-checkpoint'
 
 const weatherNames=()=>({dry:t('晴天','Dry'),light:t('小雨','Light rain'),dynamic:t('动态天气','Dynamic'),rain:t('大雨','Heavy rain'),random:t('随机天气','Random')})
 const compoundName=(id:Compound)=>t(compoundNames[id],({soft:'Soft',medium:'Medium',hard:'Hard',intermediate:'Intermediate',wet:'Full wet'})[id])
@@ -122,6 +123,22 @@ export class RaceStrategy{
       wear>=70?t('磨损较高 · 建议进站','HIGH WEAR · BOX RECOMMENDED'):t('建议 ','SUGGESTED ')+compoundName(suggested)+(this.stops?' · '+this.stops+' '+t('次进站','STOPS'):''))
     this.root.dataset.distance=String(Math.round(at?.at??0));this.root.dataset.lateral=String((at?.offset??0).toFixed(2));this.root.dataset.heading=String((at?.error??0).toFixed(3));this.root.dataset.hour=String(hour);
     this.root.dataset.wear=String(wear);this.root.dataset.water=String(Math.round(weather.water*100));this.root.dataset.phase=stopped?.phase??(this.requested?'requested':'idle')
+  }
+  checkpoint(){return {settings:flatState(this),service:this.service?{state:flatState(this.service),tyres:this.service.tyres.map(flatState)}:undefined}}
+  restoreCheckpoint(saved:{settings:Flat,service?:{state:Flat,tyres:Flat[]}}){
+    this.model?.dispose();this.model=undefined;this.service=undefined
+    restoreFlat(this,saved.settings)
+    this.car.fit(this.b.dynamics.compound)
+    if(saved.service){
+      const service=this.service=new Service();restoreFlat(service,saved.service.state)
+      service.tyres.forEach((w,i)=>restoreFlat(w,saved.service!.tyres[i]))
+      this.model=new PitModel(this.car);this.chassis.lift=this.model.tick(service)
+    }else this.chassis.lift=0
+    this.practice.weather(raceWeather(this.weather,this.elapsed,this.seed),0,this.b.speed,daylight(raceHour(this.time,this.seed)))
+    const next=this.root.querySelector<HTMLSelectElement>('[data-strategy-next]')!;next.value=this.next
+    const mode=this.root.querySelector<HTMLSelectElement>('[data-strategy-mode]'),time=this.root.querySelector<HTMLSelectElement>('[data-strategy-time]')
+    if(mode)mode.value=this.weather;if(time)time.value=String(this.time)
+    this.last='';this.update()
   }
   reset(){this.disposeService();this.elapsed=0;this.stops=0;this.update()}
   private disposeService(){

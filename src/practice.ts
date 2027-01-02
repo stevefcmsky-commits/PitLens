@@ -398,6 +398,12 @@ export class Practice {
     this.button.hidden=!visible
     this.car.root.rotation.y=visible?this.path.heading:0
   }
+  checkpoint(){return {trace:this.trace.map(v=>({...v})),spin:this.car.wheels.map(w=>w.spin.rotation.z),rainPhase:this.rainPhase,preview:this.preview}}
+  restoreCheckpoint(saved:ReturnType<Practice['checkpoint']>){
+    this.trace=saved.trace.map(v=>({...v}));this.rainPhase=saved.rainPhase;this.preview=saved.preview
+    this.car.wheels.forEach((w,i)=>w.spin.rotation.z=saved.spin[i]);this.skids.reset()
+    this.car.root.rotation.y=this.path.heading;this.syncRoad();this.drawMap()
+  }
   reset(){
     this.skids.reset()
     this.path.reset()

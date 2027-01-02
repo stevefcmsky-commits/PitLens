@@ -23,11 +23,13 @@ import {OnlineField} from './online-field'
 import {publicUrl} from './scene-link'
 import {t,en,toast} from './ui'
 import {sound} from './sound'
+import {RaceFullscreen} from './race-fullscreen'
 
 const fmt=(n:number|null)=>n===null?'—':Math.floor(n/60)+':'+(n%60).toFixed(3).padStart(6,'0')
 type Mode='lobby'|'countdown'|'race'|'finished'|'aborted'
 const number=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)
 export class OnlineRace implements Experiment{
+  private immersion:RaceFullscreen
   private room:string
   private keyCode:string
   private guest:boolean
@@ -83,6 +85,7 @@ export class OnlineRace implements Experiment{
   private lastHUD=0
   constructor(private ui:LabShell,p:URLSearchParams){
     const {s,stage,deck}=ui
+    this.immersion=new RaceFullscreen(()=>s.resize())
     const room=p.get('room')??'',key=p.get('key')??''
     this.guest=validRoom(room)&&validKey(key)
     this.via=p.get('via')==='relay'?'relay':p.get('via')==='manual'?'manual':undefined
@@ -218,7 +221,7 @@ export class OnlineRace implements Experiment{
     if(m.type==='start'&&this.guest&&this.mode==='lobby'&&this.localReady&&this.remoteReady&&number(m.at)){
       const local=this.clock.local(m.at)
       if(!Number.isFinite(this.clock.rtt)||local-now<800||local-now>10000){this.abort(t('计时同步不足，重新连接','Clock sync insufficient · reconnect'),true);return}
-      this.started=local;this.mode='countdown';this.lastReceive=now;this.send({type:'ack'});this.panel();return
+      this.started=local;this.mode='countdown';this.immersion.showImmersive();this.lastReceive=now;this.send({type:'ack'});this.panel();return
     }
     if(m.type==='ack'&&!this.guest&&this.mode==='countdown'){this.lastReceive=now;this.ack=true;return}
     if(m.type==='bye'){if(this.mode==='finished'&&this.remote?.finish!=null)this.disconnect();else this.abort(t('对手离开了房间','Opponent left the room'));return}
@@ -449,16 +452,17 @@ export class OnlineRace implements Experiment{
       return
     }
     if(id==='ready'&&this.verifiedLink&&Number.isFinite(this.clock.rtt)&&this.clock.rtt<=1200&&(!this.field||this.field.ready)&&this.mode==='lobby'){
-      this.localReady=!this.localReady;this.send({type:'ready',ready:this.localReady});this.panel();return
+      this.localReady=!this.localReady;if(this.guest){if(this.localReady)this.immersion.enter(false);else this.immersion.leave()}this.send({type:'ready',ready:this.localReady});this.panel();return
     }
     if(id==='start'&&!this.guest&&this.verifiedLink&&this.mode==='lobby'&&this.localReady&&this.remoteReady&&Number.isFinite(this.clock.rtt)&&this.clock.rtt<=1200&&(!this.field||this.field.ready)){
-      this.started=performance.now()+5000;this.mode='countdown';this.ack=false;this.send({type:'start',at:this.started});this.panel();return
+      this.immersion.enter();this.started=performance.now()+5000;this.mode='countdown';this.ack=false;this.send({type:'start',at:this.started});this.panel();return
     }
     if(id==='camera'){this.view=this.view==='tcam'?'cockpit':this.view==='cockpit'?'follow':'tcam';this.camera();return}
     if(id==='boost'&&this.mode==='race'){this.b.straight=!this.b.straight;this.b.boost=this.b.straight;return}
     if(id==='stop'||id==='quit'){this.disconnect();this.mode='lobby';this.guest=false;this.room=raceRoom();this.keyCode=secret();this.info='';this.manual=false;this.signalIn=this.signalOut='';this.grid();this.panel();return}
   }
   key(e:KeyboardEvent){
+    if(e.key==='Escape'&&['countdown','race','finished'].includes(this.mode)){if(this.immersion.active)this.immersion.leave(true);return true}
     if((e.target as Element)?.matches('input,select,textarea')||e.altKey||e.ctrlKey||e.metaKey)return false
     if(e.code==='KeyP'&&!e.repeat&&this.mode==='race'){this.strategy.toggle();return true}
     if(e.code==='KeyC'&&!e.repeat){this.act('camera');return true}
@@ -466,14 +470,14 @@ export class OnlineRace implements Experiment{
     return this.controls.key(e)
   }
   private disconnect(){
-    const w=this.wire;this.wire=undefined
+    this.immersion.leave();const w=this.wire;this.wire=undefined
     if(w){w.send({type:'bye'});w.close()}
     this.verified=this.localReady=this.remoteReady=false
     this.controls.clear();sound.stopEngine()
   }
   private abort(message:string,send=false){
     if(this.disposed)return
-    this.info=message;this.mode='aborted'
+    this.immersion.leave();this.info=message;this.mode='aborted'
     if(send)this.disconnect()
     else{const w=this.wire;this.wire=undefined;w?.close();this.verified=false;this.controls.clear();sound.stopEngine()}
     this.panel()
@@ -553,7 +557,7 @@ export class OnlineRace implements Experiment{
     return this.mode==='race'||this.mode==='countdown'||!!this.remote
   }
   dispose(){
-    this.disposed=true;this.events.abort();this.disconnect();if(this.editor?.open)this.editor.close()
+    this.disposed=true;this.events.abort();this.disconnect();this.immersion.dispose();if(this.editor?.open)this.editor.close()
     const {s,stage}=this.ui
     this.field?.dispose();this.strategy.dispose();this.controls.dispose();this.driver?.dispose();this.practice.dispose();this.chassis.dispose()
     this.rival.clearRacer();this.rival.root.removeFromParent();this.shadow.removeFromParent();this.rival.root.position.set(0,0,0);this.rival.root.rotation.y=0;this.rival.root.visible=true

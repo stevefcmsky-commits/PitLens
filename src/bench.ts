@@ -198,6 +198,7 @@ export class StartLights{
   constructor(start:number,delay=700+Math.random()*1900){
     this.start=start;this.delay=delay
   }
+  postpone(ms:number){this.start+=Math.max(0,ms);if(this.out!==undefined)this.out+=Math.max(0,ms)}
   frame(now:number){
     const elapsed=now-this.start
     if(this.out===undefined&&elapsed>=2600+this.delay)this.out=now

@@ -37,6 +37,7 @@ try{
   assert.equal(await p.textContent('.duel-row strong'),'P1')
   await shot('front')
   await p.keyboard.press('Escape')
+  await p.waitForSelector('.race-pause-menu:not([hidden])');await p.click('[data-pause-act=quit]')
   await p.waitForSelector('.duel-hud',{state:'detached'})
   console.log('Grid of 22, P12/P22/P1, lights, jump start, driving and exit passed')
 }finally{await done()}
