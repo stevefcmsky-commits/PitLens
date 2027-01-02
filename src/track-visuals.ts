@@ -22,7 +22,12 @@ export function skyRadiance(ray:T.Vector3,sun:T.Vector3,state:TrackLight,target=
   const core=Math.exp(-Math.pow((1-solar)*4400,2))*(10+12*day)*(day+.25*dusk)*(1-cloud)
   const rr=blend(.019+.094*horizon,.17+.48*horizon,day),gg=blend(.029+.10*horizon,.34+.30*horizon,day),bb=blend(.062+.12*horizon,.66+.10*horizon,day)
   const gray=blend(.038,.53,day)*(.84+.18*horizon)
-  return target.setRGB(blend(rr*(1+.45*warm)+.18*dusk*horizon,gray,cloud*.80)+glare*.80+core,blend(gg*(1-.12*warm),gray*1.05,cloud*.80)+glare*.43+core*.80,blend(bb*(1-.31*warm),gray*1.16,cloud*.80)+glare*.20+core*.56,T.LinearSRGBColorSpace)
+  // Floodlit circuit: opposing overhead fixtures produce narrow reflected
+  // highlights, even after dark. The probe is a local lighting approximation,
+  // not a sky image or a painted bright band on the car.
+  const floodMask=(1-day)*(1-dusk*.88),lamp1=Math.max(0,ray.x*.45+ray.y*.78-ray.z*.43),lamp2=Math.max(0,-ray.x*.45+ray.y*.78+ray.z*.43)
+  const flood=floodMask*(3.0*Math.pow(lamp1,72)+2.4*Math.pow(lamp2,85)+.11*Math.pow(Math.max(ray.y,0),2))
+  return target.setRGB(blend(rr*(1+.45*warm)+.18*dusk*horizon,gray,cloud*.80)+glare*.80+core+flood*.99,blend(gg*(1-.12*warm),gray*1.05,cloud*.80)+glare*.43+core*.80+flood,blend(bb*(1-.31*warm),gray*1.16,cloud*.80)+glare*.20+core*.56+flood*1.05,T.LinearSRGBColorSpace)
 }
 function outdoorEnvironment(renderer:T.WebGLRenderer,state:TrackLight,sun:T.Vector3){
   const width=128,height=64,data=new Float32Array(width*height*4),ray=new T.Vector3(),c=new T.Color()
@@ -98,11 +103,13 @@ export class CircuitLighting{
     this.last=k
     key.color.set('#fff4d7').lerp(new T.Color('#ffb06a'),dusk*.78).lerp(new T.Color('#dbe8f5'),cloud*.78)
     key.intensity=Math.max(.18,(3.0*day+1.10*dusk)*(1-.88*cloud))
-    if(day<.03&&dusk<.11){key.color.set('#a8c2e6');key.intensity=.46}
-    // Night floodlight fill. Diffuse ambient and reflection use the outdoor
-    // probe instead of white indoor rim strips.
-    rim.color.set(day>.2?'#c2d9f6':'#b8d7fa');rim.position.set(4,8,-5);rim.intensity=.22+.22*day+.46*cloud+.25*(1-day)
-    scene.environmentIntensity=.93+.14*cloud
+    const nightFill=(1-day)*(1-dusk*.9)
+    key.color.lerp(new T.Color('#ecf2ff'),nightFill)
+    key.intensity+=1.25*nightFill
+    // Floodlights on both sides of the road illuminate the car and grass
+    // independently of the dark sky. Keep both lights continuous through dusk.
+    rim.color.set(day>.2?'#c2d9f6':'#e0edff');rim.position.set(4,8,-5);rim.intensity=.22+.22*day+.46*cloud+.92*nightFill
+    scene.environmentIntensity=.93+.14*cloud+.24*nightFill
     this.probe?.dispose();this.probe=outdoorEnvironment(renderer,state,this.sun);scene.environment=this.probe.texture
   }
 }
