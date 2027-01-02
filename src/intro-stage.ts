@@ -32,7 +32,11 @@ export class IntroStage {
         }
         float line=floorXY.x-bar+.48*floorXY.y;
         float strip=exp(-.68*line*line);
-        vec3 c=vec3(.044,.053,.067)*(.72+.8*strip)*vignette*(1.-.95*occ/16.);
+        float contact=texture2D(mask,uv).r;
+        float shadow=min(1.,.76*occ/16.+.24*contact);
+        float brush=.5+.5*sin(floorXY.x*150.+sin(floorXY.y*7.));
+        float brushed=mix(.98,1.02,brush);
+        vec3 c=vec3(.041,.046,.055)*(.65+.99*strip)*vignette*(1.-.95*shadow)*brushed;
         gl_FragColor=vec4(c,blend*(1.-smoothstep(4.,23.,r2)));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

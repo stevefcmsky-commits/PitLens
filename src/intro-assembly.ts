@@ -4,6 +4,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import fixtures from '../assets/intro/fixtures.glb'
 import type {Studio} from './studio'
 import {IntroStage} from './intro-stage'
+import {exposedCellFinish,finishMechanical,spindleFinish} from './intro-finish'
 import {internal,type Car} from './car'
 import {channel,IntroCamera,tracks,sample,type Track} from './intro-motion'
 
@@ -30,13 +31,15 @@ class Shell {
     this.body=car.specimen('chassis')!.group
     for(const planes of [[this.front,this.top],[this.lowerFront,this.bottom],[this.back]]){
       const piece=this.body.clone()
+      car.root.add(piece)
       piece.traverse(o=>{
         if(!(o instanceof T.Mesh))return
         const m=o.material=o.material.clone()
         m.clippingPlanes=planes;m.clipShadows=true
+        if(car.team.id==='fer'&&(planes[0]===this.front||planes[0]===this.lowerFront)&&m instanceof T.MeshStandardMaterial)exposedCellFinish(o,car.root,m)
         this.copies.push(m)
       })
-      car.root.add(piece);this.slices.push(piece)
+      this.slices.push(piece)
     }
   }
   update(f:number,values:number[]){
@@ -67,6 +70,7 @@ export class IntroAssembly {
   private data:number[]=[]
   private stage:IntroStage
   private restore:()=>void
+  private mechanicalRestore:()=>void
   constructor(private s:Studio,private model:T.Group){
     const {scene,renderer,lights:{key,rim},car}=s
     const clip=renderer.localClippingEnabled
@@ -93,6 +97,7 @@ export class IntroAssembly {
       if(name.startsWith('ram-')){
         const front=name.includes('front'),side=name.endsWith('-P')?1:-1
         const wheel=car.pieces.find(p=>p.key===(front?'front-wheels':'rear-wheels')&&p.side===side)
+        spindleFinish(node,side)
         if(wheel)rest.add(wheel.center).sub(new T.Vector3(front?-1.699:1.701,front?.3525:.355,side*(front?.775:.736)))
       }
       if(name==='table')node.traverse(o=>{
@@ -101,6 +106,7 @@ export class IntroAssembly {
       this.mounts.push({node,curve:tracks[name],rest,enclosed:name==='cell-core'||name==='v6'})
     }
     scene.add(model)
+    this.mechanicalRestore=finishMechanical([...car.pieces.filter(part=>internal.includes(part.key)||part.key==='brakes').map(part=>part.group),model])
   }
 
   apply(camera:T.PerspectiveCamera,p:number){
@@ -112,6 +118,11 @@ export class IntroAssembly {
       const far=node.position.z-rest.z-1.25
       if(far>0)node.position.x+=Math.min(20,1.35*far*far)
       node.visible=(!enclosed||f<96)&&Math.abs(node.position.x-rest.x)<12
+      if(node.userData.socketCollars){
+        const lock=node.name.includes("front")?115:112
+        const turn=smootherstep(f,lock-3,lock+2)*Math.PI*1.5
+        for(const collar of node.userData.socketCollars as T.Mesh[]){collar.rotation.set(Math.PI/2,0,0);collar.rotateY(turn)}
+      }
     }
     this.shell.update(f,data)
     this.camera.apply(camera,f)
@@ -121,14 +132,17 @@ export class IntroAssembly {
     const settle=smootherstep(f,108,140)
     key.position.set(lerp(x*1.8,-5,settle),lerp(y*2,4,settle),lerp(z*2,4,settle))
     rim.position.set(lerp(1.8+sx*2,.6,settle),lerp(sy,5.8,settle),lerp(sz*2,-4.7,settle))
-    key.intensity=lerp(energy*.017,1.21,settle)
-    rim.intensity=lerp(1.1+glint*.025,1.95,settle)
+    // A grazing lift of the rim reveals each physical seating without a strobe.
+    const contact=Math.max(...[18,42,57,68,88,112,115,128].map(mark=>Math.exp(-Math.pow((f-mark)/3.0,2))))
+    key.intensity=lerp(energy*.0128+.24*contact,1.21,settle)
+    rim.intensity=lerp(.99+glint*.019+.63*contact,1.95,settle)
     s.scene.environmentRotation.y=lerp(1.7+.006*f,2.38,settle)
-    s.scene.environmentIntensity=lerp(.38+glint*.00075,.365,settle)
+    s.scene.environmentIntensity=lerp(.315+glint*.00055,.365,settle)
     this.stage.apply(x,settle)
   }
   dispose(){
     this.restore()
+    this.mechanicalRestore()
     this.shell.dispose()
     this.model.removeFromParent()
     this.model.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}})
