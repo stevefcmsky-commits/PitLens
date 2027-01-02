@@ -26,7 +26,7 @@ test('Foley map covers every mechanical transport channel and physical contact p
    assert.ok(group.firstTravelFrame<=group.seatFrame,group.group)
    assert.ok(Math.abs(group.seatSeconds-group.seatFrame/30)<.0001,group.group)
    for(const key of group.tracks)assert.ok(tracks[key],key)
-   assert.ok(group.tracks.every(key=>laneVoices.some(c=>c.tracks.includes(key))))
+   assert.ok(group.tracks.every(key=>laneVoices.some(c=>(c.tracks as readonly string[]).includes(key))))
    assert.equal(report.voices.filter(c=>c.label===group.group+' seat / latch').length,1)
  }
  for(let f=0;f<135;f++){
