@@ -17,7 +17,7 @@ import {TCamera} from './t-camera'
 import {action,heading,note,textAt,params,type Experiment,type LabShell} from './lab-view'
 import {teams,teamById,seasonNumbers} from './teams'
 import {sampleLap,driverLap} from './telemetry'
-import {aiCount,performanceMode,paceFactor,classify,teamPoints,identity,sameDriver,type PerformanceMode,type Identity} from './race-roster'
+import {aiCount,performanceMode,paceFactor,classify,entryBadge,teamPoints,identity,sameDriver,type PerformanceMode,type Identity} from './race-roster'
 import {levels,type Level} from './race-line'
 import {OnlineField} from './online-field'
 import {publicUrl} from './scene-link'
@@ -234,7 +234,7 @@ export class OnlineRace implements Experiment{
     }
   }
   private entries(){
-    return classify([{...this.player,label:'YOU',progress:this.progress,finish:this.finish,penalty:this.penalty},{...this.opponent,label:'RIVAL',progress:this.remote?.progress??0,finish:this.remote?.finish??null,penalty:this.remote?.penalty??0},...(this.field?.states.map((d,i)=>({...identity(this.field!.solver.drivers[i].id,this.field!.solver.drivers[i].number),label:'AI',progress:d.progress,finish:d.finish,penalty:0}))??[])])
+    return classify([{...this.player,label:'YOU',progress:this.progress,finish:this.finish,penalty:this.penalty},{...this.opponent,label:'RIVAL',progress:this.remote?.progress??0,finish:this.remote?.finish??null,penalty:this.remote?.penalty??0},...(this.field?.states.map((d,i)=>({...identity(this.field!.solver.drivers[i].id,this.field!.solver.drivers[i].number),label:'AI',progress:d.progress,finish:d.finish,penalty:0,compound:d.compound,wear:d.wear,pit:d.pit,stops:d.stops}))??[])])
   }
   private status(){
     if(this.mode==='finished'){
@@ -339,7 +339,7 @@ export class OnlineRace implements Experiment{
     const current=completed?splits.last: splits.current
     const delta=completed?splits.lastDeltas:splits.deltas
     const list=panel.querySelector('.online-field-list')
-    if(list)list.innerHTML=this.entries().map((r,i)=>`<li class="${r.label==='YOU'?'you':''}"><span>${i+1} #${r.number} ${r.id.toUpperCase()}</span><b>${r.label}</b><small>${r.finish!==null?fmt(r.finish+r.penalty):'L'+Math.min(this.laps,Math.max(1,1+Math.floor(r.progress/this.course.lap)))}</small></li>`).join('')
+    if(list)list.innerHTML=this.entries().map((r,i)=>`<li class="${r.label==='YOU'?'you':''}"><span>${i+1} #${r.number} ${r.id.toUpperCase()}</span><b title="${r.compound??r.label}${r.wear!==undefined?` · ${Math.round(r.wear*100)}% wear · ${r.stops??0} stops`:''}">${entryBadge(r)}</b><small>${r.finish!==null?fmt(r.finish+r.penalty):'L'+Math.min(this.laps,Math.max(1,1+Math.floor(r.progress/this.course.lap)))}</small></li>`).join('')
     const points=teamPoints(this.entries()),teamList=panel.querySelector<HTMLElement>('[data-online-team-points]')
     if(teamList){teamList.hidden=!points;if(points)teamList.innerHTML='<header>'+t('车队积分 · 模拟赛','TEAM POINTS · SIMULATED RACE')+'</header>'+points.map((r,i)=>`<div><span>${i+1} ${teamById(r.id).name}</span><b>${Number(r.points.toFixed(2))}</b></div>`).join('')}
     put('status',this.status());put('rank',rank);put('time',completed?lapClock(timer.last||null):lapClock(timer.elapsed))

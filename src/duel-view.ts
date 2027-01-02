@@ -3,7 +3,7 @@ import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type {Group} from 'three'
 import models from '../assets/field.glb'
 import {GridRace} from './grid-race'
-import {classify,teamPoints,type PerformanceMode} from './race-roster'
+import {classify,entryBadge,teamPoints,type PerformanceMode} from './race-roster'
 import {sampleLap} from './telemetry'
 import {teamById} from './teams'
 import {sceneLink} from './scene-link'
@@ -147,12 +147,12 @@ export class DuelView{
       const grid=this.grid,progress=(g.timer.number-1)*g.line.course.lap+g.timer.progress
       this.root.querySelector('.duel-row span')!.textContent=' / 22 · L'+Math.min(grid.laps,g.timer.number)+'/'+grid.laps
       this.root.dataset.laps=String(grid.laps)
-      const rows=classify([{id:grid.playerTeam,number:grid.playerNumber,label:'YOU',progress,finish:Number.isFinite(g.playerTime)?g.playerTime-g.penalty:null,penalty:g.penalty},...grid.drivers.map(d=>({id:d.id,number:d.number,label:'AI',progress:d.at,finish:Number.isFinite(d.finish)?d.finish:null,penalty:0}))])
+      const rows=classify([{id:grid.playerTeam,number:grid.playerNumber,label:'YOU',progress,finish:Number.isFinite(g.playerTime)?g.playerTime-g.penalty:null,penalty:g.penalty},...grid.drivers.map(d=>({id:d.id,number:d.number,label:'AI',progress:d.at,finish:Number.isFinite(d.finish)?d.finish:null,penalty:0,compound:d.tyres.compound,wear:d.tyres.wear,pit:d.tyres.phase,stops:d.tyres.stops}))])
       const points=teamPoints(rows),teamList=this.root.querySelector<HTMLElement>('.race-team-points')!
       teamList.hidden=!points
       if(points)teamList.innerHTML='<header>'+t('车队积分 · 模拟赛','TEAM POINTS · SIMULATED RACE')+'</header>'+points.map((r,i)=>`<div><span>${i+1} ${teamById(r.id).name}</span><b>${Number(r.points.toFixed(2))}</b></div>`).join('')
       const list=this.root.querySelector('.race-classification')!
-      list.innerHTML=rows.map((r,i)=>`<li class="${r.label==='YOU'?'you':''}"><span>${i+1}  #${r.number} ${r.id.toUpperCase()}</span><b>${r.label}</b><small>${r.finish!==null?clock(r.finish+r.penalty):'L'+Math.max(1,Math.min(grid.laps,1+Math.floor(r.progress/g.line.course.lap)))}</small></li>`).join('')
+      list.innerHTML=rows.map((r,i)=>`<li class="${r.label==='YOU'?'you':''}"><span>${i+1}  #${r.number} ${r.id.toUpperCase()}</span><b title="${r.compound??r.label}${r.wear!==undefined?` · ${Math.round(r.wear*100)}% wear · ${r.stops??0} stops`:''}">${entryBadge(r)}</b><small>${r.finish!==null?clock(r.finish+r.penalty):'L'+Math.max(1,Math.min(grid.laps,1+Math.floor(r.progress/g.line.course.lap)))}</small></li>`).join('')
     }
     const slow=a.speed>g.hint+8
     const warning=this.alert>0||slow
