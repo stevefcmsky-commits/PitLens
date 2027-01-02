@@ -1,8 +1,9 @@
 import * as T from 'three'
 
-type RubberState={rest:T.Matrix4,normal:T.Matrix3,treadOnly:boolean,drive:T.Vector4,centre:T.Vector3}
+type RubberState={rest:T.Matrix4,normal:T.Matrix3,treadOnly:boolean,drive:T.Vector4,centre:T.Vector3,snow:{value:number}}
 const finishes=new WeakMap<T.MeshStandardMaterial,RubberState>()
 const wheelRubber=new WeakMap<T.Object3D,T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>[]>()
+export const tyreTreadKind=(compound:string)=>compound==='snow'?3:compound==='wet'?2:compound==='intermediate'?1:0
 const bounded=(n:number)=>Math.max(0,Math.min(1,n))
 export const tyreMaterial=(name:string)=>/tyre|sidewall|tread|tire|slick|rubber/i.test(name)
 let tile:T.DataTexture|undefined
@@ -46,13 +47,14 @@ function configure(mat:T.MeshStandardMaterial,state:RubberState,compound?:T.Colo
   mat.envMapIntensity=1.20
   mat.emissive.setRGB(.0025,.0027,.003)
   mat.userData.emission=mat.emissive.clone()
-  mat.customProgramCacheKey=()=>`rubber-finish-v6-race-${state.treadOnly?'tread':'mixed'}-${compound?'compound':'stock'}-${tread?.kind??0}`
+  mat.customProgramCacheKey=()=>`rubber-finish-v7-snow-${state.treadOnly?'tread':'mixed'}-${compound?'compound':'stock'}-${tread?.kind??0}`
   mat.onBeforeCompile=shader=>{
     shader.uniforms.rubberRest={value:state.rest}
     shader.uniforms.rubberNormal={value:state.normal}
     shader.uniforms.rubberTile={value:rubberTile()}
     shader.uniforms.rubberDrive={value:state.drive}
     shader.uniforms.rubberCentre={value:state.centre}
+    shader.uniforms.rubberSnow=state.snow
     if(compound)shader.uniforms.compound={value:compound}
     if(tread)shader.uniforms.wetCentre={value:tread.center}
     shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
@@ -66,7 +68,7 @@ function configure(mat:T.MeshStandardMaterial,state:RubberState,compound?:T.Colo
       ${compound?'uniform vec3 compound;':''}
       ${tread?'uniform vec3 wetCentre;':''}
       uniform sampler2D rubberTile;
-      uniform vec4 rubberDrive; uniform vec3 rubberCentre;
+      uniform vec4 rubberDrive; uniform vec3 rubberCentre; uniform float rubberSnow;
       vec2 rubberSample(vec3 q,vec3 n){
         vec3 w=abs(normalize(n));w*=w;w/=max(.0001,w.x+w.y+w.z);
         vec3 uv=q*1.72;
@@ -109,8 +111,36 @@ function configure(mat:T.MeshStandardMaterial,state:RubberState,compound?:T.Colo
           raceDensity=(rubber.a-.5)*2.;
           raceBuff=(texture2D(rubberTile,vec2(widthCoordinate*3.8+.37,radialAngle*.18+.61)).b-.5)*2.;
         }
-        float groove=0.;
-        ${tread?`vec3 wheel=q-wetCentre;
+        float groove=0.,stud=0.,studSeat=0.,sipe=0.,snowPocket=0.;
+        ${tread?.kind===3?`vec3 wheel=q-wetCentre;
+        float circumference=atan(wheel.y,wheel.x);
+        float across=wheel.z;
+        // Generic winter rally-inspired blocks, not an FIA race compound.
+        // Precedent: Verstappen drove an F1 demonstration car on studded rally tyres:
+        // https://www.pirelli.com/global/en-ww/race/racingspot/formula-1/on-the-limit-of-control-max-verstappen-drives-a-formula-1-car-on-ice-53681/
+        // Longitudinal and oblique transverse channels separate individually
+        // siped blocks. Staggered small stud seats and heads are discrete.
+        float lane=across*19.5;
+        float row=floor(lane+.5);
+        float along=circumference*5.729578+abs(across)*2.6+row*.29;
+        float col=fract(along+.5)-.5;
+        float lateral=lane-row;
+        float laneAA=clamp(fwidth(lane),.008,.09);
+        float alongAA=clamp(fwidth(along),.008,.09);
+        float mainChannel=smoothstep(.35-laneAA,.42+laneAA,abs(lateral));
+        float crossChannel=smoothstep(.34-alongAA,.44+alongAA,abs(col));
+        groove=treadFace*max(mainChannel,crossChannel);
+        float sipeWave=abs(fract(col*3.+.4*sin(lateral*5.))-.5);
+        sipe=(1.-smoothstep(.032,.095+alongAA,sipeWave))*(1.-groove)*treadFace;
+        // Stud radius is about 2–3 mm, contrasted by a larger dark seat. The
+        // hardened head is steel-like, not a point light or white paint blob.
+        vec2 lug=vec2(lateral*.051,(col-.12*sign(row))*.058);
+        float d=length(lug),stubAA=clamp(fwidth(d),.0002,.003);
+        float studRows=1.-smoothstep(4.25,5.,abs(row));
+        stud=(1.-smoothstep(.0018-stubAA,.003+stubAA,d))*treadFace*studRows*(1.-groove);
+        studSeat=(1.-smoothstep(.004-stubAA,.006+stubAA,d))*treadFace*studRows*(1.-groove);
+        diffuseColor.rgb*=1.-bare*(groove*.74+sipe*.4+studSeat*.3);
+        `:tread?`vec3 wheel=q-wetCentre;
         float circumference=atan(wheel.y,wheel.x);
         float across=abs(wheel.z);
         // Directional V-shaped drainage with a staggered branch pattern:
@@ -142,16 +172,36 @@ function configure(mat:T.MeshStandardMaterial,state:RubberState,compound?:T.Colo
 
         ${compound?`float printed=smoothstep(.080,.29,max(diffuseColor.r,diffuseColor.g));
           diffuseColor.rgb=mix(diffuseColor.rgb,compound*max(diffuseColor.r,diffuseColor.g),printed);`:''}
+        // Snow is trapped among recessed channels and the shoulder; centrifugal
+        // shedding and the contact patch keep rolling crowns mostly clear.
+        if(rubberSnow>.001 && racing>.5){
+          vec2 frostUV=vec2(widthCoordinate*5.1+.27,radialAngle*1.5+.43);
+          float frostNoise=texture2D(rubberTile,frostUV).b;
+          float frostPatch=smoothstep(.53,.77,frostNoise);
+          float edge=shoulder*.38;
+          float cavity=groove*${tread?.kind===3?'.70':'.46'};
+          float crown=treadFace*.10;
+          snowPocket=clamp(rubberSnow*frostPatch*(edge+cavity+crown)*(1.-.55*scrub),0.,.56)*bare;
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.51,.55),snowPocket);
+        }
+        float metalStud=bare*stud*(1.-snowPocket*.8);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.45,.47),metalStud);
       `)
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         // Sidewalls catch a satin rim light; the dry contact surface stays matte.
         roughnessFactor=mix(roughnessFactor,clamp(mix(.74,.62,side)+grain*.036+micro*.018,.51,.91),bare);
         float trackRoughness=clamp(mix(.89,.70,side)+.038*raceGrain+.018*raceDensity+.018*wear-.21*wet*treadFace+.06*groove,.51,.96);
         roughnessFactor=mix(roughnessFactor,trackRoughness,bare*racing);
+        roughnessFactor=mix(roughnessFactor,.94,snowPocket);
+        roughnessFactor=mix(roughnessFactor,.36,metalStud);
+      `)
+      .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+        metalnessFactor=mix(metalnessFactor,.83,metalStud);
       `)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
         float raceRelief=racing*treadFace*(.00023*raceGrain+.00012*raceDensity+.00012*raceBuff)*(1.+wear*.5);
-        float h=bare*(grain*.000055+micro*.000018-groove*.0024+raceRelief);
+        float h=bare*(grain*.000055+micro*.000018-groove*${tread?.kind===3?'.004':'.0024'}-sipe*.00065+stud*.0015-studSeat*.00025+raceRelief);
+        h+=snowPocket*.001;
         normal=rubberRelief(normal,h,-vViewPosition);
       `)
   }
@@ -163,20 +213,20 @@ export function finishRubber(mesh:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial
   mesh.updateWorldMatrix(true,false)
   // Car.init runs with an identity root, before axle spin/steer/suspension.
   const rest=mesh.matrixWorld.clone()
-  configure(mat,{rest,normal:new T.Matrix3().getNormalMatrix(rest),treadOnly:/tread|slick/i.test(mat.name)&&!/sidewall|tyre_sides|tire_sides/i.test(mat.name),drive:new T.Vector4(0,0,0,0),centre:new T.Vector3()})
+  configure(mat,{rest,normal:new T.Matrix3().getNormalMatrix(rest),treadOnly:/tread|slick/i.test(mat.name)&&!/sidewall|tyre_sides|tire_sides/i.test(mat.name),drive:new T.Vector4(0,0,0,0),centre:new T.Vector3(),snow:{value:0}})
   return true
 }
-export function inheritRubberFinish(original:T.MeshStandardMaterial,mat:T.MeshStandardMaterial,compound?:T.Color,tread?:{center:T.Vector3,kind:number}){
+export function inheritRubberFinish(original:T.MeshStandardMaterial,mat:T.MeshStandardMaterial,compound?:T.Color,tread?:{center:T.Vector3,kind:number},fresh=false){
   const state=finishes.get(original)
   if(!state)return false
-  configure(mat,state,compound,tread)
+  configure(mat,fresh?{...state,drive:new T.Vector4(0,0,0,0),centre:state.centre.clone(),snow:{value:0}}:state,compound,tread)
   return true
 }
 
 /** Update just the on-track material uniforms. A fitted compound inherits
  * its source state, so changing tyre never changes geometry or marks and
  * returning to the studio disables all drive-specific effects. */
-export function driveRubber(wheels:readonly {pivot:T.Group}[],tyres?:readonly {front:boolean,side:number,wear:number,scrub:number}[],wet=0,active=true){
+export function driveRubber(wheels:readonly {pivot:T.Group}[],tyres?:readonly {front:boolean,side:number,wear:number,scrub:number}[],wet=0,active=true,snow=0){
   for(const {pivot} of wheels){
     let meshes=wheelRubber.get(pivot)
     if(!meshes){meshes=[];pivot.traverse(o=>{if(o instanceof T.Mesh&&tyreMaterial(o.material.name))meshes!.push(o as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>)});wheelRubber.set(pivot,meshes)}
@@ -185,6 +235,7 @@ export function driveRubber(wheels:readonly {pivot:T.Group}[],tyres?:readonly {f
       const state=finishes.get(mesh.material)
       if(!state)continue
       state.centre.copy(pivot.position)
+      state.snow.value=active?bounded(snow):0
       state.drive.set(active?1:0,active?bounded(tyre?.wear??0):0,active?bounded(wet):0,active?bounded(tyre?.scrub??0):0)
     }
   }

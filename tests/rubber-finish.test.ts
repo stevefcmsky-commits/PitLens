@@ -6,7 +6,7 @@ import {ALL_EXTENSIONS} from '@gltf-transform/extensions'
 import {MeshoptDecoder} from 'meshoptimizer'
 import {readdirSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
-import {tyreMaterial,finishRubber,inheritRubberFinish,driveRubber} from '../src/rubber-finish.ts'
+import {tyreMaterial,finishRubber,inheritRubberFinish,driveRubber,tyreTreadKind} from '../src/rubber-finish.ts'
 
 test('rubber classification covers all eleven car wheel groups without coating metal hardware',async()=>{
  await MeshoptDecoder.ready
@@ -58,4 +58,25 @@ test('driving rubber receives independent wheel telemetry, survives compound rep
  assert.equal(left.mesh.geometry,geo)
  driveRubber([left,right],undefined,0,false)
  assert.deepEqual(a.toArray(),[0,0,0,0]);assert.deepEqual(b.toArray(),[0,0,0,0])
+})
+test('studded compound is a new tread and snow is bounded and isolated from fresh service tyres',()=>{
+ assert.deepEqual(['soft','medium','hard','intermediate','wet','snow'].map(tyreTreadKind),[0,0,0,1,2,3])
+ const pivot=new T.Group();pivot.position.set(-1,0,1)
+ const mat=new T.MeshStandardMaterial({name:'tyre_sides'})
+ const mesh=new T.Mesh(new T.SphereGeometry(.33,12,8),mat);pivot.add(mesh);assert.ok(finishRubber(mesh))
+ const fitted=mat.clone(),fresh=mat.clone()
+ const tread={center:pivot.position.clone(),kind:3}
+ assert.ok(inheritRubberFinish(mat,fitted,new T.Color('#bce8f4'),tread))
+ assert.ok(inheritRubberFinish(mat,fresh,new T.Color('#bce8f4'),tread,true))
+ const shader=(m:T.MeshStandardMaterial)=>{
+  const p={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <map_fragment>\n#include <roughnessmap_fragment>\n#include <metalnessmap_fragment>\n#include <normal_fragment_maps>'}
+  ;(m.onBeforeCompile as unknown as (shader:unknown)=>void)(p)
+  return p as typeof p&{uniforms:{rubberSnow:{value:number}}}
+ }
+ const a=shader(fitted),b=shader(fresh)
+ mesh.material=fitted;driveRubber([{pivot}],undefined,0,true,2)
+ assert.equal(a.uniforms.rubberSnow.value,1);assert.equal(b.uniforms.rubberSnow.value,0)
+ assert.match(a.fragmentShader,/metalnessFactor=mix\(metalnessFactor,.83,metalStud\)/)
+ assert.match(a.fragmentShader,/studSeat/);assert.match(a.fragmentShader,/snowPocket/)
+ driveRubber([{pivot}],undefined,0,false,1);assert.equal(a.uniforms.rubberSnow.value,0)
 })

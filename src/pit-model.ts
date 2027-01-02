@@ -1,20 +1,20 @@
 import * as T from 'three'
 import type {Car} from './car'
-import {inheritRubberFinish,tyreMaterial} from './rubber-finish'
+import {inheritRubberFinish,tyreMaterial,tyreTreadKind} from './rubber-finish'
 import {corner,corners,compounds,type Compound,ease,Service} from './service'
 
-function sidewalls(root:T.Object3D){
+function tyreMeshes(root:T.Object3D){
   const list:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>[]=[]
-  root.traverse(o=>{if(o instanceof T.Mesh&&/sidewall|tyre_sides|tire_sides/i.test(o.material.name))list.push(o)})
+  root.traverse(o=>{if(o instanceof T.Mesh&&tyreMaterial(o.material.name))list.push(o)})
   return list
 }
 // Re-colour the existing tyre print in place, preserving its letters and UVs.
-function print(mesh:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>,colour:T.Color|undefined,tread?:{center:T.Vector3,kind:number}){
+function print(mesh:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>,colour:T.Color|undefined,tread?:{center:T.Vector3,kind:number},fresh=false){
   const original=mesh.material
   const mat=mesh.material=original.clone()
   // Material.clone JSON-serialises userData. Car.pose expects a live Color.
   mat.userData.emission=mat.emissive.clone()
-  if(inheritRubberFinish(original,mat,colour,tread))return mat
+  if(inheritRubberFinish(original,mat,colour,tread,fresh))return mat
   if(!colour)return mat
   mat.onBeforeCompile=program=>{
     program.uniforms.compound={value:colour}
@@ -34,7 +34,7 @@ export function fitTyres(car:Car,compound:Compound){
     return meshes.map(mesh=>{
     const original=mesh.material
     const side=!/tread|slick/i.test(original.name)||/sidewall|tyre_sides|tire_sides/i.test(original.name)
-    const replacement=print(mesh,side?colour:undefined,compound==='wet'||compound==='intermediate'?{center:pivot.position.clone(),kind:compound==='wet'?2:1}:undefined)
+    const replacement=print(mesh,side?colour:undefined,tyreTreadKind(compound)?{center:pivot.position.clone(),kind:tyreTreadKind(compound)}:undefined)
     return ()=>{mesh.material=original;replacement.dispose()}
   })})
   return ()=>restore.forEach(fn=>fn())
@@ -54,7 +54,7 @@ export class PitModel{
   private metal=new T.MeshStandardMaterial({color:0x85929e,roughness:.32,metalness:.82})
   private graphite=new T.MeshStandardMaterial({color:0x262a31,roughness:.52,metalness:.47})
   private brass=new T.MeshStandardMaterial({color:0xd59b45,roughness:.35,metalness:.76})
-  private colour=new T.Color()
+  private freshCompound:Compound|undefined
   private wheels
   private supports:T.Mesh[]=[]
   constructor(car:Car){
@@ -104,7 +104,7 @@ export class PitModel{
       const fresh=pivot.clone()
       fresh.visible=false
       pivot.parent!.add(fresh)
-      const materials=sidewalls(fresh).map(mesh=>print(mesh,this.colour))
+      const materials=tyreMeshes(fresh).map(mesh=>({mesh,original:mesh.material,replacement:null as T.MeshStandardMaterial|null}))
       const replacement=fresh.getObjectByName('axle-spin')!
       return {pivot,spin,replacement,centre,radius,side,index,fresh,materials,axle,gun,outer,socket}
     }).sort((a,b)=>a.index-b.index)
@@ -115,7 +115,19 @@ export class PitModel{
   }
   tick(s:Service){
     const lift=.095*ease(s.lift)
-    this.colour.set(compounds[s.compound])
+    // Fresh wheels display the same tread as the installed compound, even
+    // while on the pit dolly; update only when the selection changes.
+    if(s.compound!==this.freshCompound){
+      this.freshCompound=s.compound
+      const colour=new T.Color(compounds[s.compound]),kind=tyreTreadKind(s.compound)
+      for(const {centre,materials} of this.wheels)for(const entry of materials){
+        const {mesh,original}=entry
+        entry.replacement?.dispose()
+        mesh.material=original
+        const side=!/tread|slick/i.test(original.name)||/sidewall|tyre_sides|tire_sides/i.test(original.name)
+        entry.replacement=print(mesh,side?colour:undefined,kind?{center:centre,kind}:undefined,true)
+      }
+    }
     for(const o of this.supports){o.scale.y=1+lift/.095;o.position.y=.047+lift*.5}
     for(const {pivot,spin,replacement,centre,radius,side,index,fresh,axle,gun,outer,socket} of this.wheels){
       const w=s.tyres[index],t=w.stage+w.progress
@@ -144,7 +156,7 @@ export class PitModel{
     for(const {pivot,centre,fresh,materials} of this.wheels){
       pivot.position.copy(centre);pivot.visible=true
       fresh.removeFromParent()
-      for(const mat of materials)mat.dispose()
+      for(const {replacement} of materials)replacement?.dispose()
     }
     this.rig.removeFromParent()
     this.rig.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}})
