@@ -47,13 +47,16 @@ export class Road {
       void main(){
         float x=road.x,z=abs(road.y);
         float grain=tvGrain(road,100.);
-        float mixgrain=tvNoise(road*1.2);
-        vec3 asphalt=vec3(.078,.079,.076)*(.87+.18*mixgrain+.23*(grain-.5));
+        float mixgrain=tvNoise(road*vec2(.063,.31));
+        vec3 asphalt=vec3(.085,.081,.075)*(.94+.055*mixgrain+.19*(grain-.5)+.09*(tvGrain(road,24.)-.5));
         // A faint racing groove and two narrow rubber paths: not a repeating
         // centre dash in circuit races, nor a harsh screen-space pattern.
         float ideal=.70*sin(x*.013)+.28*sin(x*.037);
         float rubber=exp(-pow((road.y-ideal-.86)*2.1,2.))+exp(-pow((road.y-ideal+.86)*2.1,2.));
-        asphalt*=1.-.17*rubber-.10*exp(-pow((road.y-ideal)*.67,2.));
+        asphalt*=1.-.23*rubber-.15*exp(-pow((road.y-ideal)*.67,2.));
+        asphalt*=.985+.045*tvNoise(road*vec2(.75,2.8));
+        float aggregate=tvNoise(road*vec2(6.,14.));
+        asphalt*=1.+.17*(aggregate-.5)*(1.-smoothstep(.16,.65,max(fwidth(road.x),fwidth(road.y))));
         vec3 color=asphalt;
         color=mix(color,vec3(.042,.045,.039)*(.84+.24*mixgrain),smoothstep(5.55,6.1,z));
         color=mix(color,tvGrass(vec2(x,road.y),day,dusk,wet),smoothstep(6.05,6.75,z));
@@ -62,8 +65,8 @@ export class Road {
         float stripe=mix(.5,step(.5,fract(x/3.)),detail);
         float dash=line(abs(mod(x+6.,12.)-6.),.65)*line(z,.043)*(1.-service);
         color=mix(color,vec3(.7,.72,.66),max(line(abs(z-4.7),.065),dash*.38*detail));
-        vec3 kerb=mix(vec3(.58,.025,.037),vec3(.64,.63,.56),stripe);
-        kerb*=.83+.17*sin((z-4.8)*48.)*detail;
+        vec3 kerb=mix(vec3(.44,.026,.031),vec3(.50,.48,.42),stripe);
+        kerb*=.94+.055*sin((z-4.8)*48.)*detail;
         color=mix(color,kerb,line(abs(z-5.17),.34));
         float spot=line(abs(mod(x+6.,12.)-6.),.13)*line(abs(z-5.74),.085);
         color+=vec3(.56,.78,1.1)*spot*detail*(1.-day);
@@ -72,7 +75,7 @@ export class Road {
         if(service>.5&&road.y<0.&&x>=12.&&x<=118.){
           float edge=line(abs(z-2.60),.06)*step(.45,fract(x/3.));
           float box=step(46.,x)*step(x,112.)*(line(abs(z-2.60),.10)+line(abs(z-4.25),.10)+line(min(abs(x-46.),abs(x-112.)),.10)*step(2.6,z)*step(z,4.25));
-          color=mix(color,vec3(.10,.65,.65),min(1.,edge+box));
+          color=mix(color,vec3(.15,.31,.32),min(1.,edge+box)*.83);
         }
         // Water film reflects the sky at shallow viewing angles. Irregular
         // patches follow road coordinates and fade out before the grass.
@@ -129,7 +132,10 @@ export class Road {
           }
         }
         // Daytime is a warmer, legible road, not a brightened night palette.
-        if(z<6.05)color*=.38+.95*day+.32*dusk;
+        if(z<6.05){
+          float lamp=exp(-pow((mod(x+32.,64.)-32.)/13.5,2.));
+          color*=.38+.95*day+.32*dusk+.46*lamp*(1.-day)*(1.-dusk*.5);
+        }
         if(z>20.)color*=.38+day*.92+dusk*.28;
         if(z<8.)color=mix(color,color*vec3(1.14,1.02,.83),dusk*.38);
         color=mix(color,tvHaze(day,dusk,wet),.77*smoothstep(75.,660.,distanceToEye));
@@ -153,7 +159,7 @@ export class Road {
     this.scenery=new TrackScenery(this.mesh)
     scene.add(this.mesh)
   }
-  weather(wet:number,service:boolean,day=1,dusk=0,sun=sunVector(14)){this.stripe.uniforms.wet.value=wet;this.stripe.uniforms.service.value=+service;this.stripe.uniforms.day.value=day;this.stripe.uniforms.dusk.value=dusk;this.stripe.uniforms.sun.value.copy(sun)}
+  weather(wet:number,service:boolean,day=1,dusk=0,sun=sunVector(14)){this.stripe.uniforms.wet.value=wet;this.stripe.uniforms.service.value=+service;this.stripe.uniforms.day.value=day;this.stripe.uniforms.dusk.value=dusk;this.stripe.uniforms.sun.value.copy(sun);this.scenery.weather(sun,day,wet)}
   sync(course:Course,x:number,z:number){
     const points=course.points
     if(this.points!==points){
@@ -186,34 +192,6 @@ export class Road {
           uv.push(dx<0?1:0,v+up*span)
         }
         index.push(k,k+1,k+2,k+2,k+1,k+3)
-      }
-      // A low guard rail follows the outer edge of fast bends. On the
-      // starting straight, pit bays face a raked grandstand across the grid.
-      const ribbon=(a:CoursePoint,b:CoursePoint,edge:number,top:number,y:number,h:number,v:number)=>{
-        const k=pos.length/3
-        for(const p of [a,b])for(const up of [0,1]){
-          const offset=up?top:edge
-          pos.push(p.x-this.origin+offset*Math.sin(p.heading),y+h*up,p.z+offset*Math.cos(p.heading))
-          uv.push(course.lap?p.at:p.at-seams[0].at+this.origin,v+9.99*up)
-        }
-        index.push(k,k+1,k+2,k+2,k+1,k+3)
-      }
-      for(let i=1;i<points.length;i++){
-        const a=points[i-1],b=points[i]
-        if(course.lap&&Math.abs(a.z)<.01&&Math.abs(a.x)<230&&!a.curve&&(!course.route.design||Math.abs(Math.sin(a.heading))<1e-7&&Math.cos(a.heading)>.99999)){
-          ribbon(a,b,-18,-18,0,5,80)
-          ribbon(a,b,-18,-18,5,3.6,80)
-          ribbon(a,b,-17.6,-17.6,8.6,.72,90)
-          ribbon(a,b,16,32,1.2,8.5,70)
-          ribbon(a,b,16,16,0,1.2,60)
-          ribbon(a,b,15,33,12,-1.8,80)
-          ribbon(a,b,15,15,12,.54,90)
-          if(i%3===0){
-            board(a,30,.16,0,10.6,29,.98)
-            board(a,17,.1,0,11.9,29,.98)
-          }
-        }
-
       }
       if(course.lap){
         const start=points[0]

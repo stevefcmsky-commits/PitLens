@@ -122,7 +122,8 @@ export class Practice {
         if(driving>.5){
           float a=atan(ray.z,ray.x),h=max(0.,ray.y);
           float horizon=exp(-h*7.5);
-          float ridge=.024+.009*sin(a*7.)+.007*sin(a*16.+2.)+.003*cos(a*33.);
+          float ridge=.034+.014*sin(a*7.)+.007*sin(a*16.+2.)+.003*cos(a*33.);
+          float farRidge=ridge+.016+.008*cos(a*5.+2.);
           vec3 sky=mix(vec3(.008,.019,.043),vec3(.16,.23,.35),horizon);
           vec3 clear=mix(vec3(.105,.28,.53),vec3(.51,.62,.70),horizon);
           sky=mix(sky,clear,day);
@@ -143,6 +144,8 @@ export class Practice {
           vec3 hills=mix(vec3(.028,.047,.054),vec3(.12,.20,.15),day);
           hills=mix(hills,tvHaze(day,dusk,wet),smoothstep(.0,.055,h)*.52);
           float edge=smoothstep(ridge-.002,ridge+.002,ray.y);
+          vec3 distant=mix(hills,tvHaze(day,dusk,wet),.69);
+          sky=mix(distant,sky,smoothstep(farRidge-.003,farRidge+.003,ray.y));
           gl_FragColor=vec4(mix(hills,sky,edge),1.);
         }else{
           gl_FragColor=vec4(base+light,1.-smoothstep(50.,155.,length(p)));

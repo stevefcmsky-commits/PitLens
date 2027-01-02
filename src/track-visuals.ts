@@ -4,7 +4,7 @@ import type {Car} from './car'
 export type TrackLight={hour:number;day:number;dusk:number;wet:number;rain:number}
 export const trackLightState='apexformTrackLight'
 export function sunVector(hour:number,target=new T.Vector3()){
-  const t=(hour-6)*Math.PI/12,alt=Math.max(.055,Math.sin(t)*.86),az=t*.84-.65
+  const t=(hour-6)*Math.PI/12,alt=Math.max(.055,Math.sin(t)*.68),az=t*.84-.65
   return target.set(-Math.cos(az)*Math.sqrt(1-alt*alt),alt,Math.sin(az)*Math.sqrt(1-alt*alt)).normalize()
 }
 // The visible solar disc and the directional illumination share the same vector.
@@ -29,7 +29,7 @@ export class CircuitLighting{
     if(this.last===k)return
     this.last=k
     const {day,dusk,wet,rain}=state,sun=sunVector(state.hour,this.sun),cloud=Math.max(wet*.42,rain*.95)
-    const direct=Math.max(.18,(2.55*day+.97*dusk)*(1-.80*cloud))
+    const direct=Math.max(.32,(2.7*day+.97*dusk)*(1-.80*cloud))
     key.color.set('#fff5df').lerp(new T.Color('#ffb47a'),dusk*.60).lerp(new T.Color('#d9e5f2'),cloud*.76)
     if(day<.08&&dusk<.1)key.color.set('#83a6db')
     key.position.copy(sun).multiplyScalar(16);key.intensity=direct
@@ -49,7 +49,7 @@ export const landGLSL=`
    float growth=tvNoise(p*.045)*.70+tvNoise(p*.19)*.30;
    float grain=tvGrain(p,29.);
    vec3 grass=mix(vec3(.035,.048,.029),vec3(.105,.151,.061),growth);
-   grass*=.89+.22*stripes+.21*(grain-.5);
+   grass*=.94+.12*stripes+.12*(grain-.5);
    return grass*(.39+.94*day+.22*dusk)*(1.-.27*wet);
  }
 `
@@ -57,7 +57,7 @@ export function raceFollowCamera(car:Car){
   const eye=new T.Vector3(),target=new T.Vector3(),heading0=car.root.rotation.y
   let heading=heading0,time=performance.now()
   return (cam:T.PerspectiveCamera,aspect:number)=>{
-    const now=performance.now(),dt=Math.min(.10,Math.max(.008,(now-time)/1000));time=now
+    const now=performance.now(),dt=Math.min(.10,Math.max(.001,(now-time)/1000));time=now
     const current=car.root.rotation.y,delta=Math.atan2(Math.sin(current-heading),Math.cos(current-heading))
     // A critically restrained follow heading; no accumulating positional lag.
     heading+=delta*(1-Math.exp(-dt*10))
