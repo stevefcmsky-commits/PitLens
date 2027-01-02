@@ -7,7 +7,7 @@ import {icon,t,toast} from './ui'
 import type {Part} from './car'
 import {photoShots,shotKeys,shotRig,referenceShots,type PhotoShot} from './photo-brief'
 const styles={
-  midnight:['#101623','#2b3546','#faf6eb','#b5d8ff'],
+  midnight:['#080808','#232220','#faf6eb','#f1f0ed'],
   dusk:['#522b31','#cc7353','#ffdcac','#ef8658'],
   ice:['#164259','#68a5bf','#caeeff','#9ecfff'],
   paper:['#f4f5f6','#fbfbfd','#fff7ed','#d1e3ff']
