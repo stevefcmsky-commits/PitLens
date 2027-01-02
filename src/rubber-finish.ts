@@ -118,10 +118,10 @@ function configure(mat:T.MeshStandardMaterial,state:RubberState,compound?:T.Colo
         // Stylized generic tread, not a scan of the supplier's mould.
         float pattern=circumference*${tread.kind===2?'18.':'16.'}+across*${tread.kind===2?'46.':'33.'}+sin(across*${tread.kind===2?'18.':'21.'})*.63;
         float slot=abs(sin(pattern));
-        float filter=max(.025,fwidth(slot));
-        float channels=1.-smoothstep(${tread.kind===2?'.24':'.13'}-filter,${tread.kind===2?'.42':'.25'}+filter,slot);
+        float aaWidth=max(.025,fwidth(slot));
+        float channels=1.-smoothstep(${tread.kind===2?'.24':'.13'}-aaWidth,${tread.kind===2?'.42':'.25'}+aaWidth,slot);
         float outside=smoothstep(.075,.14,across);
-        float branch=1.-smoothstep(${tread.kind===2?'.15':'.08'}-filter,${tread.kind===2?'.30':'.17'}+filter,abs(sin(pattern+.95+across*${tread.kind===2?'17.':'26.'})));
+        float branch=1.-smoothstep(${tread.kind===2?'.15':'.08'}-aaWidth,${tread.kind===2?'.30':'.17'}+aaWidth,abs(sin(pattern+.95+across*${tread.kind===2?'17.':'26.'})));
         float rail=1.-smoothstep(${tread.kind===2?'.009':'.004'},${tread.kind===2?'.016':'.009'},abs(across-${tread.kind===2?'.055':'.074'}));
         groove=treadFace*clamp(max(channels,branch*outside*.82)+rail*.70,0.,1.);
         diffuseColor.rgb*=1.-bare*groove*.73;`:''}
