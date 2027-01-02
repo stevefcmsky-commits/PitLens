@@ -53,6 +53,7 @@ export class Studio{
   private ports:DOMRect[]=[]
   shadow=shadowPlane()
   floor=platform()
+  readonly lights:ReturnType<typeof lighting>
   private belt=tunnelFloor()
   private showroom:ShowroomLighting
   view:Mode='studio'
@@ -129,8 +130,8 @@ export class Studio{
     this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.07
     this.renderer.setClearColor(0,0)
     this.scene.add(this.shadow,this.floor,this.belt)
-    const keys=lighting(this.scene,this.renderer)
-    this.showroom=new ShowroomLighting(this.scene,this.renderer,this.floor,keys)
+    this.lights=lighting(this.scene,this.renderer)
+    this.showroom=new ShowroomLighting(this.scene,this.renderer,this.floor,this.lights)
     this.car=new Car(team)
     this.scene.add(this.car.root)
   }
@@ -140,7 +141,7 @@ export class Studio{
     this.events()
     const resize=new ResizeObserver(()=>this.resize())
     resize.observe(this.canvas);resize.observe(this.viewport)
-    this.resize();this.draw()
+    this.resize()
     requestAnimationFrame(this.tick)
   }
   async changeCar(team:Team){await this.setFleet([team])}
@@ -173,7 +174,7 @@ export class Studio{
     this.ports=[];this.zoomAnchor=undefined;this.changed=true
   }
   resize(){
-    // IntroAssembly lowers the budget before FactoryRig snapshots its lights.
+    // The moving launch view does not need the full showroom shadow maps.
     if(Number.isFinite(this.openingPixelLimit))this.showroom.clear()
     this.ports=[]
     const w=this.canvas.clientWidth,h=this.canvas.clientHeight

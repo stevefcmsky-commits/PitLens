@@ -8,7 +8,7 @@ import {LaunchRun} from './launch-run'
 import {LaunchLights} from './launch-lights'
 import {Flyby} from './flyby'
 import {IntroAssembly} from './intro-assembly'
-import {advanceAssembly,assemblyShot} from './assembly-motion.ts'
+import type {IntroFilm} from './intro-film'
 import type {Group} from 'three'
 
 const {smootherstep}=MathUtils
@@ -32,16 +32,15 @@ export class Opening {
   private late=0
   private look={x:0,y:0,tx:0,ty:0}
   private controls=document.querySelectorAll<HTMLElement>('#bar,#dock,#overlay')
-  constructor(private s:Studio,private end:()=>void,guide:()=>void,switchLanguage:()=>void,select:PickCar,private intro?:{model:Group,progress:(p:number)=>void}){
+  constructor(private s:Studio,private end:()=>void,guide:()=>void,switchLanguage:()=>void,select:PickCar,private intro?:{model:Group,film:IntroFilm,done:()=>void}){
     const team=s.car.team
-    if(intro)this.assembly=new IntroAssembly(s,intro.model)
     this.run=new LaunchRun(team.id)
     this.lights=new LaunchLights(s.scene,team.accent)
     this.wall.className='team-wall'
     this.horizon.append(this.wall)
     this.root.id='opening'
-    this.root.dataset.state=this.assembly?'assembling':'waiting'
-    if(this.assembly){this.root.inert=true;this.root.style.setProperty('--assembly-ui','0');this.wall.style.opacity='0'}
+    this.root.dataset.state=intro?'assembling':'waiting'
+    if(intro){this.root.inert=true;this.root.style.setProperty('--assembly-ui','0');this.wall.style.opacity='0'}
     this.root.innerHTML=`<div class="brand">${logo}</div>
       <div class="launch-top">
         <button type="button" data-lang></button>
@@ -135,7 +134,7 @@ export class Opening {
     audio.onpointerdown=e=>e.stopPropagation()
     window.addEventListener('keydown',e=>{
       if(dialog?.open||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
-      if(this.assembly){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();this.finishAssembly()}return}
+      if(this.assembly||e.repeat&&e.key==='Escape')return
       if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();this.stop();return}
       if(e.target===choose||e.target===guided||e.target===skip||e.target===audio||e.target===language)return
       if(e.code==='Space'||e.key===' '||e.key==='Enter'){
@@ -150,6 +149,35 @@ export class Opening {
     window.addEventListener('hashchange',this.stop,{signal})
     s.rotating=false
     s.beforeRender=this.draw
+    if(intro){
+      // Compile the real entry view (including this driver's decals), the
+      // engine joint and the shell under the loader. Never switch canvases.
+      this.assembly=new IntroAssembly(s,intro.model)
+      s.renderer.compile(s.scene,s.camera)
+      // Prime reflective and direct passes independently. The floor uses
+      // linear output, which has a different shader from screen output.
+      for(const frame of [149,111,72,40,0]){
+        this.assemblyProgress=frame/150
+        s.draw()
+      }
+      // Rasterize the labels and glass on a priming frame under the opaque
+      // loader. Otherwise the very first reveal can stall the compositor.
+      this.root.style.setProperty('--assembly-ui','.001')
+      this.wall.style.willChange='translate, opacity'
+      this.wall.style.translate='0 52%'
+      this.wall.style.opacity='.001'
+      intro.film.reveal(this.finishAssembly)
+      let last=0,frames=0
+      const ready=(now:number)=>{
+        if(signal.aborted)return
+        // Let pending driver work drain before starting the sound clock.
+        const stable=now-last<42
+        last=now
+        if(++frames<4||(!stable&&frames<8))requestAnimationFrame(ready)
+        else intro.film.ready=true
+      }
+      requestAnimationFrame(ready)
+    }
     s.changed=true
   }
   private launch=()=>{
@@ -169,7 +197,9 @@ export class Opening {
     this.root.inert=false
     this.root.style.removeProperty('--assembly-ui')
     this.wall.style.removeProperty('opacity')
-    this.intro?.progress(1)
+    this.wall.style.removeProperty('translate')
+    this.wall.style.removeProperty('will-change')
+    this.intro?.done()
     this.intro=undefined
     this.root.dataset.assembly='1'
     this.s.changed=true
@@ -177,15 +207,15 @@ export class Opening {
   tick(dt:number){
     if(document.hidden)return false
     if(this.assembly){
-      this.assembly.pace(dt)
-      const p=advanceAssembly(this.assemblyProgress,dt)
+      if(!this.intro!.film.ready)return false
+      const p=this.intro!.film.progress()
       this.assemblyProgress=p
       this.root.dataset.assembly=String(p.toFixed(3))
-      this.root.dataset.assemblyShot=String(assemblyShot(p).index)
-      this.root.style.setProperty('--assembly-ui',String(smootherstep(p,.88,1)))
-      this.wall.style.opacity=String(smootherstep(p,.79,.985))
+      const rise=smootherstep(p,.72,.986)
+      this.root.style.setProperty('--assembly-ui',String(Math.max(.001,smootherstep(p,.846,.99))))
+      this.wall.style.opacity=String(Math.max(.001,smootherstep(p,.735,.932)))
+      this.wall.style.translate='0 '+((1-rise)*52)+'%'
       if(p>=1)this.finishAssembly()
-      else this.intro?.progress(p)
       return true
     }
     if(!this.running){
@@ -259,9 +289,6 @@ export class Opening {
     this.horizon.style.visibility=light<.001?'hidden':'visible'
     if(t>.835)document.body.style.setProperty('--return',String(smootherstep(t,.835,1)))
     this.motion.apply(this.s.camera,t,this.look.x,this.look.y)
-    if(this.assembly){
-      this.assembly.apply(this.s.camera,this.assemblyProgress)
-      // The factory rig supplies true contact shadows until the hero returns.
-    }
+    this.assembly?.apply(this.s.camera,this.assemblyProgress)
   }
 }

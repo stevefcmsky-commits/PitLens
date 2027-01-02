@@ -3,6 +3,7 @@ import {currentRoute,selectRoute} from './route-menu'
 import {Tour} from './tour'
 import {Opening} from './opening'
 import {IntroFilm} from './intro-film'
+import {loadFixtures} from './intro-assembly'
 import {setupGlass} from './glass'
 import {lastCar,rememberCar} from './entry-choice'
 import {remote} from './remote'
@@ -60,7 +61,7 @@ function switchLanguage(){
   try{localStorage.setItem('pitlens-language',document.documentElement.lang)}catch{}
   render()
 }
-function playOpening(){
+function playOpening(intro?:ConstructorParameters<typeof Opening>[5]){
   if(s.view!=='studio'||stand||opening)return
   camera('hero')
   opening=new Opening(s,()=>{opening=undefined},()=>startTour(),switchLanguage,async (next,no,signal)=>{
@@ -74,7 +75,7 @@ function playOpening(){
     setDriver(next,no)
     render()
     rememberCar(next)
-  })
+  },intro)
 }
 let garageRequest:AbortController|undefined
 async function selectCar(next:Team,keepTest=false){
@@ -645,7 +646,8 @@ async function main(){
   document.documentElement.lang=scene?(scene.language??'zh-CN'):language
   const loader=$('#loading')
   $('#load-brand').innerHTML=logo
-  const film=!scene&&!reduced?new IntroFilm(loader,()=>sound.enabled):undefined
+  const film=!scene&&!reduced?new IntroFilm(loader,sound.enabled):undefined
+  const fixtures=film?loadFixtures().catch(error=>{console.warn('Opening tools unavailable',error)}):undefined
   if(film)$('#load-skip').textContent=t('跳过','Skip')
   function stage(n:number,label:string){
     $('#load-step').textContent=label
@@ -654,6 +656,7 @@ async function main(){
   stage(1,t('准备展厅','Preparing studio'))
   // Let the first paint precede shader and environment setup.
   await new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))
+  if(film)document.body.classList.add('launching')
   s=new Studio($('#viewer'),team)
   stage(2,t('读取赛车与流场','Loading car and flow'))
   await s.init(selectPart,()=>stage(3,t('装配零部件','Assembling components')))
@@ -666,7 +669,6 @@ async function main(){
     const next=route()
     if(next&&!busy)void openScene(next)
   })
-  s.draw()
   const completeLoading=()=>{
     if(loader.classList.contains('ready'))return
     stage(4,t('装配完成','Ready'))
@@ -678,11 +680,14 @@ async function main(){
     sound.welcome()
     if(sound.waiting)navigation()
   }
-  if(reduced){loader.remove();sound.welcome();if(sound.waiting)navigation()}
-  else{
-    if(!scene){playOpening();s.draw()}
-    if(film)film.ready(completeLoading)
-    else completeLoading()
+  if(film){
+    const model=await fixtures
+    if(model)playOpening({model,film,done:completeLoading})
+    else{playOpening();s.draw();completeLoading()}
+  }else{
+    s.draw()
+    completeLoading()
+    if(reduced)loader.remove()
   }
   if(local){
     const check=()=>void sync(changed=>archive?.notify(changed))
@@ -693,7 +698,6 @@ async function main(){
 if(location.hash.startsWith('#remote/'))remote()
 else main().catch(e=>{
   console.error(e)
-  $('#load-count').textContent=''
+  $('#loading').classList.add('load-error')
   $('#load-step').textContent=t('模型加载失败，请用支持 WebGL 2 的浏览器打开，并保留同级 cars 文件夹。','Open in a WebGL 2 browser with the cars folder next to the page.')
-  $('#loading progress').remove()
 })

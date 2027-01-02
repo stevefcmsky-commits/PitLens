@@ -112,17 +112,8 @@ body:not([data-mode=studio]) #horizon:before{background:linear-gradient(#ffffff0
 #load-skip:hover{border-color:#ffffff58}
 #loading.assembling::before,#loading.assembling #load-brand{opacity:0}
 #loading.assembling.skip-visible #load-skip,#loading.assembling #load-skip:focus-visible{opacity:1;pointer-events:auto}
-/* The approved film is a local, separately cached asset. Contain on narrow
-   screens keeps the entire car visible with a matching dark surround. */
-#load-film{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none;background:#020304}
-#loading.film-visible #load-film{opacity:1}
-#loading.film-visible #load-brand{opacity:0}
-#loading.film-ready.skip-visible #load-skip,#loading.film-ready #load-skip:focus-visible{opacity:1;pointer-events:auto}
-#loading.film-waiting .intro{position:absolute;width:auto;height:auto;max-width:90vw;bottom:max(5dvh,20px);left:50%;transform:translateX(-50%);clip-path:none;white-space:normal;text-align:center;padding:7px 12px;border-radius:5px;background:#080a0c9c;color:#b6bec8;font:500 12px Barlow,sans-serif}
 #loading.ready{opacity:0;pointer-events:none;transition:opacity .4s ease}
 #loading.ready #load-skip{pointer-events:none}
-#loading.film-mode.ready{transition:opacity .30s .15s ease}
-#loading.film-mode.ready #load-film{opacity:0;transition:opacity .15s ease}
 
 @media(max-width:700px){#loading{--load-x:5vw;--load-y:14px}}
 @media(prefers-reduced-motion:reduce){#loading::before,#loading.ready{transition:none}}
