@@ -1,0 +1,314 @@
+
+/* APEXFORM — marque UI system
+   Material: near-neutral carbon, warm ivory, fine rules. Colour belongs to
+   the model, vehicle identity, measured data and explicit driving states.
+   These are DOM surfaces only; no canvas filter, scene, telemetry or input
+   geometry is changed. */
+
+/* 01 — visual tokens + editorial typography */
+:root{
+  --af-carbon:#080808;--af-rail:#101010;--af-tray:#0b0b0b;--af-raised:#191918;
+  --af-ivory:#f2efe8;--af-label:#c7c4bd;--af-muted:#9d9b96;--af-quiet:#898781;
+  --af-rule:#ffffff1b;--af-rule-strong:#f2efe747;--af-hover:#ffffff0a;
+  --af-focus:#ebe8df;--af-type:Space,PitSC,"PingFang SC","Microsoft YaHei UI",sans-serif;
+  --line:var(--af-rule);--sub:var(--af-muted);--muted:var(--af-quiet)
+}
+body{background:var(--af-carbon);color:var(--af-ivory);font-family:var(--af-type);font-weight:450}
+:where(button,select,input,textarea,summary){font-family:var(--af-type)}
+:where(button,a,select,input,textarea,summary):focus-visible{outline:1px solid var(--af-focus);outline-offset:2px}
+*{scrollbar-color:#494845 transparent}
+a{color:var(--af-label)}a:hover{color:var(--af-ivory)}
+#bar,#dock{background:var(--af-carbon);border-color:var(--af-rule)}
+#bar .utility .square{color:var(--af-label)}
+#bar nav button{color:var(--af-muted);font-weight:470}
+#bar nav button[aria-current=page]{color:var(--af-ivory)}
+#bar nav button[aria-current=page]::after,#bar nav [aria-current=page] i{background:var(--af-ivory)}
+#bar nav [data-mode=lab]::before{display:none}
+#bar nav button:hover{color:var(--af-ivory)}
+#bar nav button:active{opacity:.72}
+#bar .lang,#bar .utility{color:var(--af-label)}
+#stage .heading .team-line{color:var(--af-ivory)}
+#stage .hero .facts{color:var(--af-muted)}
+#stage .hero .facts span{color:var(--af-label)}
+#stage .hero-tours button{color:var(--af-muted)}
+#stage .hero-tours button:hover{color:var(--af-ivory)}
+.garage .identity span{color:var(--af-label)}
+.garage .identity small{color:var(--af-muted)}
+
+/* The same contemporary sans ladder works in both languages. Keep the
+   extended display type confined to car marks / meaningful instrument data. */
+#stage #panel .panel-title h2,
+#stage #panel .description h2,
+#stage[data-experiment] #panel .lab-intro h2{
+  color:var(--af-ivory);font-family:var(--af-type);font-weight:450;
+  font-style:normal;line-height:1.25;letter-spacing:.055em
+}
+#stage[data-experiment] #panel .lab-intro h2{font-size:clamp(21px,1.8vw,29px);margin-block:7px 9px}
+#stage #panel .lab-intro p,#stage #panel .description p,
+#stage #panel .component-description p,#stage #panel .lab-note,#stage #panel .note{
+  font:430 13px/1.72 var(--af-type);color:var(--af-label)
+}
+#stage #panel .lab-intro small,#stage #panel .lab-kicker,#stage #panel .eyebrow,
+#stage #panel .section-title,#stage #panel .lab-field h3{
+  color:var(--af-muted);font:500 11px/1.4 var(--af-type);letter-spacing:.1em;text-transform:uppercase
+}
+#stage #panel .lab-field h3{color:var(--af-label)}
+#stage #panel .lab-intro small::before{width:14px;height:1px;background:var(--af-muted)}
+#stage #panel .lab-field{gap:9px}
+#stage #panel :is(.label,.range,.lab-select,.online-select,.online-manual label){color:var(--af-label);font-family:var(--af-type);font-weight:450}
+#stage #panel :is(.range output,.lab-readout strong,.setup-result-head strong,.readout strong){color:var(--af-ivory);font-variant-numeric:tabular-nums}
+#stage #panel :is(.range output,.lab-readout i){font-family:Mono,monospace}
+#stage #panel .lab-readout small{font-family:var(--af-type);font-weight:450;letter-spacing:.025em;color:var(--af-muted)}
+html[lang=en] #stage :is(.lab-tabs button,.lab-field h3,.section-title,.eyebrow,.lab-kicker){letter-spacing:.075em}
+html[lang=zh-CN] #bar nav button,html[lang=zh] #bar nav button{letter-spacing:.06em}
+html[lang^=zh] #stage #panel :is(.lab-intro h2,.panel-title h2,.description h2){font-weight:450;letter-spacing:.065em}
+html[lang^=zh] #stage #panel :is(.lab-field h3,.section-title,.eyebrow,.lab-kicker){letter-spacing:.045em}
+html[lang^=zh] #stage #panel :is(.lab-intro p,.description p,.note){font-weight:430;letter-spacing:.005em}
+html[lang^=zh] #stage :is(.lab-tabs button,.lab-options button,.switch button){letter-spacing:.02em}
+
+/* 02 — continuous neutral work surface, without blue plate / card chrome. */
+#stage #panel{background:var(--af-rail);border-color:var(--af-rule)}
+#stage #panel .panel-title{background:var(--af-rail);border-color:var(--af-rule)}
+#stage #panel .panel-title h2{color:var(--af-ivory)}
+#stage #panel :is(.description,.settings,.section-title){border-color:var(--af-rule)}
+#stage #panel :is(.description,.inspection,.parts-list){color:var(--af-label)}
+#stage #panel :is(.description,.inspection,.parts-list) a{color:var(--af-label);text-decoration:underline;text-decoration-color:#ffffff42;text-underline-offset:3px}
+#stage #panel :is(.description,.inspection,.parts-list) a:hover{color:var(--af-ivory);text-decoration-color:var(--af-ivory)}
+#stage #panel :is(.soft,.layers button,.switch button){color:var(--af-label);font-family:var(--af-type);font-weight:470;border-radius:1px}
+#stage #panel .soft{background:transparent;border-color:var(--af-rule)}
+#stage #panel .soft[aria-pressed=true],#stage #panel .inspection .layers button[aria-pressed=true]{
+  color:var(--af-ivory);background:var(--af-hover);border-color:var(--af-rule-strong)
+}
+#stage #panel .inspection .layers button{color:var(--af-muted);border-bottom-color:var(--af-rule)}
+#stage #panel .inspection .layers button[aria-pressed=true]{border-bottom-color:var(--af-ivory)}
+#stage #panel .inspection .layers button[aria-pressed=true]::after,#stage #panel .switch button[aria-pressed=true]::after{
+  background:var(--af-ivory);height:1px
+}
+#stage #panel .switch{border-color:var(--af-rule);background:transparent}
+#stage #panel .switch button{background:transparent;border-color:transparent}
+#stage #panel .switch button[aria-pressed=true]{color:var(--af-ivory);background:var(--af-hover);box-shadow:none}
+#stage #panel :is(.soft,.switch button,.layers button):hover{background:var(--af-hover);color:var(--af-ivory)}
+#stage #panel .parts-list button{color:var(--af-label);border-radius:0}
+#stage #panel .parts-list button[aria-pressed=true]{background:var(--af-hover);box-shadow:inset 1px 0 var(--team)}
+#stage #panel .parts-list .nested{color:var(--af-muted);border-color:var(--af-rule)}
+#stage #panel .spec .metrics{background:var(--af-tray);border-radius:0;border-color:var(--af-rule)}
+#stage #panel .spec .metrics small,#stage #panel .mechanical-rate-limits,#stage #panel .mechanical-rate-note{color:var(--af-muted)}
+#stage #panel .engine-link{color:var(--af-ivory);background:transparent;border:0;border-bottom:1px solid var(--af-rule-strong);border-radius:0}
+#stage #panel .engine-link small{color:var(--af-muted)}
+#stage #panel .engine-link:hover{background:var(--af-hover)}
+#stage #panel .inspection .part-actions .soft[data-do=solo]{background:transparent;border-color:var(--af-rule-strong);box-shadow:none}
+#stage #panel .range input::-webkit-slider-runnable-track{height:2px;border-radius:0;background:linear-gradient(90deg,var(--team) var(--level),#343331 var(--level))}
+#stage #panel .range input::-moz-range-track{height:2px;border-radius:0;background:linear-gradient(90deg,var(--team) var(--level),#343331 var(--level))}
+#stage #panel .range input::-webkit-slider-thumb{background:var(--af-ivory)}
+#stage #panel .range input::-moz-range-thumb{background:var(--af-ivory)}
+#stage #panel .range input:focus-visible{outline:1px solid var(--af-focus);outline-offset:1px}
+#stage #panel .mechanical-rate>span{color:var(--af-label)}
+
+/* 03 — Workshop, particularly the photo studio. Every experiment inherits
+   one flat toolbar/deck/rail and all options use the same line hierarchy. */
+body[data-mode=lab]{--quiet:var(--af-muted)}
+#stage[data-experiment] :is(#lab-strip,#lab-deck,#panel){background:var(--af-rail);border-color:var(--af-rule)}
+#stage[data-experiment] :is(#lab-strip,#lab-deck){background:var(--af-tray)}
+#stage[data-experiment] #lab-strip .lab-car select{font-family:var(--af-type);font-weight:500;letter-spacing:.025em;color:var(--af-label)}
+#stage[data-experiment] #lab-strip .lab-car option{background:var(--af-rail);color:var(--af-ivory)}
+#stage[data-experiment] #lab-strip .lab-tabs button{color:var(--af-muted);font-family:var(--af-type);font-weight:450;border-radius:0;background:transparent;box-shadow:none}
+#stage[data-experiment] #lab-strip .lab-tabs button[aria-pressed=true]{
+  color:var(--af-ivory);background:none;box-shadow:inset 0 -1px var(--af-ivory)
+}
+#stage[data-experiment] #lab-strip .lab-tabs button:hover{color:var(--af-ivory);background:var(--af-hover)}
+#stage[data-experiment] #lab-strip .lab-menu{border-radius:1px;background:transparent;border-color:var(--af-rule)}
+#stage[data-experiment] #lab-strip .lab-utilities button{color:var(--af-muted);border-radius:1px}
+body[data-mode=lab] #stage :is(#panel,#lab-deck,#overlay) [data-act]:not([data-act=burst]){
+  color:var(--af-label);background:transparent;border:1px solid var(--af-rule);
+  border-radius:1px;font-family:var(--af-type);font-weight:470;letter-spacing:.015em;
+  transition:background-color .18s,color .18s,border-color .18s,opacity .18s
+}
+body[data-mode=lab] #stage :is(#panel,#lab-deck,#overlay) [data-act]:not([data-act=burst])[aria-pressed=true]{
+  color:var(--af-ivory);background:var(--af-hover);border-color:var(--af-rule-strong);
+  box-shadow:inset 0 -1px var(--af-ivory)
+}
+body[data-mode=lab] #stage :is(#panel,#lab-deck,#overlay) [data-act]:not([data-act=burst]):enabled:hover{
+  color:var(--af-ivory);background:var(--af-hover);border-color:var(--af-rule-strong)
+}
+body[data-mode=lab] #stage :is(#panel,#lab-deck,#overlay) [data-act].lab-primary{
+  color:var(--af-ivory);background:transparent;border:1px solid var(--af-rule-strong);border-bottom-color:var(--af-ivory);
+  box-shadow:none;font-weight:520
+}
+body[data-mode=lab] #stage :is(#panel,#lab-deck,#overlay) [data-act].lab-primary:hover{
+  background:#ffffff0e;border-color:var(--af-ivory);color:var(--af-ivory)
+}
+#stage[data-experiment] #panel .lab-select select,#stage[data-experiment] #panel .online-select select,
+#stage[data-experiment] #panel .online-select input,#stage[data-experiment] #panel .online-manual textarea,
+#stage[data-experiment] #lab-deck .lab-step select{
+  background:var(--af-tray);color:var(--af-label);border-color:var(--af-rule);border-radius:1px
+}
+#stage[data-experiment] :is(.lab-readout,.lab-note,.lab-transport,.lab-timeline){border-color:var(--af-rule)}
+#stage[data-experiment] .lab-timeline>div,#stage[data-experiment] .lab-step{color:var(--af-muted)}
+#stage[data-experiment] .lab-stamp b,#stage[data-experiment] .lab-scope strong{color:var(--af-ivory)}
+#stage[data-experiment] .lab-state,#stage[data-experiment] .lab-scope{color:var(--af-label)}
+#stage[data-experiment] #lab-deck .lab-transport button[data-act]{border-color:transparent;background:transparent}
+#stage[data-experiment] #lab-deck .lab-transport button[data-act=play]{
+  background:transparent;color:var(--af-ivory);border:1px solid var(--af-rule-strong);border-radius:50%
+}
+#stage[data-experiment] #lab-deck .lab-transport button[data-act=play]:hover{color:var(--af-ivory);background:var(--af-hover)}
+#stage[data-experiment=photo] #horizon{background:#050505}
+#stage[data-experiment=photo] #viewfinder{box-shadow:0 0 0 2000px #070707,inset 0 0 0 1px #ffffff22}
+/* Camera focus is a small instrument reticle, not another decorative box.
+   Keyboard focus uses a clear bottom rule; retain system outline in HC. */
+#stage[data-experiment=photo] #viewfinder i{
+  width:24px;height:24px;border:0;border-radius:0;box-shadow:none;
+  color:var(--af-ivory);filter:drop-shadow(0 0 2px #000);
+  background:linear-gradient(currentColor,currentColor) center top/1px 6px no-repeat,
+    linear-gradient(currentColor,currentColor) center bottom/1px 6px no-repeat,
+    linear-gradient(currentColor,currentColor) left center/6px 1px no-repeat,
+    linear-gradient(currentColor,currentColor) right center/6px 1px no-repeat
+}
+body[data-mode=lab] #stage[data-experiment=photo] :is(#panel,#lab-deck) button[data-act]:focus-visible{
+  outline:1px solid transparent;outline-offset:0;box-shadow:inset 0 -2px var(--af-focus);
+  border-bottom-color:var(--af-focus)
+}
+@media(forced-colors:active){body[data-mode=lab] #stage[data-experiment=photo] :is(#panel,#lab-deck) button[data-act]:focus-visible{outline:1px solid Highlight}}
+
+#stage[data-experiment=photo] #panel .photo-recipes{gap:0 10px;padding:0 0 2px}
+body[data-mode=lab] #stage[data-experiment=photo] #panel .photo-recipes button[data-act=shot]{
+  background:transparent;border:0;border-bottom:1px solid var(--af-rule);padding-inline:3px 6px;color:var(--af-label);box-shadow:none
+}
+body[data-mode=lab] #stage[data-experiment=photo] #panel .photo-recipes button[data-act=shot][aria-pressed=true]{
+  color:var(--af-ivory);background:transparent;border-bottom-color:var(--af-ivory);box-shadow:none
+}
+#stage[data-experiment=photo] .photo-recipes b{font-family:var(--af-type);font-weight:510;letter-spacing:.02em}
+#stage[data-experiment=photo] .photo-recipes small{color:var(--af-muted);font-family:var(--af-type);font-weight:430}
+#stage[data-experiment=photo] .photo-setting span{color:var(--af-muted);font-family:var(--af-type);letter-spacing:.055em}
+#stage[data-experiment=photo] #lab-deck [data-act=auto-focus]{border:0}
+#stage[data-experiment=photo] #panel button.photo-board{border-left:0;border-right:0;border-top:1px solid var(--af-rule);border-bottom:1px solid var(--af-rule-strong)}
+#stage:is([data-experiment=freeze],[data-experiment=build],[data-experiment=setup],[data-experiment=incident]) #horizon{
+  background:radial-gradient(ellipse 72% 52% at 56% 52%,#252525 0%,#111111 50%,#080808 90%)
+}
+#stage:is([data-experiment=freeze],[data-experiment=build],[data-experiment=setup],[data-experiment=incident]) #horizon:before{
+  background:radial-gradient(ellipse at 48% 25%,#ffffff09,transparent 62%)
+}
+#stage[data-experiment=build] .assembly-inspector{background:none;border:0;border-block:1px solid var(--af-rule);border-radius:0;padding-inline:0}
+#stage[data-experiment=build] .assembly-inspector :is(h3,strong,p){color:var(--af-label)}
+#stage[data-experiment=build] .component-description small{color:var(--af-muted)}
+#stage[data-experiment=setup]:not([data-setup-view=manual]) :is(.setup-results,#setup-headline){background:var(--af-tray);border-radius:0;border-color:var(--af-rule)}
+#stage[data-experiment=setup] :is(.setup-result-head small,.setup-result-head span,.setup-compare .setup-table-head,.setup-adjust p,.setup-adjust header small,.setup-inspection summary){color:var(--af-muted)}
+#stage[data-experiment=setup] .setup-adjust h3{color:var(--af-label)}
+#stage[data-experiment=setup] .setup-result-badge:not([data-tone=gain],[data-tone=loss]){background:var(--af-raised);color:var(--af-label)}
+#stage[data-experiment=setup] .setup-variants>div:first-child i{background:var(--af-raised);color:var(--af-label)}
+#stage .trial-pad button:not([data-hold=gas],[data-hold=brake]){background:var(--af-raised);border-color:var(--af-rule);color:var(--af-label);border-radius:2px}
+#stage .trial-pad button:not([data-hold=gas],[data-hold=brake])[aria-pressed=true]{background:var(--af-label);color:var(--af-carbon)}
+
+/* 04 — Wind / teardown / telemetry. Cyan and spectral values remain real
+   numerical indicators; only the blue/grey material around them is removed. */
+body[data-mode=wind] #stage #horizon{
+  background:radial-gradient(ellipse at 52% 50%,#242424,#111111 60%,#080808);
+  box-shadow:inset 0 -42px 90px #06060677
+}
+body[data-mode=wind] #stage #horizon:before{background:linear-gradient(180deg,#080808,transparent 23%,#ffffff05 61%,#ffffff0a 68%,#080808 79%)}
+body[data-mode=wind] #stage #panel .wind-panel .readout{
+  background:var(--af-tray);border-color:var(--af-rule);border-left:2px solid #76d8e7;border-radius:0
+}
+body[data-mode=wind] #stage #panel .wind-panel .readout .eyebrow{color:var(--af-muted)}
+body[data-mode=wind] #stage #panel .wind-panel .readout small{color:var(--af-muted)}
+body[data-mode=wind] #stage #panel .wind-data-jump{
+  background:transparent;border:0;border-bottom:1px solid var(--af-rule-strong);border-radius:0;color:var(--af-ivory)
+}
+body[data-mode=wind] #stage #panel .wind-data-jump:hover{background:var(--af-hover)}
+body[data-mode=wind] #stage #panel .wind-power button[aria-pressed=true]{
+  background:var(--af-hover);border-color:var(--af-rule-strong);color:var(--af-ivory)
+}
+body[data-mode=wind] #stage #panel #wake-compare{background:transparent;border-color:var(--af-rule-strong);border-radius:1px;color:var(--af-label)}
+body[data-mode=wind] #stage #panel #wake-compare[aria-pressed=true]{color:var(--af-ivory);border-color:#76d8e7;background:var(--af-hover)}
+body[data-mode=wind] #stage #panel .wind-diagnostics{background:var(--af-tray);border-color:var(--af-rule);border-radius:0}
+body[data-mode=wind] #stage #panel .wind-axis-caption,body[data-mode=wind] #stage #panel .wind-cross-axis,
+body[data-mode=wind] #stage #panel .wind-data-note,body[data-mode=wind] #stage #panel .wind-checks dt{color:var(--af-muted)}
+body[data-mode=wind] #stage #panel .wind-cross-frame{background:var(--af-carbon)}
+body[data-mode=wind] #stage #panel .wind-axis-caption button[aria-pressed=true]{background:var(--af-hover);border-color:#76d8e7;color:var(--af-ivory)}
+body[data-mode=parts] #stage #horizon{background:radial-gradient(ellipse 69% 63% at 48% 45%,#151515 0%,#080808 45%,#030303 92%)}
+body[data-mode=evo] #stage #panel :is(.race-chooser,.filter){background:var(--af-tray);border-radius:1px;border-color:var(--af-rule);color:var(--af-label)}
+body[data-mode=evo] #stage #panel .filter[aria-pressed=true]{color:var(--af-ivory);background:var(--af-hover);border-bottom-color:var(--af-ivory)}
+body[data-mode=evo] #stage #panel .filing-list button[aria-pressed=true]{background:var(--af-hover);border-radius:0;box-shadow:inset 1px 0 var(--team)}
+body[data-mode=evo] #stage .filing-card{background:#0e0e0ee6;border-radius:2px;box-shadow:none}
+body[data-mode=compare] #stage #horizon{background:radial-gradient(ellipse at center,#242424,#0c0c0c 77%)!important}
+body[data-mode=compare] #stage .comparison-bar,body[data-mode=compare] #stage .sheet-scroll thead{background:var(--af-tray)}
+body[data-mode=compare] #stage :is(.parts-choice,.compare-action,.add-car){background:transparent;border-color:var(--af-rule);border-radius:1px;color:var(--af-label)}
+body[data-mode=compare] #stage .compare-action[aria-pressed=true]{background:var(--af-hover);border-bottom-color:var(--af-ivory);color:var(--af-ivory)}
+body[data-mode=compare] #stage .add-car{color:var(--af-ivory);border-color:var(--af-rule-strong)}
+body[data-mode=compare] #stage .sheet-scroll tr>:first-child{font-family:var(--af-type);color:var(--af-label)}
+body[data-mode=telemetry] #stage .playback :is(.play,.rate){color:var(--af-ivory);background:var(--af-raised);border-radius:1px}
+body[data-mode=telemetry] #stage .playback .play{border-bottom:1px solid var(--af-ivory)}
+
+/* 05 — Race instruments preserve meaning and the new radial RPM/ERS gauge.
+   Neutral backing, warm labels, no tint applied to the track or weather. */
+#stage .race-timing,#stage #stand .instruments,#stage .online-time{
+  background:linear-gradient(135deg,#111111ed,#080808f2);border-radius:1px;box-shadow:none
+}
+#stage .race-timing :is(.race-time-head,.race-current small),#stage .online-time small{color:var(--af-muted)}
+#stage .race-time-head button[aria-pressed=true]{background:var(--af-raised);color:var(--af-ivory);border-color:var(--af-rule-strong)}
+#stage .online-position{background:linear-gradient(90deg,#090909e6,#0909098c 68%,transparent)}
+#stage .online-position>span,#stage .online-dash small,#stage .online-time .online-history span{color:var(--af-label)}
+#stage .online-count{background:#0b0b0be6}
+#stage #panel .online-status{background:var(--af-tray);border-radius:0}
+#stage #panel .online-status small,#stage #panel .online-track small,#stage #panel .online-match small,#stage #panel .online-manual p{color:var(--af-muted)}
+#stage #panel .online-track{font-family:var(--af-type);font-weight:500;color:var(--af-ivory)}
+#stage #panel .online-match strong{color:var(--af-ivory)}
+#stage .online-history span{color:var(--af-muted)}
+#stage .online-sector-grid i,#stage .online-inputs i,#stage .online-progress i{background:#77767152}
+#stage .online-revs .rev-segment:not(.lit){stroke:#77767142}
+#stage .online-ers-track{stroke:#7776714a}
+#stage .online-ers b,#stage .online-rev-head small{color:var(--af-label)}
+#stage .online-dash .online-speed :is(b,small,span){color:var(--af-ivory)}
+#stage.pursuit-driving #overlay :is(.lab-stamp,.lab-scope){background:#090909da;box-shadow:0 0 0 7px #090909da;color:var(--af-label)}
+#stage .race-pause-trigger{background:#0a0a0ad9;border-color:var(--af-rule);border-radius:1px;color:var(--af-ivory)}
+#stage .race-pause-menu{background:linear-gradient(90deg,#050505f2,#0a0a0ac9 52%,#08080870);color:var(--af-ivory)}
+#stage .race-pause-menu header span,#stage .race-pause-menu header p,#stage .race-pause-menu footer{color:var(--af-muted);font-family:var(--af-type)}
+#stage .race-pause-menu header strong{font-family:var(--af-type);font-weight:510;letter-spacing:.04em}
+#stage .race-pause-actions button{background:transparent;border-left:1px solid transparent;border-bottom:1px solid var(--af-rule);color:var(--af-label);font-family:var(--af-type);font-weight:470}
+#stage .race-pause-actions button:enabled:is(:hover,:focus-visible){background:var(--af-hover);border-left-color:var(--af-ivory);color:var(--af-ivory);outline:1px solid var(--af-focus);outline-offset:-1px}
+#stage .race-pause-actions button :is(kbd,small){color:var(--af-muted)}
+#stage .drive-input-panel{background:#101010e6;border-color:var(--af-rule);border-radius:1px}
+#stage .drive-input-panel button,#stage #stand .drive-input-panel button{background:var(--af-tray);color:var(--af-label);border-color:var(--af-rule);border-radius:1px;font-family:var(--af-type);font-weight:470}
+#stage .drive-input-panel button[aria-pressed=true],#stage #stand .drive-input-panel button[aria-pressed=true]{background:#17352b;color:#d9fae9;border-color:#48d89a}
+#stage .drive-input-status{font-family:var(--af-type)}
+
+/* 06 — overlays and dialogs use the same restrained architecture. */
+dialog,#dialog{background:var(--af-rail);color:var(--af-ivory);border-color:var(--af-rule-strong);border-radius:2px;box-shadow:0 18px 70px #0009}
+dialog::backdrop,#dialog::backdrop{background:#050505d6}
+#dialog .panel-title{background:var(--af-rail);border-color:var(--af-rule)}
+#dialog .modal :is(h2,h3){color:var(--af-ivory);font-family:var(--af-type);font-weight:510;letter-spacing:.035em}
+#dialog .modal p{color:var(--af-label);font-family:var(--af-type)}
+#dialog .share-modal input{background:var(--af-tray);border-radius:1px;border-color:var(--af-rule)}
+#dialog .share-modal .part-actions button{background:transparent;border-color:var(--af-rule-strong);color:var(--af-ivory);border-radius:1px}
+#stage #overlay .tools button.square{color:var(--af-muted)}
+#stage #overlay .tools button.square:is(:hover,:focus-visible,.on){color:var(--af-ivory)}
+#stage #overlay .views button{color:var(--af-muted)}
+#stage #overlay .views button[aria-pressed=true]{color:var(--af-ivory)}
+#stage #overlay .views[data-glass] button[aria-pressed=true] i,#stage #overlay .views[data-glass] button[aria-pressed=true]:not(:has(i))::before{background:var(--af-ivory)}
+
+/* Separate phone controller shares the same materials; the green and red
+   pedal meanings and actual steering information remain unmistakable. */
+body.remote{background:radial-gradient(ellipse at top,#1b1b1b,transparent 64%),var(--af-carbon);color:var(--af-ivory)}
+#remote header{border-color:var(--af-rule)}
+#remote #room-code{background:var(--af-tray);border-color:var(--af-rule-strong);border-radius:1px;color:var(--af-ivory)}
+#remote h1{font-family:var(--af-type);font-weight:450;letter-spacing:.045em;color:var(--af-ivory)}
+#remote p,#remote .manual-entry,#remote .join-page{font-family:var(--af-type);color:var(--af-label)}
+#remote button:not([data-pad]){background:transparent;border-color:var(--af-rule-strong);border-radius:1px;color:var(--af-label);font-family:var(--af-type);font-weight:470}
+#remote button:not([data-pad]):enabled:is(:hover,:focus-visible){color:var(--af-ivory);background:var(--af-hover)}
+#remote #invite #join{background:transparent;color:var(--af-ivory);border-bottom-color:var(--af-ivory);font-family:var(--af-type)}
+#remote button:not([data-pad])[aria-pressed=true]{color:var(--af-ivory);background:var(--af-hover);border-bottom-color:var(--af-ivory)}
+
+/* Density remains responsive. No reduced touch targets; only text rhythm. */
+@media(max-width:840px) and (min-height:551px){
+ #stage[data-experiment] #panel .lab-intro h2{font-size:20px;margin-block:3px 6px}
+ #stage #panel .lab-intro p,#stage #panel .description p,#stage #panel .note,#stage #panel .lab-note{font-size:12px;line-height:1.55}
+ #stage #panel .lab-field h3{font-size:11px}
+}
+@media(max-height:550px){
+ #stage[data-experiment] #panel .lab-intro h2{font-size:18px;margin-block:3px 5px}
+ #stage #panel .lab-intro p,#stage #panel .description p,#stage #panel .note,#stage #panel .lab-note{font-size:11px;line-height:1.55}
+ #stage #panel .lab-field{gap:6px}
+ #stage #panel .lab-field h3{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){body[data-mode=lab] #stage :is(#panel,#lab-deck,#overlay) [data-act],#bar nav button{transition:none}}
+@media(forced-colors:active){#stage #panel :is(.switch button,.layers button)[aria-pressed=true],#stage #lab-strip .lab-tabs button[aria-pressed=true]{outline:1px solid Highlight}}
+
