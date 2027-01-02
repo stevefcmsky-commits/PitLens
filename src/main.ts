@@ -57,7 +57,6 @@ function startTour(page=1){
   if(stand||opening||tour||s.view!=='studio')return
   freeView=false
   tour=new Tour(s,page,(action,key)=>{
-    if(action==='open'&&tour?.page===1){tour.next();return}
     closeTour()
     if(action==='open'){
       if(!key)void change('parts')

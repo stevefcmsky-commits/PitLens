@@ -5,7 +5,7 @@ const current=async n=>p.waitForSelector('[data-chapter="'+n+'"][aria-current=st
 async function bounds(){
  const bad=await p.evaluate(()=>{
    const box=s=>document.querySelector('#tour '+s).getBoundingClientRect()
-   const article=box('article'),panel=box('.tour-controls'),title=box('h2'),open=box('[data-tour=open]')
+   const article=box('article'),panel=box('.tour-controls'),title=box('h2'),open=box('.tour-primary')
    return [article.bottom>panel.top+1,article.top<box('header').bottom,open.top<title.bottom&&open.left<title.right&&open.bottom>title.top,title.right>innerWidth].some(Boolean)
  })
  assert.equal(bad,false,'Tour text must clear its controls')

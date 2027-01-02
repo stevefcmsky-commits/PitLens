@@ -170,10 +170,15 @@ export class Tour{
         if(this.progress>=this.end-.001)this.move(0,true)
         this.target=this.progress
         this.play(!this.playing)
-      }else if(action==='prev'||action==='next')this.move(Math.round(this.target)+(action==='prev'?-1:1))
+      }else if(action==='advance')this.move(this.index+1)
+      else if(action==='prev'||action==='next')this.move(Math.round(this.target)+(action==='prev'?-1:1))
       else if(b.dataset.chapter)this.move(+b.dataset.chapter)
       sound.click('switch')
     },{signal})
+    // Chromium may retain :focus-visible when an already focused range is
+    // dragged. Pointer drag hides the ring; keyboard use or refocus restores it.
+    this.range.addEventListener('pointerdown',()=>this.range.classList.add('pointer'),{signal})
+    this.range.addEventListener('blur',()=>this.range.classList.remove('pointer'),{signal})
     this.range.oninput=()=>this.move(this.range.valueAsNumber,true)
     this.range.onchange=()=>{if(Math.abs(Math.round(this.target)-this.target)<.045)this.move(Math.round(this.target))}
     this.root.addEventListener('wheel',e=>{
@@ -200,6 +205,7 @@ export class Tour{
     }
     window.addEventListener('keydown',e=>{
       if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return
+      if(document.activeElement===this.range)this.range.classList.remove('pointer')
       if(e.key==='Escape'){this.leave('exit')}
       else if(['ArrowRight','ArrowDown','PageDown'].includes(e.key))this.move(Math.round(this.target)+1)
       else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key))this.move(Math.round(this.target)-1)
@@ -210,15 +216,21 @@ export class Tour{
   }
   private caption(index:number){
     const p=this.pages[index]
-    const keepFocus=document.activeElement===this.paper.querySelector('button')
+    const focused=this.paper.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.tour:undefined
     this.index=index
     this.root.dataset.stop=p.key
     this.backdrop.textContent=index===0?String(sampleLap(this.s.car.team).number):p.key.toUpperCase()
     this.backdrop.style.setProperty('--letters',String(this.backdrop.textContent.length))
+    const last=index===this.end
+    const primary=last?t('进入部件拆解','Open parts viewer'):index===0?t('沿车身探索','Explore the car'):
+      t('下一章：','Next: ')+this.pages[index+1].name
     this.paper.innerHTML=`<div><small>${p.kicker}</small><h2>${p.title}</h2><p>${p.text}</p>
       <dl><dt>${p.caption}</dt><dd>${p.datum}</dd></dl></div>
-      <button data-tour="open">${p.part?t('细看部件','Inspect part'):index===0?t('沿车身探索','Explore the car'):t('进入拆解','Open parts')} ${icon('ArrowUpRight',17)}</button>`
-    if(keepFocus)this.paper.querySelector('button')!.focus({preventScroll:true})
+      <div class="tour-actions">
+        <button class="tour-primary" data-tour="${last?'open':'advance'}">${primary} ${icon(last?'ArrowUpRight':'ArrowRight',17)}</button>
+        ${p.part?'<button class="tour-secondary" data-tour="open">'+t('细看部件','Inspect part')+' '+icon('ArrowUpRight',15)+'</button>':''}
+      </div>`
+    if(focused)(this.paper.querySelector<HTMLButtonElement>('.tour-actions [data-tour="'+focused+'"]')??this.paper.querySelector<HTMLButtonElement>('.tour-primary'))!.focus({preventScroll:true})
     this.root.querySelector('.tour-count b')!.textContent=pad(index+1)
     this.controls.forEach((b,i)=>b.setAttribute('aria-current',i===index?'step':'false'))
     this.root.querySelector<HTMLButtonElement>('[data-tour=prev]')!.disabled=index===0
@@ -267,7 +279,6 @@ export class Tour{
     this.seek(Math.abs(gap)<.0006?this.target:this.progress+clamp(gap*(1-Math.exp(-dt*6)),-dt*1.55,dt*1.55))
     return true
   }
-  next(){this.move(this.index+1)}
   dispose(){
     this.grid?.abort();this.grid=undefined
     this.events.abort()

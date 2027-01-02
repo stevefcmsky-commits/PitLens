@@ -28,7 +28,7 @@ body.touring #horizon:before{background:radial-gradient(ellipse 46% 15% at 68% 6
 #tour header button:hover svg{transform:translateY(-2px)}
 #tour [data-tour=share]{width:36px}
 #tour article{position:absolute;left:var(--gutter);top:47%;transform:translateY(-50%);width:min(25vw,410px)}
-#tour article>div{animation:tour-copy .45s cubic-bezier(.18,.82,.28,1) both}
+#tour article>div:first-child{animation:tour-copy .45s cubic-bezier(.18,.82,.28,1) both}
 @keyframes tour-copy{from{opacity:.08;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 #tour article small{display:flex;align-items:center;gap:10px;color:#c4c9cf;font:var(--mono-face);font-size:clamp(10px,.83vw,14px);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
 #tour article small:before{content:"";height:14px;width:4px;background:var(--team);transform:skew(-16deg)}
@@ -38,10 +38,15 @@ body.touring #horizon:before{background:radial-gradient(ellipse 46% 15% at 68% 6
 #tour dl{margin:0 0 clamp(18px,4dvh,46px);padding-top:14px;border-top:1px solid var(--rule);display:flex;align-items:center;justify-content:space-between;gap:10px}
 #tour dt{font-size:12px;color:#a2a9b1}
 #tour dd{font-size:clamp(14px,1.13vw,20px);margin:0;font-weight:600;white-space:nowrap;letter-spacing:.018em}
-#tour [data-tour=open]{background:#f7f7f5;color:#0b0c0f;padding:0 22px;height:46px;gap:18px;font-weight:600;border-radius:30px;transition:transform .3s cubic-bezier(.18,1.32,.34,1)}
-#tour [data-tour=open]:active{transform:scale(.965);transition-duration:90ms}
-#tour [data-tour=open] svg{transition:transform .3s}
-#tour [data-tour=open]:hover svg{transform:translate(2px,-2px)}
+#tour .tour-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+#tour .tour-primary{background:#f7f7f5;color:#0b0c0f;padding:0 20px;height:46px;gap:12px;font-weight:600;border-radius:30px;transition:transform .3s cubic-bezier(.18,1.32,.34,1)}
+#tour .tour-primary:active{transform:scale(.965);transition-duration:90ms}
+#tour .tour-actions button svg{transition:transform .3s}
+#tour .tour-primary:hover svg{transform:translateX(3px)}
+#tour[data-stop=parts] .tour-primary:hover svg,#tour .tour-secondary:hover svg{transform:translate(2px,-2px)}
+#tour .tour-secondary{height:38px;gap:5px;color:#c4c9cf;font-size:13px;font-weight:500;padding:0 1px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffffff40}
+#tour .tour-secondary:hover{color:#fff;text-decoration-color:var(--ink)}
+#tour .tour-actions button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .tour-controls{position:absolute;bottom:max(3.5dvh,env(safe-area-inset-bottom),10px);left:var(--gutter);right:var(--gutter);cursor:default}
 .tour-steps{display:flex;align-items:center;gap:10px}
 .tour-steps button{height:42px;min-width:42px;border-radius:50%;border:1px solid var(--rule)}
@@ -57,7 +62,7 @@ body.touring #horizon:before{background:radial-gradient(ellipse 46% 15% at 68% 6
 .tour-track:after{height:2px;transform:scaleX(var(--chapter));transform-origin:left;background:var(--ink)}
 .tour-track div{position:absolute;width:5px;height:16px;left:calc(var(--chapter) * 100%);background:var(--ink);box-shadow:0 0 11px var(--team);transform:translateX(-50%);z-index:1}
 .tour-track input{width:100%;height:100%;margin:0;cursor:ew-resize;position:absolute;inset:0;opacity:0;z-index:2}
-.tour-track:focus-within{outline:1px solid #b2d7fc}
+.tour-track:has(input:focus-visible:not(.pointer)) div{outline:2px solid var(--ink);outline-offset:3px;box-shadow:0 0 14px 3px var(--team)}
 .tour-nav{display:flex;align-items:center;justify-content:space-between;position:relative;height:32px}
 .tour-nav button{position:absolute;left:calc(var(--index)*20%);transform:translateX(-50%);font-size:13px;letter-spacing:.06em;color:#949ba4;height:36px;font-weight:500}
 .tour-nav button:before{content:"";position:absolute;width:1px;height:6px;background:#ffffff4a;bottom:100%;left:50%}
@@ -90,13 +95,15 @@ body.touring #horizon:before{background:radial-gradient(ellipse 46% 15% at 68% 6
   #tour .tour-car-action{padding:5px 7px}
   #tour .tour-car-action svg{width:14px;height:14px}
   #tour header button{gap:5px}
-  #tour article{top:55%;transform:none;width:auto;right:var(--gutter)}
+  #tour article{top:auto;bottom:max(108px,calc(env(safe-area-inset-bottom) + 98px));transform:none;width:auto;right:var(--gutter)}
   #tour article small{font-size:10px;letter-spacing:.1em}
   #tour h2,#tour[data-stop=car] h2{font-size:clamp(27px,min(8.6vw,5.8dvh),62px);line-height:1.1;margin:9px 0 0}
-  #tour h2{max-width:calc(100% - 128px)}
+
   #tour article p{font-size:clamp(13px,min(3.45vw,1.75dvh),18px);line-height:1.6;margin:12px 0 14px;max-width:none}
   #tour dl{padding-top:9px;margin-bottom:0}
-  #tour [data-tour=open]{position:absolute;top:16px;right:0;padding:0 14px;gap:6px;height:36px;font-size:12px}
+  #tour .tour-actions{margin-top:12px;gap:10px 14px}
+  #tour .tour-primary{padding:0 14px;gap:6px;height:36px;font-size:12px}
+  #tour .tour-secondary{height:36px;font-size:12px}
   .tour-print{left:50%;top:26%;font-size:min(38dvh,calc(150vw / var(--letters)))}
   .tour-controls{bottom:max(10px,env(safe-area-inset-bottom))}
   .tour-guide{display:none}
@@ -112,7 +119,7 @@ body.touring #horizon:before{background:radial-gradient(ellipse 46% 15% at 68% 6
   #tour header{gap:7px}
 }
 @media(max-aspect-ratio:107/100) and (max-height:730px){
-  #tour article{top:51%}
+  #tour article{bottom:max(103px,calc(env(safe-area-inset-bottom) + 93px))}
   #tour dl{display:none}
   #tour article p{font-size:13px;line-height:1.55}
   #tour h2,#tour[data-stop=car] h2{font-size:26px}
@@ -123,7 +130,9 @@ body.touring #horizon:before{background:radial-gradient(ellipse 46% 15% at 68% 6
   #tour article p{font-size:12px;line-height:1.55;margin:8px 0}
   #tour dl,.tour-guide{display:none}
   #tour h2,#tour[data-stop=car] h2{font-size:6.2dvh;margin-top:6px}
-  #tour [data-tour=open],.tour-steps button{height:32px;font-size:12px;min-width:32px}
+  #tour .tour-actions{gap:5px 8px}
+  #tour .tour-primary,.tour-steps button{height:32px;font-size:12px;min-width:32px;padding:0 10px}
+  #tour .tour-secondary{height:28px;font-size:11px}
   .tour-nav{height:18px}.tour-nav button{height:24px;font-size:11px}
   .tour-track{height:22px}
 }
@@ -134,5 +143,5 @@ body.touring #horizon:before{background:radial-gradient(ellipse 46% 15% at 68% 6
   #tour dd{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){
-  #tour article>div,.hero-tours .tour-link svg,#tour button,#tour button svg{transition:none;animation:none}
+  #tour article>div:first-child,.hero-tours .tour-link svg,#tour button,#tour button svg{transition:none;animation:none}
 }
