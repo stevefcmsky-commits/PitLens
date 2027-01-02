@@ -1,4 +1,5 @@
 import {Controls,challengeDeck,startButton,record} from './challenge'
+import {Vector3} from 'three'
 import {Rescue,tasks,type Task} from './rescue'
 import {sound} from './sound'
 import {Chassis} from './chassis'
@@ -16,7 +17,54 @@ export class Incident implements Experiment{
   private target=0
   private tolerance=0
   private faultName(id:Fault){
-    return id==='brake'?t('后制动失压','Brake leak'):id==='wing'?t('前翼脱落','Wing loss'):id==='tyre'?t('右前爆胎','Puncture'):t('底板受损','Floor')
+    return ({
+      wing:t('右前翼脱落','Front wing tip'),
+      'rear-wing':t('尾翼整体脱落','Rear wing loss'),
+      tyre:t('右前爆胎','RF puncture'),
+      floor:t('底板刮碰','Floor strike'),
+      brake:t('后制动失压','Rear brake leak'),
+      suspension:t('右前悬挂塌陷','RF suspension'),
+      drivetrain:t('传动系统卡死','Drivetrain jam')
+    })[id]
+  }
+  private faultMechanism(){
+    return ({
+      wing:t('失去右前翼片 → 前轴下压力下降、产生非对称气动阻力。观察碳纤维碎片的初速度、翻滚和地面撞击。','Right front tip separates: front load falls and asymmetric drag generates yaw. Track its inherited release speed, tumble and ground contacts.'),
+      'rear-wing':t('尾翼整体失效 → 后轴下压力骤降，气动平衡前移。失去后部抓地，高速制动可能失稳。','Rear assembly detaches: rear load collapses and aero balance shifts forward. Reduced rear grip compromises high-speed braking stability.'),
+      tyre:t('轮胎快速失压 → 有效半径及抓地力降低；右前轮承受较大阻滞力与滑移。','Rapid pressure loss reduces radius and grip; drag and slip on the failed right-front contact create a yaw imbalance.'),
+      floor:t('底板触地 → 车身振动、局部下压力下降。制动时可用的轮胎法向载荷减少。','Floor strike perturbs heave and reduces ground-effect load, leaving less tyre grip during braking.'),
+      brake:t('后制动回路压力持续衰减 → 前轴承担主要制动；同样的踏板输入产生更长制动距离。','Rear hydraulic pressure bleeds down: more braking is carried by the front axle, raising stopping distance for the same input.'),
+      suspension:t('右前轮支撑失效 → 法向载荷转移、轮端高度下降并产生前束偏差，转向会受到干扰。','Right-front support failure redistributes vertical load, drops the corner and induces toe error, disturbing lateral control.'),
+      drivetrain:t('传动系统卡死 → 后轮在没有制动踏板输入时也承受反扭矩；观察持续的后轮滑移。','Drivetrain jam applies resisting torque at the rear axle independently of pedal input. Observe rear-wheel slip even with the pedal released.')
+    })[this.fault]
+  }
+  private failureStats(){
+    const wing=this.fault==='wing'||this.fault==='rear-wing'
+    if(wing)return field(t('脱落部件 · 刚体','Detached rigid body'),
+      '<div class="lab-readout">'+stat('debris-speed',t('对地速度','Ground speed'),'km/h')+
+      stat('debris-spin',t('翻滚角速度','Tumble'),'rpm')+stat('debris-distance',t('与车距离','Separation'),'m')+
+      stat('debris-hits',t('总碰撞次数','Contacts'),'')+stat('debris-impact',t('最大接触速度','Peak impact'),'m/s')+
+      stat('debris-car',t('再碰车身','Car contacts'),'')+'</div>'+
+      note('碎片按固定步长积分：实际模型凸支撑点、近似转动惯量、重力、二次气动阻力和接触摩擦。车身碰撞代理只影响碎片，不反向施力给赛车。质量和阻力系数为教学近似。','Fixed-step rigid-body integration uses sampled mesh support points, approximate inertia, gravity, quadratic drag and contact friction. The moving-car collision proxy affects debris only, not the vehicle. Mass and drag coefficients are illustrative.'))
+    const extra=this.fault==='suspension'?stat('support',t('右前支撑系数','RF support'),'%')+stat('toe',t('前束偏差','Toe error'),'°'):
+      this.fault==='drivetrain'?stat('jam',t('后轴等效阻力','Axle resistance'),'N')+stat('rear-lock',t('最大后轮滑移','Rear slip'),'%'):
+      this.fault==='brake'?stat('rear-pressure',t('后回路压力','Rear pressure'),'%')+stat('rear-lock',t('最大后轮滑移','Rear slip'),'%'):
+      this.fault==='tyre'?stat('radius',t('有效滚动半径','Rolling radius'),'%')+stat('front-slip',t('右前滑移','RF slip'),'%'):
+      stat('loss',t('故障发展','Damage progression'),'%')+stat('balance',t('气动前轴占比','Aero front share'),'%')
+    return field(t('故障状态','Failure state'),'<div class="lab-readout">'+extra+'</div>')
+  }
+  private paintFailure(f:PathSample){
+    const panel=this.ui.panel
+    const value=(id:string,v:number,d=0)=>textAt(panel.querySelector('[data-stat='+id+']'),v.toFixed(d))
+    value('support',f.frontSupport*100);value('toe',f.toe*180/Math.PI,1)
+    value('jam',f.drivetrainDrag);value('rear-lock',Math.max(0,f.markRR,f.markRL)*100)
+    value('rear-pressure',f.rearPressure*100)
+    value('radius',(1-.2*f.loss)*100);value('front-slip',Math.max(0,f.slip)*100)
+    value('loss',f.loss*100);value('balance',f.balance,1)
+    const body=this.effects.debris
+    for(const [id,num,d] of [['speed',body?.speed,0],['spin',body?.spin,0],['distance',body?.separation,2],['hits',body?.hits,0],['impact',body?.impact,2],['car',body?.carHits,0]] as const){
+      textAt(panel.querySelector('[data-stat=debris-'+id+']'),num===undefined?'–':num.toFixed(d))
+    }
   }
   private envName(id:Environment){
     return id==='dry'?t('干地','Dry'):id==='wet'?t('湿地','Wet'):id==='patch'?t('右侧积水','Puddle'):t('阵风','Gust')
@@ -26,6 +74,7 @@ export class Incident implements Experiment{
   }
   private controls?:Controls
   private review=false
+  private follow=false
   private speed:number
   private fault:Fault
   private reaction:number
@@ -49,6 +98,7 @@ export class Incident implements Experiment{
     this.fault=choice(p,'fault',faults,'wing')
     this.environment=choice(p,'weather',environments,'dry')
     this.task=choice(p,'task',tasks,'save')
+    this.follow=p.get('follow')==='1'&&(this.fault==='wing'||this.fault==='rear-wing')
     this.reaction=numeric(p,'delay',520,180,1100)
     this.pace=choice(p,'rate',speeds,'.25')
     this.repeat=p.get('loop')!=='0'
@@ -72,16 +122,38 @@ export class Incident implements Experiment{
     this.effects?.dispose()
     this.effects=new IncidentEffects(this.ui.s,this.fault,this.path)
   }
-  settings(){return {weather:this.environment,task:this.task,kmh:this.speed,fault:this.fault,delay:this.reaction,rate:this.pace,loop:+this.repeat,ms:Math.round(this.ms),stop:+!this.playing,free:+this.free,run:+this.travel.toFixed(4)}}
+  settings(){return {weather:this.environment,task:this.task,kmh:this.speed,fault:this.fault,delay:this.reaction,rate:this.pace,loop:+this.repeat,ms:Math.round(this.ms),stop:+!this.playing,free:+this.free,follow:+this.follow,run:+this.travel.toFixed(4)}}
   reset(){
     const s=this.ui.s
     s.setView('hero')
     // The failed tyre and endplate are on the driver's right (-Z).
     Object.assign(s.desired,{yaw:-2.38,elevation:.35,zoom:.93})
     Object.assign(s.rig,s.desired)
+    this.setFollow(this.follow)
+  }
+  private setFollow(active:boolean){
+    const s=this.ui.s
+    this.follow=active&&(this.fault==='wing'||this.fault==='rear-wing')
+    if(this.follow){
+      s.fixedCamera=(camera,aspect)=>{
+        const at=this.frame&&this.effects.debrisPosition(this.frame)
+        if(!at)return
+        const scale=this.fault==='rear-wing'?1.45:.76
+        camera.near=.018;camera.far=120
+        camera.fov=aspect<1?48:39
+        camera.position.copy(at).add(new Vector3(2.25,1.18,-2.65).multiplyScalar(scale))
+        camera.lookAt(at.x,Math.max(.10,at.y),at.z)
+      }
+    }else{
+      s.fixedCamera=undefined
+      this.road.follow(0)
+    }
+    this.ui.panel.querySelector('[data-act=debris-camera]')?.setAttribute('aria-pressed',String(this.follow))
+    s.changed=true
   }
   private startTrial(){
     this.controls?.dispose()
+    this.setFollow(false)
     const {s,deck}=this.ui
     const front=s.car.specimen('front-wheels')!.center,rear=s.car.specimen('rear-wheels')!.center
     const run=new Recovery(this.speed,this.fault,rear.x-front.x,2*Math.abs(front.z),2*Math.abs(rear.z),rear.x,this.environment)
@@ -123,7 +195,7 @@ export class Incident implements Experiment{
        ${stat('pedal',t('制动','Brake'),'%')}${stat('g',t('减速度','Deceleration'),'g')}
        ${stat('lock',t('抱死时长','Lock-up'),'s')}${stat('temp',t('右前胎温','RF tread'),'°C')}</div>
        <div class="trial-bar"><i></i></div><div class="trial-detail"></div>`+
-      note('A / D 或方向键转向，S 或空格制动。手柄使用左摇杆和左扳机。评分考虑反应、偏移、制动距离和抱死。','A/D or arrows to steer, S or Space to brake. Gamepad uses left stick and LT. Score includes reaction, deviation, distance and lock-ups.')
+      this.failureStats()+note('A / D 或方向键转向，S 或空格制动。手柄使用左摇杆和左扳机。评分考虑反应、偏移、制动距离和抱死。','A/D or arrows to steer, S or Space to brake. Gamepad uses left stick and LT. Score includes reaction, deviation, distance and lock-ups.')
     deck.innerHTML=challengeDeck(false)
     panel.scrollTop=0
     if(r.result)this.finish()
@@ -134,6 +206,7 @@ export class Incident implements Experiment{
     const r=this.trial!,f=this.frame=r.run.last
     this.ms=this.end=r.time
     this.setPose(f)
+    this.paintFailure(f)
     const value=(id:string,n:string)=>textAt(panel.querySelector('[data-stat='+id+']'),n)
     value('reaction',r.reaction<0?'–':String(r.reaction))
     value('run',r.distance.toFixed(1));value('offset',f.z.toFixed(2));value('yaw',(f.yaw*180/Math.PI).toFixed(1))
@@ -193,6 +266,7 @@ export class Incident implements Experiment{
     hud.innerHTML=`<div class="lab-stamp"><div class="lab-state"></div><b id="garage-status"></b></div><div class="lab-scope"><strong id="garage-kmh"></strong>KM/H</div><div class="lab-hint" id="brake-status"></div>`
     panel.innerHTML=heading('05   /   INCIDENT',t('事故模拟','Incident study'),t('选择故障和反应时间。自动演示会跑到停车，试跑时由你选择触发时机。','Watch the complete stop or start a free run and choose when the failure happens.'))+
       field(t('故障类型','Failure'),buttons('fault',faults.map(f=>[f,this.faultName(f)]),this.fault))+
+      '<p class="lab-note">'+this.faultMechanism()+'</p>'+((this.fault==='wing'||this.fault==='rear-wing')?action('debris-camera',t('跟拍碎片','Follow debris'),'Camera',this.follow):'')+
       field(t('赛道条件','Track'),buttons('weather',environments.map(e=>[e,this.envName(e)]),this.environment))+
       field(t('救车目标','Challenge'),buttons('task',tasks.map(a=>[a,this.trialName(a)]),this.task))+
       startButton(t('挑战救车','Try a recovery'))+
@@ -203,6 +277,7 @@ export class Incident implements Experiment{
       ${stat('a',t('横向偏移','Lateral shift'),'m')}${stat('b',t('偏航角','Yaw'),'°')}
       ${stat('distance',t('故障后行程','Since impact'),'m')}${stat('decel',t('减速度','Deceleration'),'g')}</div>`+
       `<div class="lab-options">${action('loop',t('循环演示','Auto repeat'),undefined,this.repeat)}${action('reset',t('重演','Restart'),'RotateCcw')}</div>`+
+      this.failureStats()+
       note('按模型轴距与轮距推演，质量假设为 806 kg。制动、抓地力与损伤参数为演示设定，非真实事故重建。','Estimated from model dimensions, assumed 806 kg mass and illustrative grip and damage. Not a reconstruction of an actual crash.')
     deck.innerHTML=`<button data-act="play"></button>
       <label class="lab-timeline"><div><output></output><span></span></div><input aria-label="ms" type="range" data-dial="ms" min="0" max="${this.end}"></label><button data-act="free"></button>`
@@ -252,17 +327,22 @@ export class Incident implements Experiment{
   private setPose(f:PathSample){
     const {s}=this.ui
     const flat=this.fault==='tyre'?f.loss:0
-    this.chassis.frontRightDrop=flat*.081
+    const collapse=this.fault==='suspension'?f.loss:0
+    this.chassis.frontRightDrop=flat*.081+collapse*.132
     this.chassis.heave=f.compression*.00078+flat*.009-f.vertical*.42
-    this.chassis.roll=-.017*flat+f.vertical*.46+Math.max(-.022,Math.min(.022,f.rate*f.v*.00071))
+    this.chassis.roll=-.017*flat-.029*collapse+f.vertical*.46+Math.max(-.022,Math.min(.022,f.rate*f.v*.00071))
     this.chassis.pitch=Math.min(.014,f.decel*.00031)+flat*.007
     s.car.steer(-f.steer/.3)
+    if(collapse)for(const w of s.car.wheels)if(w.pivot.position.x<0&&w.pivot.position.z<0){
+      w.pivot.rotation.y+=f.toe;if(w.brake)w.brake.rotation.y=w.pivot.rotation.y
+    }
     s.changed=true
   }
   private pose(){
     const {s}=this.ui,f=this.frame
     this.road.update(f.x+this.travel,s.rig.elevation>0)
     this.road.shift(-f.z)
+    this.road.follow(this.follow?this.effects.debrisPosition(f)?.x??0:0)
     const at=f.x-this.path[faultTime/sampleMs].x
     this.road.lane(this.free?0:f.x,this.environment==='patch'?2:this.environment==='wet'?1:0,this.target-at,
       this.trial?.waiting||this.free?0:this.tolerance)
@@ -274,6 +354,7 @@ export class Incident implements Experiment{
     s.car.root.rotation.y=s.shadow.rotation.y=f.yaw
     s.car.root.updateMatrixWorld(true)
     this.effects.update(f,this.ms)
+    this.paintFailure(f)
   }
   private restart(){
     this.ms=this.cooldown=this.travel=0
@@ -290,6 +371,7 @@ export class Incident implements Experiment{
       return
     }
     if(this.trial)return
+    if(id==='debris-camera'){this.setFollow(!this.follow);return}
     if(id==='task'){this.task=value as Task;setPressed(this.ui.panel,id,value);return}
     if(id==='weather'){
       this.environment=value as Environment
@@ -303,7 +385,7 @@ export class Incident implements Experiment{
       this.playing=true;this.cooldown=0
     }
     if(id==='fault'||id==='reset'){
-      if(id==='fault'){this.fault=value as Fault;this.rebuild()}
+      if(id==='fault'){this.setFollow(false);this.fault=value as Fault;this.rebuild()}
       if(id==='reset')this.free=false
       this.restart();this.render();return
     }
@@ -353,6 +435,7 @@ export class Incident implements Experiment{
     const {s}=this.ui
     this.controls?.dispose()
     if(this.trial)sound.stopEngine()
+    this.setFollow(false)
     this.effects.dispose();this.road.dispose();this.chassis.dispose()
     s.car.root.rotation.y=s.shadow.rotation.y=0
   }

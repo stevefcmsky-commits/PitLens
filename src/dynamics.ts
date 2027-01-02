@@ -25,7 +25,8 @@ export class Dynamics {
   draft=0
   // Optional straight-line test rig. Loads and resistance are in N.
   testRig?:{down:number,balance:number,drag:number,flat:number,offsetDrag:number,
-    wet?:boolean,patch?:boolean,crosswind?:number,rearPressure?:number,rollMoment?:number}
+    wet?:boolean,patch?:boolean,crosswind?:number,rearPressure?:number,rollMoment?:number,
+    frontRightSupport?:number,frontRightToe?:number,rearBrakeExtra?:number}
   driveForce=0
   rearBrake=0
   compound:Compound='soft'
@@ -82,7 +83,7 @@ export class Dynamics {
     const roll=mass*this.ay*cgHeight+(rig?.rollMoment??0)
     const brakeDemand=brake*(15900+.73*down+46*speed)
     const bias=clamp(this.brakeBias,.52,.65)-.05*clamp(u/85)
-    const requestF=brakeDemand*bias,requestR=brakeDemand*(1-bias)*(rig?.rearPressure??1)+(u>0?overrun:0)*(1-.72*brake)
+    const requestF=brakeDemand*bias,requestR=brakeDemand*(1-bias)*(rig?.rearPressure??1)+(u>0?overrun:0)*(1-.72*brake)+(rig?.rearBrakeExtra??0)
     const [fl,fr,rl,rr]=this.tyres
     if(!this.ready){
       for(const tyre of this.tyres)tyre.rim=u
@@ -98,12 +99,16 @@ export class Dynamics {
       const {front,side}=tyre
       const half=path.halfTrack[front?0:1]
       const axle=front?normalF:normalR
-      const load=clamp(axle*.5-side*roll*(front?.52:.48)/(2*half),.02*axle,.98*axle)
+      const nominal=clamp(axle*.5-side*roll*(front?.52:.48)/(2*half),.02*axle,.98*axle)
+      // Preserve axle-total vertical load while the failed right-front
+      // support unloads. The other front contact carries its share.
+      const support=front?(rig?.frontRightSupport??1):1
+      const load=front?(side<0?nominal*support:nominal+(axle-nominal)*(1-support)):nominal
       // Local axes point forward and left. Project the actual wheel centre
       // into the same ground tile the renderer uses, even on a split surface.
       const x=front?a:-b,y=side*half,fromOrigin=(front?base:0)-path.rearOffset
       const surface=rig?Math.abs(path.z+fromOrigin*sin+y*cos):path.width(path.x-fromOrigin*cos+y*sin,path.z+fromOrigin*sin+y*cos)
-      const angle=front?roadAngle(rack,side,base,2*half):0
+      const angle=front?roadAngle(rack,side,base,2*half)+(tyre===fr?(rig?.frontRightToe??0):0):0
       const sa=Math.sin(angle),ca=Math.cos(angle)
       const localX=u-w*y,localY=v+w*x
       // Short standing-water patch, only on the right of the test lane.
