@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {Lens,Rain} from './lens'
+import {Lens,Rain,Snow} from './lens'
+import {advanceSurface,type SurfaceDeposit,type StudioWeather} from './studio-surface'
 import {action,buttons,choice,dial,field,heading,note,numeric,textAt,type Experiment,type LabShell} from './lab-view'
 import {icon,t,toast} from './ui'
 import type {Part} from './car'
@@ -15,6 +16,11 @@ const round=(v:number)=>+v.toFixed(4)
 export class Photo implements Experiment{
   private lens:Lens
   private shower:Rain
+  private snowfall:Snow
+  private surface:SurfaceDeposit
+  private weather:StudioWeather
+  private weatherClock=0
+  private previousWeatherTick=0
   private lights:T.DirectionalLight[]
   private saved
   private shape:keyof typeof sizes
@@ -23,7 +29,6 @@ export class Photo implements Experiment{
   private ev:number
   private mm:number
   private f:number
-  private wet:boolean
   private grain:boolean
   private focus?:T.Vector3
   private grid=false
@@ -40,12 +45,16 @@ export class Photo implements Experiment{
     this.mm=numeric(p,'mm',photoShots[this.shot].mm,20,135)
     this.f=numeric(p,'ap',photoShots[this.shot].ap,1.2,16)
     this.ev=numeric(p,'ev',0,-2,2)
-    this.wet=p.get('rain')==='1';this.grain=p.get('grain')!=='0'
+    this.weather=choice(p,'weather',['clear','rain','snow'] as const,p.get('rain')==='1'?'rain':'clear')
+    this.surface={water:numeric(p,'water',0,0,1),snow:numeric(p,'snow',0,0,1)}
+    this.grain=p.get('grain')!=='0'
     if(p.has('fx'))this.focus=new T.Vector3(numeric(p,'fx',0,-5,5),numeric(p,'fy',0,-1,2),numeric(p,'fz',0,-2,2))
     this.lights=s.scene.children.filter((o):o is T.DirectionalLight=>o instanceof T.DirectionalLight)
     this.saved={lights:this.lights.map(l=>l.clone()),exposure:s.renderer.toneMappingExposure,env:s.scene.environmentIntensity,angle:s.scene.environmentRotation.y,film:s.camera.filmGauge}
     this.lens=new Lens(s.renderer)
     this.shower=new Rain(s.scene)
+    this.snowfall=new Snow(s.scene)
+    this.shower.mesh.visible=this.snowfall.mesh.visible=false
     this.observer=new ResizeObserver(()=>this.fit())
     this.observer.observe(ui.hud)
     this.reset()
@@ -57,7 +66,7 @@ export class Photo implements Experiment{
   }
   settings(){
     const {x,y,z,zoom,yaw,elevation}=this.ui.s.desired
-    const base={shot:this.shot,light:this.preset,format:this.shape,mm:this.mm,ap:this.f,az:this.yaw,ev:this.ev,rain:+this.wet,grain:+this.grain,
+    const base={shot:this.shot,light:this.preset,format:this.shape,mm:this.mm,ap:this.f,az:this.yaw,ev:this.ev,rain:+(this.weather==='rain'),weather:this.weather,water:round(this.surface.water),snow:round(this.surface.snow),grain:+this.grain,
       camx:round(x),camy:round(y),camz:round(z),camzoom:round(zoom),camyaw:round(yaw),camelevation:round(elevation)}
     return this.focus?{...base,fx:round(this.focus.x),fy:round(this.focus.y),fz:round(this.focus.z)}:base
   }
@@ -89,18 +98,30 @@ export class Photo implements Experiment{
       }).join('')+'</div>')+
       field(t('技术资料','Technical reference'),'<button data-act="board" class="photo-board">'+icon('Boxes',16)+t('生成四视图 · 2560 × 1600 PNG','Export four-angle board · 2560 × 1600 PNG')+'</button>')+
       field(t('布光','Lighting'),buttons('light',[['midnight',t('曜黑','Noir')],['ice',t('冷调','Ice')],['dusk',t('落日','Dusk')],['paper',t('白棚','White')]],this.preset))+
+      field(t('天气 / 地表','Weather / surface'),
+        '<div class="lab-options">'+action('rain',t('降雨','Rain'),'Cloud',this.weather==='rain')+action('snow',t('降雪','Snow'),undefined,this.weather==='snow')+action('clear-weather',t('晴朗','Clear'),undefined,this.weather==='clear')+'</div>'+
+        '<p class="lab-note" id="studio-surface-level"></p>')+
       dial('az',t('主光方位','Key angle'),-180,180,this.yaw,'°')+
       dial('ev',t('曝光补偿','Exposure'),-2,2,this.ev,' EV',.1)+
       dial('mm',t('镜头焦距','Focal length'),20,135,this.mm,' mm')+
       dial('ap',t('光圈','Aperture · f/'),1.2,16,this.f,'',.1)+
-      `<div class="lab-options">${action('rain',t('雨幕','Rain'),'Cloud',this.wet)}${action('grain',t('颗粒','Grain'),undefined,this.grain)}${action('grid',t('构图线','Grid'),undefined,this.grid)}</div>`+
+      `<div class="lab-options">${action('grain',t('颗粒','Grain'),undefined,this.grain)}${action('grid',t('构图网格','Grid'),undefined,this.grid)}</div>`+
       note('景深依照三维表面距离估算。导出的 PNG 保留车身涂装与当前焦点。','Depth of field uses the scene depth. The PNG keeps the current livery and focus.')
     const [w,h]=sizes[this.shape]
     deck.innerHTML=`<div class="photo-setting">${buttons('format',[['16:9','16:9'],['9:16','9:16'],['1:1','1:1']],this.shape)}
       <span>${w} × ${h} · PNG</span></div>
       <button data-act="auto-focus">${icon('Focus',16)}<span id="focus-distance"></span></button>
       <button class="lab-primary" data-act="export">${icon('Camera',18)}${t('导出照片','Export')}</button>`
-    this.fit()
+    this.fit();this.readSurface()
+  }
+  private readSurface(){
+    const water=Math.round(this.surface.water*100),snow=Math.round(this.surface.snow*100)
+    textAt(this.ui.panel.querySelector('#studio-surface-level'),t('积水 '+water+'% · 积雪 '+snow+'%','Water '+water+'% · Snow cover '+snow+'%'))
+  }
+  private paintSurface(){
+    const u=(this.ui.s.floor.material as T.ShaderMaterial).uniforms
+    u.studioWater.value=this.surface.water;u.studioSnow.value=this.surface.snow
+    u.studioRain.value=this.weather==='rain'?1:0;u.studioTime.value=this.weatherClock
   }
   private frame(){
     const {s,deck}=this.ui
@@ -109,16 +130,18 @@ export class Photo implements Experiment{
     const [main,edge]=this.lights
     main.color.set(key);edge.color.set(rim)
     main.position.set(6*Math.sin(a),3.1,6*Math.cos(a));main.intensity=1.73
-    edge.position.set(-4*Math.sin(a+.6),4,-4*Math.cos(a+.6));edge.intensity=this.wet?3.3:2.35
+    edge.position.set(-4*Math.sin(a+.6),4,-4*Math.cos(a+.6));edge.intensity=this.weather!=='clear'?3.3:2.35
     s.scene.environmentRotation.y=this.saved.angle+a+.86
-    s.scene.environmentIntensity=this.preset==='paper'?.64:this.wet?.45:.37
+    s.scene.environmentIntensity=this.preset==='paper'?.64:this.weather!=='clear'?.45:.37
     s.renderer.toneMappingExposure=1.08*2**this.ev
     const cam=s.camera
     cam.setFocalLength(this.mm)
     const at=this.focus??new T.Vector3(s.rig.x,s.rig.y,s.rig.z)
     const depth=Math.max(.22,-at.clone().applyMatrix4(cam.matrixWorldInverse).z)
     textAt(deck.querySelector('#focus-distance'),(this.focus?'MF ':'AF ')+depth.toFixed(2)+' m')
-    this.shower.mesh.visible=this.wet
+    this.shower.mesh.visible=this.weather==='rain'
+    this.snowfall.mesh.visible=this.weather==='snow'
+    this.paintSurface()
     this.lens.render(s.scene,cam,depth,this.f,top,horizon,this.grain?.018:0)
   }
   select(_part:Part,point?:T.Vector3){
@@ -171,7 +194,7 @@ export class Photo implements Experiment{
     const {s,panel}=this.ui,r=s.renderer
     const button=panel.querySelector<HTMLButtonElement>('[data-act=board]')!
     button.disabled=true;button.textContent=t('正在渲染四视图…','Rendering four views…')
-    const saved={shape:this.shape,shot:this.shot,mm:this.mm,f:this.f,focus:this.focus,wet:this.wet,grain:this.grain,ev:this.ev,yaw:this.yaw,preset:this.preset,rig:{...s.rig},desired:{...s.desired},pose:s.currentPose,floor:s.floor.visible,shadow:s.shadow.visible}
+    const saved={shape:this.shape,shot:this.shot,mm:this.mm,f:this.f,focus:this.focus,weather:this.weather,surface:this.surface,grain:this.grain,ev:this.ev,yaw:this.yaw,preset:this.preset,rig:{...s.rig},desired:{...s.desired},pose:s.currentPose,floor:s.floor.visible,shadow:s.shadow.visible}
     const old=r.getSize(new T.Vector2()),ratio=r.getPixelRatio()
     try{
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
@@ -182,7 +205,7 @@ export class Photo implements Experiment{
       ctx.fillText(s.car.team.car+'  /  APEXFORM',52,62)
       ctx.font='23px Arial';ctx.fillStyle='#a4b2c4'
       ctx.fillText('2026 · TECHNICAL REFERENCE · DISPLAY MODEL / NOT TEAM CAD',52,99)
-      this.shape='16:9';this.wet=this.grain=false;this.focus=undefined
+      this.shape='16:9';this.weather='clear';this.surface={water:0,snow:0};this.grain=false;this.focus=undefined
       this.preset='paper';this.ev=0;this.yaw=0;this.f=11
       this.fit()
       for(let i=0;i<referenceShots.length;i++){
@@ -211,7 +234,7 @@ export class Photo implements Experiment{
     }catch{toast(t('四视图导出失败，请尝试单张导出。','Reference board export failed. Try a single shot.'))}
     finally{
       this.shape=saved.shape;this.shot=saved.shot;this.mm=saved.mm;this.f=saved.f;this.focus=saved.focus
-      this.wet=saved.wet;this.grain=saved.grain;this.ev=saved.ev;this.yaw=saved.yaw;this.preset=saved.preset
+      this.weather=saved.weather;this.surface=saved.surface;this.grain=saved.grain;this.ev=saved.ev;this.yaw=saved.yaw;this.preset=saved.preset
       s.floor.visible=saved.floor;s.shadow.visible=saved.shadow
       s.currentPose=saved.pose;Object.assign(s.desired,saved.desired);Object.assign(s.rig,saved.rig)
       r.setDrawingBufferSize(old.x,old.y,ratio);this.writing=false
@@ -228,7 +251,11 @@ export class Photo implements Experiment{
     if(id==='light'&&Object.hasOwn(styles,value))this.preset=value as keyof typeof styles
     if(id==='format'&&Object.hasOwn(sizes,value)){this.shape=value as keyof typeof sizes;this.reset()}
     if(id==='grain')this.grain=!this.grain
-    if(id==='rain')this.wet=!this.wet
+    if(id==='rain'||id==='snow'){
+      this.weather=this.weather===id?'clear':id
+      this.previousWeatherTick=performance.now()
+    }
+    if(id==='clear-weather')this.weather='clear'
     if(id==='grid')this.grid=!this.grid
     if(id==='auto-focus')this.focus=undefined
     this.render()
@@ -241,8 +268,20 @@ export class Photo implements Experiment{
     this.ui.s.changed=true
   }
   tick(dt:number){
-    if(this.wet)this.shower.tick(dt)
-    return this.wet
+    // Match deposition to real time even on slower renderers. Cap gaps
+    // so background tabs cannot deposit minutes of precipitation.
+    const now=performance.now()
+    const elapsed=this.previousWeatherTick?Math.min(.8,(now-this.previousWeatherTick)/1000):dt
+    this.previousWeatherTick=now
+    if(this.writing)return false
+    if(this.weather==='rain')this.shower.tick(Math.min(elapsed,.1))
+    if(this.weather==='snow')this.snowfall.tick(Math.min(elapsed,.1))
+    const old=this.surface
+    this.surface=advanceSurface(old,this.weather,elapsed)
+    const changed=this.surface.water!==old.water||this.surface.snow!==old.snow
+    if(this.weather!=='clear')this.weatherClock+=elapsed
+    if(changed)this.readSurface()
+    return this.weather!=='clear'||changed
   }
   dispose(){
     const s=this.ui.s
@@ -252,7 +291,8 @@ export class Photo implements Experiment{
     s.renderer.toneMappingExposure=this.saved.exposure
     s.scene.environmentRotation.y=this.saved.angle
     s.scene.environmentIntensity=this.saved.env
-    this.lens.dispose();this.shower.dispose()
+    this.weather='clear';this.surface={water:0,snow:0};this.paintSurface()
+    this.lens.dispose();this.shower.dispose();this.snowfall.dispose()
     s.crop=undefined
   }
 }

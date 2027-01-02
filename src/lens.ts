@@ -114,3 +114,44 @@ export class Rain{
   tick(dt:number){this.time.value+=dt}
   dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose()}
 }
+
+/** Small soft flakes in scene coordinates rather than a screen overlay. */
+export class Snow{
+  private time={value:0}
+  readonly mesh:T.Points<T.BufferGeometry,T.ShaderMaterial>
+  constructor(scene:T.Scene){
+    const pos:number[]=[],sizes:number[]=[]
+    const random=(i:number)=>{const f=Math.sin(i*187.39)*631.587;return f-Math.floor(f)}
+    for(let i=0;i<1900;i++){
+      pos.push(random(i+11)*17-8.5,random(i+2414)*6,random(i+4913)*14-7)
+      sizes.push(random(i+8005))
+    }
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('size',new T.Float32BufferAttribute(sizes,1))
+    const mat=new T.ShaderMaterial({
+      uniforms:{time:this.time},transparent:true,depthWrite:false,
+      vertexShader:`
+        attribute float size;uniform float time;varying float alpha;
+        void main(){
+          vec3 p=position;
+          p.y=mod(p.y-time*(.65+.9*size),6.);
+          p.x+=sin(time*(.4+.5*size)+position.x*1.8)*(.17+.25*size)+.25*p.y;
+          p.z+=cos(time*.7+position.z*.9)*.2;
+          vec4 v=modelViewMatrix*vec4(p,1.);
+          alpha=(.30+.52*size)*smoothstep(.12,.60,-v.z)*smoothstep(.02,.22,p.y);
+          gl_PointSize=clamp((15.+37.*size)/max(.8,-v.z),1.3,12.);
+          gl_Position=projectionMatrix*v;
+        }`,
+      fragmentShader:`varying float alpha;
+        void main(){
+          float r=length(gl_PointCoord-.5);
+          float edge=1.-smoothstep(.12,.5,r);
+          gl_FragColor=vec4(.90,.95,1.,edge*alpha);
+        }`})
+    this.mesh=new T.Points(g,mat)
+    this.mesh.frustumCulled=false;this.mesh.renderOrder=9
+    scene.add(this.mesh)
+  }
+  tick(dt:number){this.time.value+=dt}
+  dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose()}
+}

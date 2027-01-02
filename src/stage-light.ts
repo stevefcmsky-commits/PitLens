@@ -77,7 +77,7 @@ export function platform(){
   const floor=new Reflector(new T.PlaneGeometry(120,120),{
     textureWidth:640,textureHeight:360,multisample:0,
     shader:{
-      name:'BrushedFloor',uniforms:{textureMatrix:{value:null},tDiffuse:{value:null},color:{value:null},showroom:{value:0}},
+      name:'BrushedFloor',uniforms:{textureMatrix:{value:null},tDiffuse:{value:null},color:{value:null},showroom:{value:0},studioWater:{value:0},studioSnow:{value:0},studioRain:{value:0},studioTime:{value:0}},
       vertexShader:`
         uniform mat4 textureMatrix;
         varying vec4 proj;
@@ -90,10 +90,14 @@ export function platform(){
       fragmentShader:`
         uniform sampler2D tDiffuse;
         uniform vec3 color;
-        uniform float showroom;
+        uniform float showroom,studioWater,studioSnow,studioRain,studioTime;
         varying vec4 proj;
         varying vec2 pos;
         float hash(vec2 xy){return fract(52.982*fract(dot(xy,vec2(.06711056,.00583715))));}
+        float terrain(vec2 p){
+          vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+          return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+        }
         void main(){
           float radius=length(pos *vec2(.72,1.));
           float brightness=exp(-.118*radius*radius);
@@ -114,6 +118,40 @@ export function platform(){
           base+=light/15.*mix(.187,.19,showroom)*brightness;
           base+=(mix(vec3(.026,.030,.035),vec3(.024,.027,.032),showroom)+color*mix(.008,.002,showroom))*sweep;
           base+=color*mix(.012,.004,showroom)*exp(-.61*pow(abs(pos.y-2.1),2.)-.09*pos.x*pos.x);
+          // Local pools follow the irregular ground relief from every angle.
+          // Their boundaries expand as water accumulates; only submerged
+          // patches get sharp reflections and impact waves.
+          if(studioWater>0.||studioSnow>0.){
+            vec2 p=pos;
+            float relief=.64*terrain(p*1.28)+.27*terrain(p*3.15)+.09*terrain(p*8.);
+            float waterLevel=studioWater*.73+.065;
+            float pool=smoothstep(relief-.035,relief+.025,waterLevel)*smoothstep(.06,.32,studioWater);
+            float shore=(1.-smoothstep(.008,.042,abs(waterLevel-relief)))*smoothstep(.06,.22,studioWater);
+            float sheen=smoothstep(0.,.28,studioWater);
+            vec2 tile=floor(p*3.2);
+            vec2 centre=vec2(hash(tile+4.7),hash(tile+vec2(17.4,8.)))*.68+.16;
+            float speed=1.2+hash(tile+8.2)*.6;
+            float phase=fract(studioTime*speed+hash(tile+10.));
+            float r=length(fract(p*3.2)-centre);
+            float ripple=sin((r-phase*.52)*106.)*exp(-128.*pow(r-phase*.52,2.))*(1.-phase)*studioRain;
+            vec3 mirror=texture2D(tDiffuse,uv+vec2(.0005,.0013)*ripple).rgb;
+            // Water darkens porous ground but has glossy reflections and
+            // small bright ripples at the air/water interface.
+            vec3 wet=base*.56+mirror*.44*brightness+vec3(.014,.019,.024)*sweep;
+            wet+=vec3(.025,.040,.052)*abs(ripple)*brightness;
+            base+=vec3(.015,.022,.029)*shore*brightness;
+            base=mix(base,base*.66,sheen*.56);
+            base=mix(base,wet,pool);
+            // Snow grows over the ground, gradually filling the exposed area.
+            // It masks the mirror rather than resembling white water.
+            float drift=.58*terrain(p*1.1+7.)+.3*terrain(p*2.9+11.)+.12*terrain(p*9.4);
+            float snow=smoothstep(drift-.065,drift+.04,studioSnow*1.05)*smoothstep(.01,.10,studioSnow);
+            float powder=terrain(p*38.)*.06+terrain(p*103.)*.055;
+            float windDrift=terrain(p*3.6)*.16+terrain(p*15.)*.045;
+            vec3 snowColor=vec3(.41,.48,.55)+powder+windDrift;
+            snowColor*=mix(.41,1.,brightness)+sweep*.16;
+            base=mix(base,snowColor,snow*.97);
+          }
           float fade=1.-smoothstep(2.7,8.,radius);
           gl_FragColor=vec4(base,fade);
           #include <tonemapping_fragment>

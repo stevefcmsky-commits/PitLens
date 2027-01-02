@@ -1,0 +1,41 @@
+import {setup} from './lab-browser.mjs'
+import assert from 'node:assert/strict'
+const {p,shot,act,share,go,done}=await setup('mcl/lab/photo')
+const reading=async()=>await p.locator('#studio-surface-level').textContent()
+const levels=async()=>[...(await reading()).matchAll(/(\d+)%/g)].map(m=>+m[1])
+const waitLevel=(index,min)=>p.waitForFunction(([index,min])=>{
+  const text=document.querySelector('#studio-surface-level')?.textContent??''
+  const values=[...text.matchAll(/(\d+)%/g)].map(m=>+m[1])
+  return values[index]>=min
+},[index,min],{timeout:90000})
+try{
+ await shot('dry')
+ await act('rain')
+ await waitLevel(0,22)
+ await shot('rain-early')
+ await waitLevel(0,80)
+ await shot('rain-pooled')
+ const rainUrl=await share()
+ assert.match(rainUrl,/weather=rain/)
+ assert.match(rainUrl,/rain=1/)
+ await act('clear-weather')
+ const [last]=await levels()
+ assert.ok(last>50,'wetness should survive stopping rain')
+ await shot('rain-stopped')
+ await act('snow')
+ await waitLevel(1,20)
+ await shot('snow-early')
+ await waitLevel(1,90)
+ await shot('snow-covered')
+ const snowUrl=await share()
+ assert.match(snowUrl,/weather=snow/)
+ assert.match(snowUrl,/snow=0\.[9]|snow=1/)
+ await act('clear-weather')
+ assert.equal(await p.locator('[data-act=clear-weather]').getAttribute('aria-pressed'),'true')
+ assert.ok((await levels())[1]>70)
+ await shot('snow-stopped')
+ await p.click('nav [data-mode=studio]')
+ await p.waitForSelector('.hero')
+ await shot('exit-dry')
+ console.log('Rain, puddle accumulation, snowfall, snow cover, clear residuals, snapshot URL and dry exit verified')
+}finally{await done()}
