@@ -19,7 +19,7 @@ try{
    await page.goto(pathToFileURL(resolve('dist/index.html')).href,{waitUntil:'domcontentloaded',timeout:90000})
    await page.waitForFunction(()=>window.puIntro?.length===1&&window.puIntro[0].readyState>=2,{},{timeout:90000})
    const result=await page.evaluate(()=>({src:window.puIntro[0].src,duration:window.puIntro[0].duration,count:window.puIntro.length}))
-   assert.ok(result.src.endsWith('assembly-'+id+'.m4a'),JSON.stringify(result))
+   assert.ok(new URL(result.src).pathname.endsWith('assembly-'+id+'.m4a')&&new URL(result.src).searchParams.get('v')==='volume-20270103',JSON.stringify(result))
    assert.ok(result.duration>6.05&&result.duration<6.15)
    assert.equal(result.count,1)
    console.log(team,id,result.duration)
