@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {courseRails} from './barrier'
 import {guardrailGeometry} from './guardrail-model'
+import {landGLSL,sunVector} from './track-visuals'
+import {TrackScenery} from './track-scenery'
 import {roadside,sectorSize,type Course,type CoursePoint} from './course'
 
 // One texture for the three distance boards, shared by the whole road.
@@ -25,7 +27,7 @@ export class Road {
   private points?:CoursePoint[]
   private signs=brakeSigns()
   private stripe=new T.ShaderMaterial({
-    uniforms:{signs:{value:this.signs},wet:{value:0},service:{value:0},day:{value:0},dusk:{value:0}},
+    uniforms:{signs:{value:this.signs},wet:{value:0},service:{value:0},day:{value:1},dusk:{value:0},sun:{value:sunVector(14)}},
     side:T.DoubleSide,transparent:true,depthWrite:true,
     vertexShader:`varying vec2 road,world;
       void main(){
@@ -36,24 +38,35 @@ export class Road {
     fragmentShader:`varying vec2 road,world;
       uniform sampler2D signs;
       uniform float wet,service,day,dusk;
+      uniform vec3 sun;
+      ${landGLSL}
       float line(float d,float w){
         float edge=max(fwidth(d),.012);
         return 1.-smoothstep(w-edge,w+edge,d);
       }
       void main(){
         float x=road.x,z=abs(road.y);
-        float noise=fract(52.982*fract(dot(floor(road*82.),vec2(.06711,.00583))));
-        vec3 color=mix(vec3(.042,.053,.066),vec3(.012,.02,.029),smoothstep(5.66,6.,z));
-        color*=.88+.2*noise+.16*sin(x*.6);
-        color*=1.-.25*exp(-pow(abs(z-.88)*2.,2.));
+        float grain=tvGrain(road,100.);
+        float mixgrain=tvNoise(road*1.2);
+        vec3 asphalt=vec3(.078,.079,.076)*(.87+.18*mixgrain+.23*(grain-.5));
+        // A faint racing groove and two narrow rubber paths: not a repeating
+        // centre dash in circuit races, nor a harsh screen-space pattern.
+        float ideal=.70*sin(x*.013)+.28*sin(x*.037);
+        float rubber=exp(-pow((road.y-ideal-.86)*2.1,2.))+exp(-pow((road.y-ideal+.86)*2.1,2.));
+        asphalt*=1.-.17*rubber-.10*exp(-pow((road.y-ideal)*.67,2.));
+        vec3 color=asphalt;
+        color=mix(color,vec3(.042,.045,.039)*(.84+.24*mixgrain),smoothstep(5.55,6.1,z));
+        color=mix(color,tvGrass(vec2(x,road.y),day,dusk,wet),smoothstep(6.05,6.75,z));
         float distanceToEye=length(world);
         float detail=1.-smoothstep(.55,2.6,fwidth(x));
         float stripe=mix(.5,step(.5,fract(x/3.)),detail);
-        float dash=line(abs(mod(x+6.,12.)-6.),.65)*line(z,.043);
-        color=mix(color,vec3(.7,.75,.8),max(line(abs(z-4.7),.065),dash*.38*detail));
-        color=mix(color,mix(vec3(.61,.029,.052),vec3(.57),stripe),line(abs(z-5.17),.34));
+        float dash=line(abs(mod(x+6.,12.)-6.),.65)*line(z,.043)*(1.-service);
+        color=mix(color,vec3(.7,.72,.66),max(line(abs(z-4.7),.065),dash*.38*detail));
+        vec3 kerb=mix(vec3(.58,.025,.037),vec3(.64,.63,.56),stripe);
+        kerb*=.83+.17*sin((z-4.8)*48.)*detail;
+        color=mix(color,kerb,line(abs(z-5.17),.34));
         float spot=line(abs(mod(x+6.,12.)-6.),.13)*line(abs(z-5.74),.085);
-        color+=vec3(1.,1.5,2.)*spot*detail;
+        color+=vec3(.56,.78,1.1)*spot*detail*(1.-day);
         // A marked right-margin service strip, near the start sector. Only
         // enabled by race strategy; painted cues are aligned to the existing road.
         if(service>.5&&road.y<0.&&x>=12.&&x<=118.){
@@ -61,11 +74,15 @@ export class Road {
           float box=step(46.,x)*step(x,112.)*(line(abs(z-2.60),.10)+line(abs(z-4.25),.10)+line(min(abs(x-46.),abs(x-112.)),.10)*step(2.6,z)*step(z,4.25));
           color=mix(color,vec3(.10,.65,.65),min(1.,edge+box));
         }
-        // Water film deepens asphalt and adds elongated sky reflections.
-        if(z<8.){
-          float pools=smoothstep(.08,.65,sin(x*.119+sin(z*1.7))*.55+cos(x*.052+z*.86)*.38);
-          color*=1.-wet*.35;
-          color+=wet*vec3(.055,.087,.121)*(pools*.56+.28)*(1.-smoothstep(5.7,6.2,z));
+        // Water film reflects the sky at shallow viewing angles. Irregular
+        // patches follow road coordinates and fade out before the grass.
+        if(z<6.7){
+          float pools=smoothstep(.26,.68,tvNoise(road*vec2(.025,1.3))*.75+tvNoise(road*vec2(.10,3.4))*.25);
+          vec3 viewDir=normalize(cameraPosition-vec3(world.x,0.,world.y));
+          float sheen=pow(1.-abs(viewDir.y),4.2);
+          float reflectedSun=pow(max(0.,dot(reflect(-sun,vec3(0,1,0)),viewDir)),48.);
+          color*=1.-wet*.40;
+          color+=wet*(tvHaze(day,dusk,wet)*(.06+.20*pools)*sheen+vec3(.54,.35,.19)*.22*reflectedSun*day)*(1.-smoothstep(5.7,6.6,z));
         }
         if(z>59.){
           // A canopy, tiers of spectators and a lit pit building share
@@ -79,14 +96,15 @@ export class Road {
             color+=vec3(.55,.65,.72)*line(abs(v-.1),.03);
           }else if(z>=80.){
             float windows=step(.045,bay)*step(.12,v)*step(v,.87);
-            color=mix(vec3(.035,.043,.056),vec3(.083,.13,.185),windows);
-            color+=vec3(.53,.72,.86)*windows*step(.8,v);
+            color=mix(vec3(.185,.187,.171),vec3(.045,.076,.101),windows);
+            color+=vec3(.30,.38,.42)*windows*step(.8,v);
             color+=vec3(.1,.16,.21)*step(.61,v)*step(.22,bay)*step(bay,.76);
           }else if(z>=70.){
             vec2 seat=vec2(x*1.9,v*14.);
             float tone=fract(47.83*fract(dot(floor(seat),vec2(.12,.137))));
-            color=mix(vec3(.025,.046,.08),vec3(.186,.226,.29),tone);
-            color=mix(color,vec3(.67,.071,.062),step(.946,tone));
+            color=mix(vec3(.09,.10,.11),vec3(.37,.33,.28),tone);
+            color=mix(color,vec3(.49,.047,.032),step(.90,tone));
+            color=mix(color,vec3(.04,.15,.36),step(.78,tone)*step(tone,.85));
             color*=.57+.43*step(.22,fract(seat.y));
             color=mix(color,vec3(.034,.045,.063),step(.942,bay));
           }else{
@@ -110,8 +128,11 @@ export class Road {
             color=gl_FrontFacing?vec3(.085):mix(vec3(.008,.012,.019),vec3(1.,.54,.065),line(arrow,.105));
           }
         }
-        color*=1.+day*.62+dusk*.16;
-        color=mix(color,vec3(.059,.085,.128)+day*.12,.52*smoothstep(70.,615.,distanceToEye));
+        // Daytime is a warmer, legible road, not a brightened night palette.
+        if(z<6.05)color*=.38+.95*day+.32*dusk;
+        if(z>20.)color*=.38+day*.92+dusk*.28;
+        if(z<8.)color=mix(color,color*vec3(1.14,1.02,.83),dusk*.38);
+        color=mix(color,tvHaze(day,dusk,wet),.77*smoothstep(75.,660.,distanceToEye));
         float fade=1.-smoothstep(425.,680.,distanceToEye);
         float alpha=z>20.?fade:fade*(1.-smoothstep(6.2,8.,z));
         if(alpha<.003)discard;
@@ -123,14 +144,16 @@ export class Road {
   readonly mesh=new T.Mesh(new T.BufferGeometry(),this.stripe)
   private guardMesh=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.35,side:T.DoubleSide}))
   private origin=0
+  private scenery:TrackScenery
   constructor(scene:T.Object3D){
     this.mesh.renderOrder=-5
     this.mesh.frustumCulled=false
     this.guardMesh.frustumCulled=false
     this.mesh.add(this.guardMesh)
+    this.scenery=new TrackScenery(this.mesh)
     scene.add(this.mesh)
   }
-  weather(wet:number,service:boolean,day=0,dusk=0){this.stripe.uniforms.wet.value=wet;this.stripe.uniforms.service.value=+service;this.stripe.uniforms.day.value=day;this.stripe.uniforms.dusk.value=dusk}
+  weather(wet:number,service:boolean,day=1,dusk=0,sun=sunVector(14)){this.stripe.uniforms.wet.value=wet;this.stripe.uniforms.service.value=+service;this.stripe.uniforms.day.value=day;this.stripe.uniforms.dusk.value=dusk;this.stripe.uniforms.sun.value.copy(sun)}
   sync(course:Course,x:number,z:number){
     const points=course.points
     if(this.points!==points){
@@ -250,10 +273,12 @@ export class Road {
       this.mesh.geometry=geo
       this.guardMesh.geometry.dispose()
       this.guardMesh.geometry=guardrailGeometry(courseRails(points),this.origin)
+      this.scenery.replace(points,this.origin,!!course.lap)
     }
     this.mesh.position.set(this.origin-x,-.008,-z)
   }
   dispose(){
+    this.scenery.dispose()
     this.mesh.removeFromParent()
     this.mesh.geometry.dispose()
     this.guardMesh.geometry.dispose()

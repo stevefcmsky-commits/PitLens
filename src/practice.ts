@@ -9,6 +9,7 @@ import {t} from './ui'
 import type {Duel} from './duel'
 import {DrivePath} from './drive-path'
 import type {WeatherState} from './race-weather'
+import {landGLSL,sunVector,trackLightState,type TrackLight} from './track-visuals'
 import {carRailFootprint} from './guardrail-model'
 
 export class Practice {
@@ -17,12 +18,14 @@ export class Practice {
   get fading(){return this.skids.fading}
   private driving={value:0}
   private wet={value:0}
-  private daylight={value:0}
+  private daylight={value:1}
+  private sun={value:sunVector(14)}
+  private climate:TrackLight={hour:14,day:1,dusk:0,wet:0,rain:0}
   private sunset={value:0}
   private rainPhase=0
   private rainGeo=new T.BufferGeometry()
   private rainPositions=new Float32Array(560*6)
-  private rainMesh=new T.LineSegments(this.rainGeo,new T.LineBasicMaterial({color:0xc3d9e5,transparent:true,opacity:0,depthWrite:false}))
+  private rainMesh=new T.LineSegments(this.rainGeo,new T.LineBasicMaterial({color:0x92abb9,transparent:true,opacity:0,depthWrite:false}))
   private rainSeed=Array.from({length:560},(_,i)=>[Math.sin(i*78.233+10)*43758.5453,Math.sin(i*13.94+86)*46229.443,Math.sin(i*37.726)*28659.825].map(x=>x-Math.floor(x)))
   private button=document.createElement('button')
   private label=document.createElement('span')
@@ -30,7 +33,7 @@ export class Practice {
   get choosing(){return !!this.picker?.open}
   private offset={value:new T.Vector2()}
   private ground=new T.Mesh(new T.PlaneGeometry(1440,1440),new T.ShaderMaterial({
-    uniforms:{offset:this.offset,driving:this.driving,wet:this.wet,day:this.daylight,dusk:this.sunset},transparent:true,depthWrite:false,
+    uniforms:{offset:this.offset,driving:this.driving,wet:this.wet,day:this.daylight,dusk:this.sunset,sun:this.sun},transparent:true,depthWrite:false,
     vertexShader:`varying vec3 ground;
       void main(){
         vec4 p=modelMatrix*vec4(position,1.);
@@ -41,6 +44,8 @@ export class Practice {
       uniform vec2 offset;
       uniform float driving;
       uniform float wet,day,dusk;
+      uniform vec3 sun;
+      ${landGLSL}
       float line(float d,float width){
         float edge=max(fwidth(d),.012);
         return 1.-smoothstep(width-edge,width+edge,d);
@@ -77,12 +82,11 @@ export class Practice {
         float spots=line(abs(mod(along+3.,6.)-3.),.095)*line(abs(lane-5.72),.08);
         color+=vec3(1.5,1.8,2.)*spots;
         if(driving>.5){
-          color=vec3(.012,.018,.027)*(.85+.19*noise)+min(1.,joints)*vec3(.009,.012,.018);
+          color=tvGrass(p,day,dusk,wet);
         }
-        color*=1.-.31*wet;
-        color+=color*.62*day;
+        if(driving<.5){color*=1.-.31*wet; color+=color*.62*day;}
         float distanceToEye=length(ground.xz);
-        color=mix(color,vec3(.046,.065,.097),smoothstep(53.,driving>.5?680.:230.,distanceToEye));
+        color=mix(color,driving>.5?tvHaze(day,dusk,wet):vec3(.046,.065,.097),smoothstep(80.,driving>.5?680.:230.,distanceToEye));
         float fade=1.-smoothstep(620.,716.,distanceToEye);
         gl_FragColor=vec4(color,fade);
         #include <tonemapping_fragment>
@@ -92,7 +96,7 @@ export class Practice {
   // A camera-centred backdrop. Keep the indoor lights on the skid pad.
   private ceiling=new T.Mesh(new T.SphereGeometry(775,40,20),new T.ShaderMaterial({
     side:T.BackSide,transparent:true,depthWrite:false,
-    uniforms:{offset:this.offset,driving:this.driving,wet:this.wet,day:this.daylight,dusk:this.sunset},
+    uniforms:{offset:this.offset,driving:this.driving,wet:this.wet,day:this.daylight,dusk:this.sunset,sun:this.sun},
     vertexShader:`varying vec3 world;
       void main(){
         vec4 p=modelMatrix*vec4(position,1.);
@@ -103,6 +107,8 @@ export class Practice {
       uniform vec2 offset;
       uniform float driving;
       uniform float wet,day,dusk;
+      uniform vec3 sun;
+      ${landGLSL}
       void main(){
         vec3 ray=normalize(world-cameraPosition);
         vec2 p=ray.xz*6.4/max(.001,ray.y);
@@ -114,18 +120,30 @@ export class Practice {
         vec3 base=mix(vec3(.008,.012,.021),vec3(.022,.033,.049),smoothstep(.1,.24,beam));
         vec3 light=vec3(.62,.79,1.)*(glow*.24+panel*1.7);
         if(driving>.5){
-          float a=atan(ray.z,ray.x);
-          float ridge=.039+.018*sin(a*9.)+.006*sin(a*23.+2.)+.003*cos(a*41.);
-          float haze=exp(-max(0.,ray.y)*9.);
-          vec3 sky=mix(vec3(.005,.009,.021),vec3(.105,.151,.226),haze);
-          vec3 daySky=mix(vec3(.18,.38,.63),vec3(.46,.58,.66),haze);
-          sky=mix(sky,daySky,day);
-          sky=mix(sky,vec3(.20,.16,.22)+haze*vec3(.37,.12,.018),dusk*.75);
-          sky=mix(sky,vec3(.026,.046,.069)+.055*haze+day*.19,wet*.80);
-          float night=smoothstep(ridge-.002,ridge+.002,ray.y);
-          vec3 hills=mix(vec3(.038,.059,.091),vec3(.024,.034,.056),smoothstep(0.,.08,ray.y));
-          hills=mix(hills,vec3(.15,.22,.22),day*.9);
-          gl_FragColor=vec4(mix(hills,sky,night),1.);
+          float a=atan(ray.z,ray.x),h=max(0.,ray.y);
+          float horizon=exp(-h*7.5);
+          float ridge=.024+.009*sin(a*7.)+.007*sin(a*16.+2.)+.003*cos(a*33.);
+          vec3 sky=mix(vec3(.008,.019,.043),vec3(.16,.23,.35),horizon);
+          vec3 clear=mix(vec3(.105,.28,.53),vec3(.51,.62,.70),horizon);
+          sky=mix(sky,clear,day);
+          sky=mix(sky,mix(vec3(.12,.19,.34),vec3(.75,.38,.18),horizon),dusk*.72);
+          // A low frequency, soft cloud layer. Fixed direction coordinates
+          // avoid scrolling the sky with floating-world road coordinates.
+          vec2 p=ray.xz/(h+.21)*1.26;
+          float cloud=tvNoise(p)*.64+tvNoise(p*2.8+3.5)*.27+tvNoise(p*7.2-4.)*.09;
+          float over=smoothstep(.32,.69,cloud)*smoothstep(.012,.21,h);
+          vec3 clouds=mix(vec3(.035,.061,.097),vec3(.75,.79,.81),day);
+          clouds=mix(clouds,vec3(.68,.42,.25),dusk*.70);
+          sky=mix(sky,clouds,over*(.62+.28*wet));
+          float solar=max(0.,dot(ray,sun));
+          float glare=exp(-48.*(1.-solar))*day*(1.-wet*.84);
+          sky+=vec3(1.,.65,.34)*glare*.72;
+          sky+=vec3(3.6,3.2,2.3)*smoothstep(.99977,.99995,solar)*day*(1.-wet);
+          sky=mix(sky,mix(vec3(.021,.031,.046),vec3(.28,.34,.39),day),wet*.72);
+          vec3 hills=mix(vec3(.028,.047,.054),vec3(.12,.20,.15),day);
+          hills=mix(hills,tvHaze(day,dusk,wet),smoothstep(.0,.055,h)*.52);
+          float edge=smoothstep(ridge-.002,ridge+.002,ray.y);
+          gl_FragColor=vec4(mix(hills,sky,edge),1.);
         }else{
           gl_FragColor=vec4(base+light,1.-smoothstep(50.,155.,length(p)));
         }
@@ -205,7 +223,7 @@ export class Practice {
   }
   private syncRoad(){
     const {course,x,z}=this.path
-    this.offset.value.set(x%96,z%96)
+    this.offset.value.set(x,z)
     if(course){
       course.update(x)
       this.road.sync(course,x,z)
@@ -321,11 +339,12 @@ export class Practice {
     const degrees=Math.round(-this.path.heading*180/Math.PI)
     return (degrees+360)%360
   }
-  weather(state:WeatherState,dt:number,speed:number,light={day:0,dusk:0}){
+  weather(state:WeatherState,dt:number,speed:number,light={hour:14,day:1,dusk:0}){
     this.wet.value=state.water;this.daylight.value=light.day;this.sunset.value=light.dusk
-    this.road.weather(state.water,!!this.path.course?.lap,light.day,light.dusk)
+    Object.assign(this.climate,light,{wet:state.water,rain:state.rain});sunVector(light.hour,this.sun.value)
+    this.road.weather(state.water,!!this.path.course?.lap,light.day,light.dusk,this.sun.value)
     this.rainMesh.visible=this.ground.visible&&state.rain>.01
-    this.rainMesh.material.opacity=.48*Math.sqrt(state.rain)
+    this.rainMesh.material.opacity=.28*Math.sqrt(state.rain)
     if(state.rain<=.01)return
     this.rainPhase+=dt
     for(let i=0;i<this.rainSeed.length;i++){
@@ -370,6 +389,8 @@ export class Practice {
     this.ground.visible=this.ceiling.visible=visible
     this.rainMesh.visible=visible&&this.rainMesh.material.opacity>.01
     this.road.mesh.visible=visible&&!!this.path.course
+    const parent=this.car.root.parent
+    if(parent){if(this.road.mesh.visible)parent.userData[trackLightState]=this.climate;else if(parent.userData[trackLightState]===this.climate)delete parent.userData[trackLightState]}
     this.skids.show(visible)
     this.button.hidden=!visible
     this.car.root.rotation.y=visible?this.path.heading:0
@@ -389,6 +410,7 @@ export class Practice {
     this.car.root.rotation.y=0
     this.button.remove()
     if(this.picker?.open)this.picker.close();else this.picker?.remove()
+    this.show(false)
     this.road.dispose()
     this.rainMesh.removeFromParent();this.rainGeo.dispose();this.rainMesh.material.dispose()
     this.skids.dispose()

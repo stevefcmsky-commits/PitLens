@@ -13,7 +13,7 @@ export function raceTime(value:string|null):RaceTime{
 export const raceHour=(time:RaceTime,seed:number)=>time==='random'?Math.abs(Math.imul(seed,1664525)+1013904223)%24:time
 export function daylight(hour:number){
   const sun=Math.sin((hour-6)*Math.PI/12)
-  return {day:clamp(sun*1.35),dusk:Math.max(0,1-Math.abs(sun)*3.8)}
+  return {hour,day:clamp(sun*1.35),dusk:Math.max(0,1-Math.abs(sun)*3.8)}
 }
 export type WeatherState={rain:number,water:number}
 export const dryWeather:WeatherState={rain:0,water:0}
