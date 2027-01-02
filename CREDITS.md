@@ -14,6 +14,20 @@
 
 风洞、轮枪和换挡机械声由 Web Audio 合成。整车装配还使用了为本项目生成、剪辑的机械音效 `assets/assembly.wav`，与真实车队的电台录音分开。
 
+
+### Opening assembly Foley
+
+The five-second opening uses cut and mixed CC0 mechanical field recordings, not actual F1 factory recordings. The contact cues follow the current 30 Hz assembly timeline; no music or broadcast audio is used.
+
+- [clanging wrenches in an engine house](https://freesound.org/people/pnwheeler/sounds/832101/) by pnwheeler ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): cast-iron tool impacts in a working beam-engine house.
+- [Impact wrench - Chicago Pneumatic model A - Start on bench 1](https://freesound.org/people/ldezem/sounds/386315/) by ldezem ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): pneumatic tool contacting a bench.
+- [Air Impact Wrench](https://freesound.org/people/sevenbsb/sounds/349398/) by sevenbsb ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): pneumatic wrench.
+- [Ratchet Wrench Fast Multiple](https://freesound.org/people/Rudmer_Rotteveel/sounds/591529/) by Rudmer_Rotteveel ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): socket wrench.
+- [ServoMotor.wav](https://freesound.org/people/derjuli/sounds/824121/) by derjuli ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): servo motor.
+- [Metal Latch](https://freesound.org/people/mm4wood/sounds/760626/) by mm4wood ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): metal closure.
+- [Pneumatic sound effect of screen printing machine](https://freesound.org/people/JappeHallunken/sounds/501304/) by JappeHallunken ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): pneumatic release.
+
+The high-quality public previews were decoded to 48 kHz, 16-bit PCM and edited with tools/intro-foley.py. Use the WAV filenames clang, heavy, air, ratchet, servo, latch and pneumatic respectively. Export the resulting WAV as AAC at 160 kbps with a -2.2 dB output trim to retain true-peak headroom. The operating sound preference, autoplay policy and Escape behaviour are unchanged.
 ## 展厅模型
 
 PitLens 参考 [Alpine A526 图集](https://www.formula1.com/en/latest/article/gallery-see-all-the-angles-of-alpines-2026-f1-car.29Ovl5O6FJcTNQgwE4Fuwx)、[F1 技术解析](https://www.formula1.com/en/latest/article/the-fascinating-tech-secrets-of-the-2026-regulations-revealed-by-ferrari-and.3cMuqQXJ7RTqHvGkyV1H8t.3cMuqQXJ7RTqHvGkyV1H8t)、[Haas VF-26 车队资料](https://www.haasf1team.com/season/machine/vf-26)和[哈斯技术分析](https://www.gpblog.com/en/tech/f1-tech-inside-the-technical-solutions-shaping-the-new-haas-vf-26)独立绘制这两辆车。侧面轮廓、公开技术特征用于定位，未公开的截面与内部尺度为近似值。轮胎、管件、紧固件、座椅和操控件使用通用建模工具。方向盘的按钮与屏幕为示意。
