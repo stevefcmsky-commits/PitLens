@@ -79,12 +79,21 @@ export class Motor {
     }
     const power=blip?.86:gas
     this.exhaust.frequency.setTargetAtTime((cockpit?.66:1)*(1700+rev*1550+power*4450),t,.035)
-    low(rpm/4000,(1-high)*(.145+.22*power),.045)
-    const mix=clamp((gear-5)/3)*clamp((rpm-6500)/2100)*clamp(power*1.5)
-    const gain=(.09+.47*power)*(.31+.69*Math.sqrt(rev))
-    load(rpm/10960,gain*Math.sqrt(1-mix),.043)
-    steady(rpm/10960,gain*Math.sqrt(mix)*.92,.043)
-    lift(rpm/9280,(.083+.205*(1-power)+release*.2)*(.19+.81*high)*(1-mix),.035)
+    // Independent raw recordings of the same combustion order create slow
+    // beating/pumping even at a fixed RPM and throttle. Make the phase-stable
+    // hybrid-era recording reconstruction the single continuous engine body
+    // at every gear; allow the raw load/lift detail only as a quiet texture.
+    // The throttle controls exhaust filtering and total power, not two
+    // competing full-volume clocks. Actual shifts still use the torque cut.
+    const lowGain=(1-high)*(.145+.22*power)
+    const loadGain=(.09+.47*power)*(.31+.69*Math.sqrt(rev))
+    const liftGain=(.083+.205*(1-power)+release*.2)*(.19+.81*high)
+    const sustained=Math.hypot(lowGain*1.10,loadGain*(1.10-.18*clamp((gear-5)/3)),liftGain*(1.30-.95*power))
+    const texture=.035
+    low(rpm/4000,lowGain*texture,.045)
+    load(rpm/10960,loadGain*texture*power,.043)
+    lift(rpm/9280,liftGain*texture*(1-power),.035)
+    steady(rpm/10960,sustained,.043)
     // Tyre layers follow the hottest patch, with direction weighted by
     // each tyre's contribution. A stationary wheel at rest makes no noise.
     let scrub=0,slide=0,balance=0,total=0,thump=0

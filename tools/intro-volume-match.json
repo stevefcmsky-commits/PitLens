@@ -1,7 +1,7 @@
 {
-  "reference": "Actual Edge WebAudio destination capture, Ferrari #44, Space held 3 seconds",
-  "referenceIntegratedLUFS": -26.5,
-  "referenceTruePeakDbfs": -16.8,
+  "reference": "Actual Edge WebAudio destination capture after stable-engine revision, Ferrari #44, Space held 3 seconds",
+  "referenceIntegratedLUFS": -27.1,
+  "referenceTruePeakDbfs": -17.8,
   "additionalIntroGainDb": -15,
   "exportGainDb": -16.4,
   "assets": [
