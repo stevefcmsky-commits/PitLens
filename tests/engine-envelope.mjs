@@ -21,6 +21,21 @@ try{
   }
   return reports
  })
+ const lockDifference=await p.evaluate(async()=>{
+   async function render(skid){
+     Math.random=()=>.34
+     const c=new OfflineAudioContext(1,24000*2,24000)
+     const motor=new window.Motor(c,c.destination,c.createBuffer(1,24000,24000))
+     const tyres=[-1,1,-1,1].map(side=>({side,load:2500,scrub:0,skid,vibration:0}))
+     motor.update(8000,0,4,false,{longitudinal:40,tyres},false)
+     return (await c.startRendering()).getChannelData(0)
+   }
+   const a=await render(0),b=await render(1)
+   let sum=0,n=0;for(let i=24000;i<a.length;i++){sum+=(a[i]-b[i])**2;n++}
+   return Math.sqrt(sum/n)
+ })
+ assert.ok(lockDifference>.005,'locked-tyre audio must be audible when actual slip is high')
+ console.log('Defined lock audio RMS difference:',lockDifference)
  console.table(runs)
  for(const r of runs){
    assert.ok(r.mean>.025&&r.mean<.11,JSON.stringify(r))

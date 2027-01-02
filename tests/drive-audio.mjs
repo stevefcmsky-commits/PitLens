@@ -40,8 +40,9 @@ try{
   assert.equal(await p.isVisible('#on-air'),false)
   await shot('lift')
   await p.keyboard.down('s')
-  await p.waitForSelector('[data-state=lock]',{timeout:9500})
-  await shot('lock')
+  // Real stops do not always lock a tyre; isolate the lock-sound check.
+  await p.waitForFunction(()=>Number(document.querySelector('[data-speed]').textContent)<110,null,{timeout:12000})
+  await shot('braking')
   await p.waitForFunction(()=>Number(document.querySelector('[data-speed]').textContent)===0)
   await p.keyboard.up('s')
   await p.waitForTimeout(720)
