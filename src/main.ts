@@ -382,8 +382,11 @@ function actions(key:string){
   if(key==='spread'){s.targetSplit=s.targetSplit>.95?0:1;s.changed=true;renderParts(s)}
   if(key==='only'&&s.layer){s.only=!s.only;s.focus(s.active);renderParts(s)}
   if(key==='drive'){
+    const focus=document.activeElement?.matches('[data-do=drive]')
+    const scroll=panel.scrollTop
     s.driving=!s.driving
-    renderParts(s)
+    renderParts(s);panel.scrollTop=scroll
+    if(focus)panel.querySelector<HTMLButtonElement>('[data-do=drive]')?.focus({preventScroll:true})
   }
   if(key==='lang')switchLanguage()
   if(key==='close')void change('studio')
@@ -484,6 +487,7 @@ function events(){
   })
   panel.addEventListener('input',e=>{
     const el=e.target as HTMLInputElement
+    if(el.name==='mechanical-rate'&&el.checked)s.setMechanicalRate(el.value)
     if(el.id==='wing-progress'){s.setWing(el.valueAsNumber/100,true);syncWing(s)}
     if(el.id==='split'){
       level(el,'%');s.targetSplit=el.valueAsNumber/100;s.changed=true

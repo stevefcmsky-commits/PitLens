@@ -5,6 +5,7 @@ import {resumeTravel,slowTravel,wing} from './wing'
 import {Car, offsets, type Part} from './car'
 import {type Team,type TeamID} from './teams'
 import {maxCars} from './compare-data'
+import {advanceMechanicalAngle,defaultMechanicalRate,mechanicalRateOf,type MechanicalRate} from './mechanical-playback'
 
 function shadowPlane(){
   const c=document.createElement('canvas')
@@ -77,6 +78,11 @@ export class Studio{
   private travel=0
   rotating=false
   driving=false
+  mechanicalRate:MechanicalRate=defaultMechanicalRate
+  setMechanicalRate(value:number|string){
+    const rate=mechanicalRateOf(value)
+    if(rate!==undefined){this.mechanicalRate=rate;this.changed=true}
+  }
   angle=0
   rig=start()
   desired=start()
@@ -519,7 +525,7 @@ export class Studio{
     if(document.hidden||!this.canvas.clientWidth)return
     if(this.view==='wind')this.paceWind(elapsed)
     if(this.rotating)this.desired.yaw+=dt*.27
-    if(this.driving){this.angle+=dt*2.25;this.changed=true}
+    if(this.driving){this.angle=advanceMechanicalAngle(this.angle,dt,this.mechanicalRate,true);this.changed=true}
     const f=1-Math.exp(-dt*10)
     // A switch from a tiny isolated fitting can span a 10× change in
     // magnification. Frame the new assembly even if loading stalls a frame.

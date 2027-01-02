@@ -4,6 +4,7 @@ import sources from '../data/credits.json'
 import {teams,seasonSource,techSource,teamSource,fiaSource,type Team} from './teams'
 import type {Studio} from './studio'
 import {componentInfo} from './component-catalogue'
+import {mechanicalRates} from './mechanical-playback'
 import {frontAxle} from './front-axle'
 import {trackPhotos,suspensionSource,underSkin,wheelPhotos} from './track-photos'
 import {groups,guide} from './parts'
@@ -26,6 +27,12 @@ const motionNotes={
   gearbox:['八对常啮合齿轮按各自的齿数比旋转。齿数为示例，未模拟换挡。','Eight gear pairs turn at different ratios. Tooth counts are illustrative. Shifting is omitted.'],
   turbo:['压气机和排气涡轮同轴旋转。转到正视和后视，比较两端叶片。','Both wheels share a shaft. Try front and rear views to compare their blades.']
 } as const
+function mechanicalPlayback(s:Studio){
+  const captions:[string,string][]=[['慢速','Slow'],['正常','Normal'],['快速','Fast']]
+  return '<fieldset class="mechanical-playback"><legend>'+t('演示速度','Playback speed')+'</legend><div class="mechanical-rate-grid">'+mechanicalRates.map((rate,i)=>
+    '<label><input type="radio" name="mechanical-rate" value="'+rate+'" '+(s.mechanicalRate===rate?'checked':'')+'><span><b>'+rate+'×</b><small>'+t(...captions[i])+'</small></span></label>'
+  ).join('')+'</div><small class="mechanical-rate-note">'+t('相对教学倍率，不代表实车转速。可随时切换，暂停时保持当前位置。','Relative teaching rates, not actual vehicle RPM. Change at any time; pause holds the current phase.')+'</small></fieldset>'
+}
 function inspectPanel(s:Studio){
   const kit=s.kit!,k=s.active!
   const active=kit.layers.find(l=>l.id===s.layer)
@@ -50,8 +57,9 @@ function inspectPanel(s:Studio){
       ${k==='cockpit'&&['wheel','display'].includes(s.layer)?`<button data-do="wheel-test" class="soft">${icon('Gauge',15)}${t('试转方向盘','Test wheel')}</button>
       <button data-do="wheel-guide" class="soft">${icon('Markers',15)}${t('方向盘导览','Wheel guide')}</button>`:''}
       ${k==='brakes'&&s.layer==='hub'?`<button data-do="pit" class="soft">${t('进站换胎','Pit stop')}</button>`:''}
-      ${motion?`<button data-do="drive" class="soft" aria-pressed="${s.driving}">${icon(s.driving?'Pause':'Play',15)}${s.driving?t('暂停演示','Pause'):t('慢速演示','Slow motion')}</button>`:''}
+      ${motion?`<button data-do="drive" class="soft" aria-pressed="${s.driving}">${icon(s.driving?'Pause':'Play',15)}${s.driving?t('暂停演示','Pause'):t('播放演示','Play motion')}</button>`:''}
     </div>
+    ${motion?mechanicalPlayback(s):''}
     <div class="motion-note" data-component-key="${entry.key}"><strong data-component-title>${escape(t(...entry.name))}</strong><p data-component-note>${escape(t(...entry.note))}</p>${active?'':`<small>${t(hint[0],hint[1])}</small>`}</div>
     <small>${team.car} · ${k==='v6'?team.pu+' · ':''}${source}</small>
     ${k==='front-suspension'?`<small class="axle-sources">${frontAxle[team.id].pull?t('前拉杆','Front pullrod'):t('前推杆','Front pushrod')} ${external(trackPhotos[team.id].url,t('实车照片','Track photo'))} ${external(suspensionSource(team.id),t('技术分析','Analysis'))}</small>`:''}
