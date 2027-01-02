@@ -321,14 +321,14 @@ export class LapTimer{
     this.previous=this.progress=at
     this.valid=false
   }
-  step(at:number,off:number,dt:number,moving=true){
+  step(at:number,off:number,dt:number,moving=true,movementDt=dt){
     if(!this.started&&!moving)return
     this.started=true
     let delta=at-this.previous
     this.previous=at
     if(delta<-this.length/2)delta+=this.length
     if(delta>this.length/2)delta-=this.length
-    const plausible=Math.abs(delta)<=Math.max(14,dt*135)
+    const plausible=Math.abs(delta)<=Math.max(14,movementDt*135)
     if(off>7||!plausible)this.valid=false
     this.splits.step(this.progress,this.progress+delta,this.elapsed,dt,this.length,plausible)
     this.progress+=delta;this.elapsed+=dt

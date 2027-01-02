@@ -90,6 +90,29 @@ try{
     await host.waitForFunction(()=>+document.querySelector('#stage').dataset.onlineRivalSpeed>35)
     await guest.keyboard.up('w')
   }
+  // First-lap and race clocks use the same synchronized wall time, even
+  // when the renderer is too slow to integrate every millisecond of physics.
+  for(const page of [host,guest]){
+    const timing=await page.evaluate(()=>{
+      const hud=document.querySelector('.online-hud')
+      const stamp=k=>hud.querySelector('[data-online="'+k+'"]').textContent
+      const parse=s=>{const [m,sec]=s.split(':');return 60*Number(m)+Number(sec)}
+      const bounds=[...hud.querySelectorAll('.online-position,.online-time,.online-dash')].map(e=>e.getBoundingClientRect().toJSON())
+      const outer=hud.getBoundingClientRect()
+      return {lap:parse(stamp('time')),race:parse(stamp('race-time')),cells:hud.querySelectorAll('[data-online-split]').length,
+        active:hud.querySelector('[data-online-split="1"]').dataset.state,
+        revs:hud.querySelector('.online-revs i').style.clipPath,
+        map:getComputedStyle(document.querySelector('#overlay button.course-map')).backgroundColor,
+        fits:bounds.every(b=>b.x>=outer.x&&b.y>=outer.y&&b.right<=outer.right+.5&&b.bottom<=outer.bottom+.5),
+        clear:bounds.every((a,i)=>bounds.every((b,j)=>i===j||a.right<=b.x||a.x>=b.right||a.bottom<=b.y||a.y>=b.bottom))}
+    })
+    assert.ok(Math.abs(timing.lap-timing.race)<=.002,JSON.stringify(timing))
+    assert.equal(timing.cells,3);assert.equal(timing.active,'running')
+    assert.ok(timing.revs.startsWith('inset('))
+    assert.equal(timing.map,'rgba(0, 0, 0, 0)');assert.ok(timing.fits&&timing.clear,JSON.stringify(timing))
+    console.log('Measured HUD',JSON.stringify(timing))
+  }
+
   await host.screenshot({path:dir+'/race-host.png'})
   await guest.screenshot({path:dir+'/race-guest.png'})
   assert.ok(+await host.locator('#stage').getAttribute('data-online-rival-progress')>4)

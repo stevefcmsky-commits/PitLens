@@ -61,3 +61,47 @@ test('real Bench drives closed circuit to one-lap and three-lap classifications'
  assert.equal(result(b.finish!,b.penalty,a.finish!,a.penalty),'loss')
 })
 
+
+// Online race timestamps follow the synchronized monotonic wall clock, not
+// capped rendering/physics time. Feed the same real motion to two clocks.
+test('slow-render online laps use elapsed wall time and valid split totals',()=>{
+ const design:TrackDesign={version:1,name:'Timed mini GP',vertices:[{x:-180,z:-180,r:60},{x:180,z:-180,r:60},{x:180,z:180,r:60},{x:-180,z:180,r:60}]}
+ assert.ok(compileTrack(design).ok)
+ const course=new Course({profile:'circuit',seed:trackSeed(design),design})
+ const car=new Bench('fer'),p=car.dynamics.path
+ p.course=course;p.z=-1.8
+ const physical=new RaceTiming(course.lap,3),wall=new RaceTiming(course.lap,3),line=new RaceLine(course,'sport')
+ const dt=1/30,periods=[.120,.045,.140,.034,.180]
+ let elapsed=0,lapSum=0,lapCount=0
+ for(let i=1;i<30*420*3&&wall.finish===null;i++){
+   const here=course.locate(p.x,p.z),cmd=line.drive(car,here.at)
+   car.drive(dt,cmd.gas,cmd.brake,cmd.direction,true)
+   const there=course.locate(p.x,p.z),before=wall.timer.number
+   elapsed+=periods[i%periods.length]
+   physical.step(there.at,there.distance,dt,i*dt)
+   wall.step(there.at,there.distance,dt,elapsed)
+   if(wall.timer.number>before){
+      lapCount++
+      assert.ok(wall.timer.last>0)
+      assert.ok(wall.timer.splits.last.every(v=>v!==null&&v>0))
+      const splitSum=wall.timer.splits.last.reduce<number>((acc,v)=>acc+(v??0),0)
+      assert.ok(Math.abs(splitSum-wall.timer.last)<1e-6)
+      lapSum+=wall.timer.last
+   }
+ }
+ assert.equal(lapCount,3)
+ assert.ok(wall.finish!==null&&physical.finish!==null)
+ assert.ok(wall.finish!>physical.finish!*2.5)
+ assert.ok(Math.abs(wall.finish!-lapSum)<1e-6)
+ assert.ok(elapsed-wall.finish!>=0&&elapsed-wall.finish!<=Math.max(...periods)+1e-7)
+})
+test('online clock resists backward timing and still rejects implausible jumps',()=>{
+ const timing=new RaceTiming(300,1)
+ timing.step(3,0,.03,.10)
+ timing.step(4,0,.03,.08)
+ assert.equal(timing.elapsed,.1)
+ assert.equal(timing.timer.elapsed,.1)
+ timing.step(90,0,.03,5.1)
+ assert.equal(timing.timer.valid,false)
+})
+

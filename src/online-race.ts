@@ -437,6 +437,9 @@ export class OnlineRace implements Experiment{
     if(this.mode==='countdown'){
       if(!this.guest&&!this.ack&&now>this.started-650){this.abort(t('未收到对手发车确认','Rival did not confirm start'),true);return true}
       if(now>=this.started){
+        // The render frame may straddle the synchronized start. Never
+        // integrate any movement for the fraction before lights out.
+        dt=Math.min(dt,Math.max(0,(now-this.started)/1000))
         this.mode='race';sound.start();this.panel()
       }
     }

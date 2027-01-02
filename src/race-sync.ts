@@ -9,13 +9,17 @@ export class RaceTiming {
   readonly length:number;readonly laps:number;constructor(length:number,laps:number){this.length=length;this.laps=laps;this.timer=new LapTimer(length)}
   get progress(){return this.finish===null?(this.timer.number-1)*this.length+this.timer.progress:this.laps*this.length}
   step(at:number,distance:number,dt:number,elapsed:number){
-    if(this.finish!==null)return false
-    this.elapsed=elapsed
+    if(this.finish!==null||!Number.isFinite(dt)||dt<0||!Number.isFinite(elapsed))return false
+    // Physics still integrates its bounded frame step. Split timestamps and
+    // race results use the same monotonic synchronized clock, even when a
+    // slow display skips time that the physics integrator cannot simulate.
+    const measured=Math.max(this.elapsed,elapsed),clockDt=measured-this.elapsed
+    this.elapsed=measured
     const outside=distance>7
     if(outside&&!this.off)this.penalty+=3
     this.off=outside||this.off&&distance>5.8
-    if(this.timer.step(at,distance,dt,true)&&this.timer.number>this.laps){
-      this.finish=Math.max(0,elapsed-this.timer.elapsed)
+    if(this.timer.step(at,distance,clockDt,true,dt)&&this.timer.number>this.laps){
+      this.finish=Math.max(0,this.elapsed-this.timer.elapsed)
       return true
     }
     return false
