@@ -25,9 +25,6 @@ type Action='up'|'down'|'auto'|'forward'|'back'|'reset'|'wing'|'assist'|'exit'
 export class WheelGuide{
   private root=document.createElement('section')
   private pages=stations()
-  private pins:HTMLButtonElement[]=[]
-  private lines:SVGLineElement[]=[]
-  private targets:HTMLButtonElement[]=[]
   private info:HTMLElement
   private value!:HTMLElement
   private sub!:HTMLElement
@@ -35,7 +32,6 @@ export class WheelGuide{
   private index=2
   private msgUntil=0
   private hub=new T.Vector3()
-  private point=new T.Vector3()
   private size=0
   private cx=0
   private cy=0
@@ -61,7 +57,7 @@ export class WheelGuide{
     else if(c.kind==='dial')this.positions[i]=(this.positions[i]+step+12)%12
     else if(c.kind==='press')this.positions[i]++
     const el=this.controlButtons[i]
-    if(el&&!this.reduce.matches)el.animate([{boxShadow:'0 0 0 1px #fff,0 0 0 4px #fff5',backgroundColor:'#fff5'},{boxShadow:'0 0 0 1px #fff5',backgroundColor:'transparent'}],{duration:230,easing:'ease-out'})
+    if(el&&!this.reduce.matches)el.animate([{backgroundColor:'#e4f5ff70'},{backgroundColor:'transparent'}],{duration:230,easing:'ease-out'})
     this.update()
     this.s.changed=true
   }
@@ -82,7 +78,6 @@ export class WheelGuide{
     this.chosen=i
     this.picker.value=String(i)
     this.controlButtons.forEach((el,j)=>el.dataset.selected=String(j===i))
-    this.pins.forEach((el,j)=>{el.setAttribute('aria-pressed','false');this.lines[j].classList.remove('lit');this.targets[j].classList.remove('lit')})
     const shift=c.kind==='up'||c.kind==='down'
     const bias=c.kind==='biasPlus'||c.kind==='biasMinus'||c.kind==='biasDial'
     const live=shift||bias||c.kind==='wing'||c.kind==='neutral'||c.kind==='pit'||c.kind==='boost'||c.kind==='display'
@@ -137,18 +132,12 @@ export class WheelGuide{
     this.root.className='wheel-guide'
     this.root.innerHTML=`<div class="wg-head"><strong>${s.car.team.car} <small></small></strong>
       <div class="wg-head-actions"><select class="wg-picker"></select><button data-guide="exit"></button></div></div>
-      <svg class="wg-lines" aria-hidden="true">${this.pages.map(()=>'<line/>').join('')}</svg>
-      ${this.pages.map((_,i)=>`<button class="wg-pin" data-page="${i}">0${i+1}</button>
-        <button class="wg-spot" data-page="${i}" tabindex="-1" aria-hidden="true"></button>`).join('')}
       ${this.controls.map((c,i)=>`<button class="wg-control" data-wheel-control="${i}" type="button" aria-label="${c.label}" title="${c.label}"></button>`).join('')}
       <div class="wg-info"></div><div class="wg-note"><span></span><small></small></div>`
     this.info=this.root.querySelector('.wg-info')!
     this.controlButtons=Array.from(this.root.querySelectorAll('.wg-control'))
     this.picker=this.root.querySelector('.wg-picker')!
-    this.picker.onchange=()=>{if(this.picker.value)this.showControl(+this.picker.value);else this.select(this.index)}
-    this.pins=Array.from(this.root.querySelectorAll('.wg-pin'))
-    this.targets=Array.from(this.root.querySelectorAll('.wg-spot'))
-    this.lines=Array.from(this.root.querySelectorAll('.wg-lines line'))
+    this.picker.onchange=()=>{const v=this.picker.value;if(v.startsWith('p'))this.select(+v.slice(1));else if(v)this.showControl(+v);else this.select(this.index)}
     this.root.onclick=e=>{
       const el=(e.target as Element).closest('button')
       if(!el)return
@@ -185,15 +174,14 @@ export class WheelGuide{
     text('.wg-note span',t('拖动方向盘转向 · 点选标记试用控件','Drag the wheel to steer · Select a marker to try a control'))
     text('.wg-note small',t('功能示意 / 各车队键位有差异','Illustration / layouts vary by team'))
     this.root.setAttribute('aria-label',t('互动方向盘','Interactive steering wheel'))
-    this.pins.forEach((el,i)=>{el.title=this.pages[i].name;el.setAttribute('aria-label',el.title)})
     this.picker.setAttribute('aria-label',t('选择实体控件','Choose physical control'))
-    this.picker.innerHTML='<option value="">'+t('全部控件','All controls')+' · '+this.controls.length+'</option>'+this.controls.map((c,i)=>'<option value="'+i+'">'+String(i+1).padStart(2,'0')+' · '+c.label+'</option>').join('')
+    this.picker.innerHTML='<optgroup label="'+t('基础导览','Overview')+'">'+this.pages.map((p,i)=>'<option value="p'+i+'">'+p.name+'</option>').join('')+'</optgroup><optgroup label="'+t('实体控件','Physical controls')+' · '+this.controls.length+'">'+this.controls.map((c,i)=>'<option value="'+i+'">'+String(i+1).padStart(2,'0')+' · '+c.label+'</option>').join('')+'</optgroup>'
     this.root.querySelector('.wg-note span')!.textContent=t('直接点击方向盘按键、旋钮、拨片 · 拖动握把转向','Click buttons, knobs and paddles · Drag grips to steer')
     if(this.chosen>=0)this.showControl(this.chosen);else this.select(this.index)
   }
   private select(i:number){
     this.chosen=-1
-    this.picker.value=''
+    this.picker.value='p'+i
     this.controlButtons.forEach(el=>el.dataset.selected='false')
     this.index=i
     this.msgUntil=0
@@ -212,11 +200,6 @@ export class WheelGuide{
       </div>
       <div class="wg-nav"><button class="wg-prev" data-page="${prev}">${icon('ChevronLeft',16)}${this.pages[prev].name}</button>
       <button class="wg-next" data-page="${next}">${this.pages[next].name}${icon('ChevronRight',16)}</button></div>`
-    this.pins.forEach((el,j)=>{
-      el.setAttribute('aria-pressed',String(i===j))
-      this.lines[j].classList.toggle('lit',i===j)
-      this.targets[j].classList.toggle('lit',i===j)
-    })
     this.value=this.info.querySelector('.wg-reading b')!
     this.sub=this.info.querySelector('.wg-reading span')!
     this.hint=this.info.querySelector('.wg-status span')!
@@ -272,7 +255,7 @@ export class WheelGuide{
     const left=this.compact?w:sheet.offsetLeft
     const top=this.compact?sheet.offsetTop:h
     this.cx=left*.5;this.cy=this.compact?top*.5+17:top*.5
-    this.size=Math.max(60,Math.min(left*(this.compact?.65:.575),(top-(this.compact?64:h<380?46:100))*.9))
+    this.size=Math.max(60,Math.min(left*(this.compact?.77:.715),(top-(this.compact?64:h<380?46:100))*.98))
     rim.frame.localToWorld(this.hub.copy(rim.centre))
     c.fov=27;c.near=.009;c.far=8
     const dist=rim.size.z*h/(this.size*2*Math.tan(c.fov*Math.PI/360))+rim.size.x*.22
@@ -283,7 +266,6 @@ export class WheelGuide{
   draw(){
     const a=this.s.car.assemblies,rim=a.handwheel
     if(!rim||!this.size)return
-    const display=a.dash
     const scale=this.size
     const face=rim.centre.x+rim.size.x*.42
     const P=(y:number,z:number)=>this.s.project(rim.frame.localToWorld(new T.Vector3(face,rim.centre.y+y*rim.size.y,rim.centre.z+z*rim.size.z)))
@@ -295,31 +277,6 @@ export class WheelGuide{
       const hit=Math.max(5,Math.min(34,nearest*.87,scale*.053))
       el.style.width=el.style.height=hit+'px'
       el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
-    }
-    for(let i=0;i<this.pages.length;i++){
-      const pt=this.point
-      if(display&&(i===0||i===3)){
-        const {frame,bounds}=display
-        bounds.getCenter(pt)
-        pt.x=bounds.max.x+.002
-        if(i===0)pt.y=bounds.max.y-.003
-        else pt.z=bounds.min.z+.013
-        frame.localToWorld(pt)
-      }else{
-        pt.set(0,i===4?.03:i===2?-.05:.07,i===4?.445:i===2?.27:-.342)
-          .multiplyScalar(rim.size.z)
-        pt.x=rim.size.x*.27
-        rim.frame.localToWorld(pt.add(rim.centre))
-      }
-      const {x,y}=this.s.project(pt)
-      const ang=this.pages[i].angle*Math.PI/180-a.steering
-      const u=this.cx+Math.cos(ang)*Math.max(94,scale*.63)
-      const v=this.cy+Math.sin(ang)*scale*.46
-      this.pins[i].style.transform='translate('+u+'px,'+v+'px) translate(-50%,-50%)'
-      this.targets[i].style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
-      const line=this.lines[i]
-      line.x1.baseVal.value=x;line.y1.baseVal.value=y
-      line.x2.baseVal.value=u;line.y2.baseVal.value=v
     }
   }
   dispose(){
