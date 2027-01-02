@@ -103,10 +103,10 @@ export class Rain{
         p.y=mod(p.y-time*(5.8+size*2.3),6.)+end*(.055+.107*size);
         p.x+=.29*p.y;
         vec4 v=modelViewMatrix*vec4(p,1.);
-        alpha=(1.-end)*(.2+.38*size)*smoothstep(0.,.7,-v.z);
+        alpha=(1.-end)*(.065+.19*size)*smoothstep(.15,.9,-v.z);
         gl_Position=projectionMatrix*v;
       }`,
-      fragmentShader:'varying float alpha;void main(){gl_FragColor=vec4(.79,.88,1.,alpha);}'})
+      fragmentShader:'varying float alpha;void main(){gl_FragColor=vec4(.44,.56,.65,alpha);}'})
     this.mesh=new T.LineSegments(g,mat)
     this.mesh.frustumCulled=false;this.mesh.renderOrder=9
     scene.add(this.mesh)
