@@ -411,3 +411,10 @@ body[data-mode=studio] #stage.testing + #dock{
 @media(max-height:560px){
  #stage.race-hud-active #stand .course-map{bottom:calc(100% + 46px)}
 }
+
+/* Floating circuit silhouette: the canvas itself is transparent; no badge, ring or plate. */
+#stand button.course-map,#overlay button.course-map{background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;outline:none}
+.course-map canvas{filter:drop-shadow(0 1px 1px #05080c) drop-shadow(0 2px 3px #0009)}
+.course-map span{background:none;color:#e9f7ff;text-shadow:0 1px 1px #000,0 0 4px #000,0 0 7px #000;padding:2% 0 1%;font-weight:700}
+.course-map:hover span,.course-map:focus-visible span{background:none;color:#a9fff0;text-shadow:0 1px 1px #000,0 0 5px #000}
+.course-map:focus-visible canvas{filter:drop-shadow(0 0 2px #7ef4d1) drop-shadow(0 1px 3px #000)}

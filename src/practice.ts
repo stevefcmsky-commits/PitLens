@@ -196,8 +196,8 @@ export class Practice {
     const time=(seconds:number)=>Math.floor(seconds/60)+'∶'+(Math.floor(seconds%60)).toString().padStart(2,'0')+'.'+Math.floor(seconds*10)%10
     ctx.lineJoin='round';ctx.beginPath()
     for(const p of course.points)ctx.lineTo(px(p.x),py(p.z))
-    ctx.lineWidth=10;ctx.strokeStyle='#536574';ctx.stroke()
-    ctx.lineWidth=4;ctx.strokeStyle='#b3c7d7';ctx.stroke()
+    ctx.lineWidth=12;ctx.strokeStyle='#101820';ctx.stroke()
+    ctx.lineWidth=6;ctx.strokeStyle='#d8e8f3';ctx.stroke()
     ctx.beginPath()
     for(const p of course.points){
       if(p.at>timer.progress)break
@@ -227,8 +227,6 @@ export class Practice {
     const {x,z,heading}=this.path
     ctx.setTransform(1,0,0,1,120,120)
     ctx.clearRect(-120,-120,240,240)
-    ctx.fillStyle='rgba(8,13,20,.87)'
-    ctx.fillRect(-120,-120,240,240)
     const course=this.path.course
     this.button.dataset.range=String(Math.round(this.preview))
     const circuit=course&&(this.duel?.timer??this.timer)
