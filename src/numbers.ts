@@ -1,15 +1,17 @@
-import {CanvasTexture,type MeshStandardMaterial,type Texture} from 'three'
-import type {Team} from './teams'
+import {CanvasTexture,Mesh,MeshStandardMaterial,type Object3D,type Texture} from 'three'
+import {seasonNumbers,teamById,type Team,type TeamID} from './teams'
 
 type Driver={number:number,abbr:string,driver:string}
 
 // The eight separate decal sheets use different UV islands. Coordinates
 // below are measured on a 310-unit reference square, not in screen space.
-function artwork(team:Team,d:Driver,original:Texture){
+function artwork(team:Team,d:Driver,original:Texture,field=false){
   const c=document.createElement('canvas')
   const atlas=['wil','alp','haa'].includes(team.id)
-  c.width=atlas?original.image.width:1024
-  c.height=atlas?original.image.height:1024
+  // Field atlas copies retain the same normalized UVs at 256px. Render only
+  // the local decal update at twice that resolution, not a full-size GLB.
+  c.width=field?512:atlas?original.image.width:1024
+  c.height=field?Math.round(512*original.image.height/original.image.width):atlas?original.image.height:1024
   const g=c.getContext('2d')!
   const white='#f7f8f7',black='#0d1018',n=String(d.number)
   function print(s:string,x:number,y:number,w:number,h:number,fill:string,stroke='',italic=false){
@@ -25,7 +27,8 @@ function artwork(team:Team,d:Driver,original:Texture){
     g.restore()
   }
   if(atlas){
-    g.drawImage(original.image,0,0)
+    g.drawImage(original.image,0,0,c.width,c.height)
+    g.scale(c.width/4087,c.height/3504)
     const s=730,alp=team.id==='alp',wil=team.id==='wil'
     // Patch only the flat paint under the original number. Both sides
     // have their own upright UVs. The nose is rotated 90 degrees.
@@ -94,7 +97,50 @@ function artwork(team:Team,d:Driver,original:Texture){
   const map=new CanvasTexture(c)
   map.flipY=original.flipY;map.colorSpace=original.colorSpace
   map.wrapS=original.wrapS;map.wrapT=original.wrapT;map.anisotropy=original.anisotropy
+  map.offset.copy(original.offset);map.repeat.copy(original.repeat);map.center.copy(original.center)
+  map.rotation=original.rotation;map.channel=original.channel
   return map
+}
+
+// The regular second-driver identity is fixed independently of historical
+// qualifying substitutions; race decals must never inherit a substitute.
+const second:Record<TeamID,Driver>={
+ fer:{number:16,abbr:'LEC',driver:'Charles LECLERC'},mcl:{number:81,abbr:'PIA',driver:'Oscar PIASTRI'},
+ mer:{number:12,abbr:'ANT',driver:'Kimi ANTONELLI'},rbr:{number:6,abbr:'HAD',driver:'Isack HADJAR'},
+ amr:{number:18,abbr:'STR',driver:'Lance STROLL'},wil:{number:55,abbr:'SAI',driver:'Carlos SAINZ'},
+ alp:{number:43,abbr:'COL',driver:'Franco COLAPINTO'},haa:{number:31,abbr:'OCO',driver:'Esteban OCON'},
+ vca:{number:30,abbr:'LAW',driver:'Liam LAWSON'},aud:{number:5,abbr:'BOR',driver:'Gabriel BORTOLETO'},
+ cad:{number:77,abbr:'BOT',driver:'Valtteri BOTTAS'}
+}
+const numberMaterial=(m:MeshStandardMaterial)=>!!m.map&&/number|^paint-atlas$|^a526_nose_paint$/i.test(m.name)
+
+// GLTF field instances share meshes, materials and original texture images.
+// Never mutate or dispose any of those on a teammate switch; each variant
+// only owns the cloned number-bearing materials and its small CanvasTexture.
+export function fitFieldNumber(root:Object3D,id:TeamID,number:number){
+ const team=teamById(id)
+ if(!seasonNumbers[id].includes(number)||number===team.no)return
+ const driver=second[id]
+ if(driver.number!==number)throw Error('Field number has no matching roster identity')
+ let original:Texture|undefined,variant:CanvasTexture|undefined
+ const clones=new Map<MeshStandardMaterial,MeshStandardMaterial>()
+ const restore:{mesh:Mesh,material:Mesh['material']}[]=[]
+ root.traverse(obj=>{
+  if(!(obj instanceof Mesh))return
+  const replace=(m:MeshStandardMaterial)=>{
+   if(!(m instanceof MeshStandardMaterial)||!numberMaterial(m))return m
+   if(!original){original=m.map!;variant=artwork(team,driver,original,true)}
+   if(m.map!==original)throw Error('Field team has more than one number atlas')
+   let clone=clones.get(m)
+   if(!clone){clone=m.clone();clone.map=variant!;clones.set(m,clone)}
+   return clone
+  }
+  const old=obj.material
+  const next=Array.isArray(old)?old.map(m=>replace(m as MeshStandardMaterial)):replace(old as MeshStandardMaterial)
+  if(Array.isArray(old)?old.some((m,i)=>m!==(next as MeshStandardMaterial[])[i]):old!==next){restore.push({mesh:obj,material:old});obj.material=next}
+ })
+ if(!variant)throw Error('Field model missing number-bearing material: '+id)
+ return ()=>{for(const {mesh,material} of restore)mesh.material=material;for(const m of clones.values())m.dispose();variant?.dispose()}
 }
 
 export class DriverDecals{
@@ -106,8 +152,8 @@ export class DriverDecals{
   register(m:MeshStandardMaterial){
     // A526 nose has its own surface material but shares the same atlas.
     // Repaint it too; otherwise Colapinto gets a 43 fin and a 10 nose.
-    if(!m.map||!/number|^paint-atlas$|^a526_nose_paint$/i.test(m.name))return
-    this.original??=m.map
+    if(!numberMaterial(m))return
+    this.original??=m.map!
     this.materials.push(m)
   }
   apply(team:Team,d:Driver){

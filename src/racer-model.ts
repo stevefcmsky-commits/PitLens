@@ -129,6 +129,7 @@ export class RacerFigure{
  private materials:MeshStandardMaterial[]=[]
  private map:CanvasTexture
  readonly number:number
+ onDispose?:()=>void
  private readonly mount:RacerMount
  constructor(parent:Object3D,team:TeamID,number:number=teamById(team).no,mount=racerMount(team)){
    this.mount=mount;this.number=seasonNumbers[team].includes(number)?number:teamById(team).no
@@ -210,6 +211,7 @@ export class RacerFigure{
  }
  dispose(){
    this.root.removeFromParent()
+   this.onDispose?.();this.onDispose=undefined
    this.map.dispose()
    for(const material of this.materials)material.dispose()
  }
