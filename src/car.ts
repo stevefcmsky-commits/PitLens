@@ -102,6 +102,7 @@ export class Car {
   flip=true
   private updateLink?:(flip:boolean,turn:number)=>void
   private rearBase:T.Object3D[]=[]
+  private mclConventionalLink:T.Mesh[]=[]
   readonly numbers=new DriverDecals()
   readonly assemblies=new Assemblies()
   team:Team
@@ -138,11 +139,16 @@ export class Car {
           // hinge at the inboard leading edge of the moving element.
           pivot.position.set(2.131,.763,0)
         }else pivot.position.copy(rear&&mount?v(mount.x,mount.y-bodyDrop(this.team.id),0):v(axis.x,axis.y,0))
+        if(rear&&this.team.id==='mcl')this.splitMclLink(obj)
         obj.position.sub(pivot.position)
         pivot.add(obj);parent.add(pivot)
         this.flaps.push({pivot,rear})
       }else parent.add(obj)
       if(suffix==='B')this.rearBase.push(obj)
+      // The delivered McLaren mesh combines lower brace/pylon surfaces with
+      // the fixed upper plane. Hide those lower pieces in the isolated upper
+      // wing inspection, like the existing Ferrari/Red Bull base groups.
+      if(key==='rear-wing'&&!suffix&&this.team.id==='mcl')this.rearBase.push(...this.splitMclBase(obj))
       obj.traverse(o=>{
         if(!(o instanceof T.Mesh))return
         const mat=o.material=o.material.clone() as T.MeshStandardMaterial
@@ -165,7 +171,7 @@ export class Car {
       })
     }
     const rotor=this.flaps.find(f=>f.rear)?.pivot
-    if(rotor&&(this.team.id==='fer'||this.team.id==='rbr')){
+    if(rotor&&(this.team.id==='fer'||this.team.id==='rbr'||this.team.id==='mcl')){
       this.updateLink=rearLink(this.team.id,this.group('rear-wing'),rotor)
     }
     if(this.team.id==='fer'){
@@ -228,11 +234,54 @@ export class Car {
     new T.Box3().setFromObject(this.root).getSize(this.dimensions)
     return this
   }
+  // Partition display-only hardware by the referenced triangle vertices,
+  // keeping all original triangles, UVs and materials for the full car.
+  private partitionMclGeometry(obj:T.Object3D,choose:(m:T.Mesh,points:T.Vector3[])=>boolean,name:string){
+    obj.updateMatrixWorld(true)
+    const extra:{parent:T.Object3D,mesh:T.Mesh}[]=[]
+    const selected:T.Mesh[]=[]
+    obj.traverse(m=>{
+      if(!(m instanceof T.Mesh)||!m.geometry.index)return
+      const g=m.geometry as T.BufferGeometry,idx=g.index!.array,pos=g.getAttribute('position')
+      const points=Array.from({length:pos.count},(_,j)=>new T.Vector3().fromBufferAttribute(pos,j).applyMatrix4(m.matrixWorld))
+      const keep:number[]=[],part:number[]=[]
+      for(let i=0;i<idx.length;i+=3){
+        const tri=[idx[i],idx[i+1],idx[i+2]]
+        ;(choose(m,tri.map(j=>points[j]))?part:keep).push(...tri)
+      }
+      if(!part.length)return
+      if(!keep.length){selected.push(m);return}
+      if(!m.parent)return
+      const subset=(indices:number[])=>{
+        const piece=g.clone()
+        piece.setIndex(indices)
+        const box=new T.Box3()
+        for(const j of indices)box.expandByPoint(new T.Vector3().fromBufferAttribute(pos,j))
+        piece.boundingBox=box;piece.boundingSphere=box.getBoundingSphere(new T.Sphere())
+        return piece
+      }
+      const link=m.clone(false);link.geometry=subset(part);link.name=name
+      m.geometry=subset(keep)
+      extra.push({parent:m.parent,mesh:link});selected.push(link)
+    })
+    for(const {parent,mesh} of extra)parent.add(mesh)
+    return selected
+  }
+  // Existing narrow conventional rod is used only for the standard demo.
+  private splitMclLink(obj:T.Object3D){
+    this.mclConventionalLink.push(...this.partitionMclGeometry(obj,(m,points)=>
+      String((m.material as T.Material).name).includes('mclaren_detail')&&
+      points.every(pt=>Math.abs(pt.z)<.026&&pt.x<2.147),'mcl-standard-adjuster'))
+  }
+  private splitMclBase(obj:T.Object3D){
+    return this.partitionMclGeometry(obj,(_m,points)=>points.some(pt=>pt.y<.75),'mcl-lower-wing-base')
+  }
   pose(explode:number,aero:number,selected?:Part,isolated=false,ghost=false,theta=0,compare=false,split=0,layer='',only=false){
     this.assemblies.pose(theta,isolated?selected:undefined,split,only?layer:undefined,isolated?0:explode,ghost)
     const angle=flapAngle(this.team.id,aero,this.flip)
     for(const {pivot,rear} of this.flaps)pivot.rotation.z=rear?angle:-.15*aero
     this.updateLink?.(this.flip,angle)
+    for(const link of this.mclConventionalLink)link.visible=!this.flip
     const wingAssembly=compare&&isolated&&selected==='rear-wing'
     for(const o of this.rearBase)o.visible=wingAssembly||!(isolated&&selected==='rear-wing')
     const specimen=isolated&&selected?this.specimen(selected):undefined

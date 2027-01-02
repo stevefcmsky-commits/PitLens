@@ -1,10 +1,10 @@
 import {bodyDrop} from './stance'
 import * as T from 'three'
-import {mechanism,ramBase,rodJoint} from './wing'
+import {mechanism,ramBase,rodJoint,mclRamBase,mclRodJoint} from './wing'
 
 // Externally visible hardware only. Sizes and attachment points are fitted
 // to the two display meshes, not drawings of a team's hydraulic system.
-export function rearLink(id:'fer'|'rbr',fixed:T.Group,rotor:T.Group){
+export function rearLink(id:'fer'|'rbr'|'mcl',fixed:T.Group,rotor:T.Group){
   const {x,y}=mechanism[id]
   const carbon=new T.MeshStandardMaterial({color:0x232831,metalness:.32,roughness:.32})
   const sleeve=new T.MeshStandardMaterial({color:0x434d59,metalness:.68,roughness:.33})
@@ -33,6 +33,41 @@ export function rearLink(id:'fer'|'rbr',fixed:T.Group,rotor:T.Group){
       bearing(support,x,y,s*.525,.006,.006,metal)
     }
     return (flip:boolean)=>{arm.visible=support.visible=flip}
+  }
+  if(id==='mcl'){
+    // H-wing's central actuation is confirmed; this compact visible
+    // crank/rod is only a kinematic fit, not McLaren's proprietary linkage.
+    // Small fixed outer journals keep the transverse pivot connected.
+    for(const s of [-1,1]){
+      bearing(support,x,y,s*.542,.010,.030,sleeve)
+      bearing(support,x,y,s*.531,.006,.008,metal)
+      bracket(arm,[[x-.021,y-.038],[x-.005,y-.004],[x+.006,y+.012],
+        [x+.014,y+.004],[x+.008,y-.025]],s*.525,.008,carbon)
+    }
+    bracket(support,[[2.008,.974],[2.008,.997],[2.079,.990],[2.103,.965],
+      [2.084,.946],[2.038,.949]],0,.034,carbon)
+    bearing(support,mclRamBase.x,mclRamBase.y,0,.009,.035,sleeve)
+    const joint0=mclRodJoint(0)
+    bracket(arm,[[x-.010,y+.008],[x+.013,y+.005],[joint0.x+.009,joint0.y-.004],
+      [joint0.x-.011,joint0.y-.004]],0,.014,carbon)
+    bearing(arm,joint0.x,joint0.y,0,.007,.020,metal)
+    const tube=new T.Mesh(new T.CylinderGeometry(.010,.011,1,20),sleeve)
+    const rod=new T.Mesh(new T.CylinderGeometry(.0048,.0048,1,16),metal)
+    tube.name='mcl-h-wing-cylinder';rod.name='mcl-h-wing-piston'
+    support.add(tube,rod)
+    return (flip:boolean,turn:number)=>{
+      support.visible=arm.visible=flip
+      if(!flip)return
+      const tip=mclRodJoint(turn),dx=tip.x-mclRamBase.x,dy=tip.y-mclRamBase.y
+      const length=Math.hypot(dx,dy)
+      const sleeveLength=Math.min(.092,length*.70)
+      const set=(part:T.Mesh,d:number,l:number)=>{
+        part.position.set(mclRamBase.x-x+dx*d/length,mclRamBase.y-y+dy*d/length,0)
+        part.rotation.z=Math.atan2(-dx,dy);part.scale.y=l
+      }
+      set(tube,sleeveLength*.5,sleeveLength)
+      set(rod,(sleeveLength+length)*.5,length-sleeveLength+.005)
+    }
   }
   // Each RB22 tip has a stationary shoe on the endplate and a long,
   // moving cheek. The central cylinder remains in view during the flip.

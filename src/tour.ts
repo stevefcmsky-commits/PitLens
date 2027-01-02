@@ -38,9 +38,10 @@ function chapters(car:Car):Chapter[]{
       shot:[engine.center.x+.15,engine.center.y+.47,0,.34,.54,3.06,5.33,.72,0]},
     {key:'rear',name:t('尾翼','Rear wing'),kicker:'04  /  ACTIVE AERO',title:t('直道姿态','Low drag'),
       text:team.id==='fer'?t('留意上层翼片的翻转。这是法拉利的 Macarena 方案。拖回上一段再向前，观察翼片怎样绕轴转动。','Watch the upper flap turn over on Ferrari’s Macarena wing. Scrub back and forward to isolate the rotation.'):
+        team.id==='mcl'?t('迈凯伦 H-wing 的前缘向下翻转 180°，由中央执行器驱动。匈牙利站 FP1 测试，蒙扎站采用。转轴与连杆为示意。','The McLaren H-wing drops its leading edge and rotates 180° using a centre actuator. Tested in Hungary FP1 and used at Monza. The modeled linkage is illustrative.'):
         team.id==='rbr'?t('沿中央支架看上去。红牛的执行机构将翼片抬起并翻转，让出下方的通道。拖动进度可慢看。','Follow the central support. The Red Bull mechanism lifts and rotates the flap clear of the section below. Scrub to inspect.'):
         t('切到直道姿态时，翼片角度改变以减小阻力。拖动下方刻度可以回看。运动轨迹为模型演示。','As the car switches to straight mode the flap changes angle to reduce drag. Scrub the scale to replay the illustrated motion.'),
-      caption:t('活动方式 · 模型示意','Illustrated mechanism'),datum:team.id==='fer'?'Macarena':team.id==='rbr'?t('中央抬升','Centre lift'):t('可调翼片','Active flap'),part:'rear-wing',
+      caption:t('活动方式 · 模型示意','Illustrated mechanism'),datum:team.id==='mcl'?'H-wing':team.id==='fer'?'Macarena':team.id==='rbr'?t('中央抬升','Centre lift'):t('可调翼片','Active flap'),part:'rear-wing',
       shot:[wing.center.x,.82,0,1.07,.36,1.65,3.5,0,1]},
     {key:'parts',name:t('拆解','Parts'),kicker:'05  /  EXPLODED VIEW',title:t('整车拆解','Inside out'),
       text:t('从轮组向内看，悬架、制动和传动系统逐层分开。进入拆解，单独查看部件及其内部构造。','Follow the wheels inward to the suspension, brakes and drivetrain. Open the parts viewer to inspect each assembly.'),

@@ -178,7 +178,7 @@ function markersPosition(){
 }
 function hero(team:Team){
   const lap=sampleLap(team),other=teammate(team)
-  const info=visiblePins(team).map(([key,,,,cls])=>`<button data-part="${key}" class="pin ${cls}" aria-label="${nameOf(key)}"><i></i><span>${key==='rear-wing'&&wing(team.id)?(team.id==='fer'?'Macarena':t('中央抬升','Central lift'))+' · ':''}${nameOf(key)}</span></button>`)
+  const info=visiblePins(team).map(([key,,,,cls])=>`<button data-part="${key}" class="pin ${cls}" aria-label="${nameOf(key)}"><i></i><span>${key==='rear-wing'&&wing(team.id)?(team.id==='mcl'?'H-wing':team.id==='fer'?'Macarena':t('中央抬升','Central lift'))+' · ':''}${nameOf(key)}</span></button>`)
   overlay.innerHTML=`<div class="heading hero">${label(team)}
     <h1 class="${team.car.length>6?'wide':''}">${team.car}</h1>
     <div class="facts"><span>${t('2026 赛季','Season 2026')}</span><i></i>${team.pu} &nbsp;V6 &nbsp;HYBRID</div><div class="hero-tours"><button class="tour-link" data-do="tour">${icon('Layers',16)} ${t('技术导览','Tech tour')}</button><button class="reel" data-do="opening">${icon('Play',13)} ${t('重播发车','Play intro')}</button></div></div>

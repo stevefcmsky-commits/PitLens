@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {teams} from '../src/teams.ts'
 import {readScene,sceneLink} from '../src/scene-link.ts'
 import {lapSummary,lineupFor,replaceSlot} from '../src/compare-data.ts'
-import {flapAngle,mechanism,ramBase,rodJoint} from '../src/wing.ts'
+import {flapAngle,mechanism,ramBase,rodJoint,mclRamBase,mclRodJoint,wing} from '../src/wing.ts'
 
 test('fleet limits and swaps keep each car unique and preserve the previous selection',()=>{
   const [a,b,c,d]=teams
@@ -43,4 +43,24 @@ test('RB22 lifts its central attachment while SF-26 turns in the opposite direct
     if(t>0)assert.ok(turn>0&&flapAngle('fer',t,true)<0)
   }
   assert.ok(rodJoint(flapAngle('rbr',1,true)).y>rb.y)
+})
+
+test('MCL40 H-wing uses a separate fitted fixed pivot and inverts leading-edge-down by a team-confirmed 180 degrees',()=>{
+  const mcl=wing('mcl')!,initial=mclRodJoint(0),R=Math.hypot(initial.x-mcl.x,initial.y-mcl.y)
+  assert.equal(mcl.label,'H-wing')
+  assert.equal(mcl.turn,180)
+  assert.notDeepEqual(mcl,mechanism.rbr)
+  assert.notDeepEqual(mcl,mechanism.fer)
+  const quarter=mclRodJoint(flapAngle('mcl',.25,true))
+  assert.ok(quarter.y<initial.y,'leading point drops during opening')
+  for(let n=0;n<=20;n++){
+    const theta=flapAngle('mcl',n/20,true),joint=mclRodJoint(theta)
+    assert.ok(Math.abs(Math.hypot(joint.x-mcl.x,joint.y-mcl.y)-R)<1e-10)
+    const length=Math.hypot(joint.x-mclRamBase.x,joint.y-mclRamBase.y)
+    assert.ok(length>.12&&length<.35,'illustrative centre rod must stay finite')
+  }
+  const open=mclRodJoint(Math.PI)
+  assert.ok(Math.abs(open.x+initial.x-2*mcl.x)<1e-10)
+  assert.ok(Math.abs(open.y+initial.y-2*mcl.y)<1e-10)
+  assert.ok(flapAngle('mcl',1,false)<0)
 })

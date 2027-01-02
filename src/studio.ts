@@ -306,7 +306,10 @@ export class Studio{
       return
     }
     if(part==='rear-wing'&&this.view==='parts'&&!this.solo){d.y+=.16;d.zoom=2.44}
-    if(part==='rear-wing'&&this.solo&&wing(this.car.team.id))Object.assign(d,{x:2.158+off.x*this.targetExplode,y:.942+off.y*this.targetExplode,zoom:4.66})
+    if(part==='rear-wing'&&this.solo&&wing(this.car.team.id)){
+      const mcl=this.car.team.id==='mcl'
+      Object.assign(d,{x:(mcl?2.14:2.158)+off.x*this.targetExplode,y:(mcl?.925:.942)+off.y*this.targetExplode,zoom:mcl?5.6:4.66})
+    }
     if(this.currentPose==='hero'){
       d.yaw=part==='rain-light'?1.22:part==='turbo'||part==='electric'?-1.12:part==='v6'?-.31:t.x>.73?.69:-.69
       if(this.solo&&this.kit)d.yaw=part==='gearbox'?.93:part==='brakes'?.61:part==='sidepods'?-.46:part==='battery'?-.7:part==='v6'?-.223:-.56

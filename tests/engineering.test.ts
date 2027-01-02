@@ -31,9 +31,10 @@ test('every functional group links two labelled measurements to a specific FIA a
     }
   }
 })
-test('Ferrari and Red Bull invert in opposite directions, traditional option remains available',()=>{
+test('Ferrari inverts opposite Red Bull and McLaren, traditional option remains available',()=>{
   close(flapAngle('fer',1,true),-225*Math.PI/180)
   close(flapAngle('rbr',1,true),160*Math.PI/180)
+  close(flapAngle('mcl',1,true),Math.PI)
   for(const {id} of teams){
     close(flapAngle(id,0,true),0)
     close(flapAngle(id,1,false),-21*Math.PI/180)

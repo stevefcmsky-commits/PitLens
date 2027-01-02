@@ -5,7 +5,7 @@ import {frontAxle} from './front-axle'
 import {internal,type Car,type Part} from './car'
 import {lapTime,qualifying,circuit,sampleLap,teammate} from './telemetry'
 import {difference} from './laps'
-import {actuatorSource,alpineSource,wing} from './wing'
+import {actuatorSource,alpineSource,wing,mclarenWingSource} from './wing'
 import {specs,regulation} from './specs'
 import {reports,venue,sourceUrl,component} from './filings'
 import {modelOrigin,lapSummary,maxCars,type Metric} from './compare-data'
@@ -59,6 +59,7 @@ function geometry(cars:Car[],part?:Part):Sheet{
   if(part==='rear-wing'||!part){
     rows.push([t('尾翼机构','Rear wing'),cars.map(({team:{id}})=>{
       if(id==='alp')return external(alpineSource,t('后缘下压','Trailing edge down'))
+      if(id==='mcl')return external(mclarenWingSource,'H-wing · 180°')
       if(id==='fer')return t('端板翻转','Outboard flip')
       if(id==='rbr')return t('中置抬升','Central lift')
       return t('常规示意','Standard demo')
@@ -85,10 +86,10 @@ function geometry(cars:Car[],part?:Part):Sheet{
   rows.push([t('动力单元','Power unit'),cars.map(c=>c.team.pu)],
     [t('车身参考','Bodywork'),cars.map(({team:{id}})=>external(credits[id].url,modelOrigin[id]))])
   const source=part?external(regulation+'#page='+specs[part].page,'FIA '+specs[part].article):external(regulation,t('FIA 规则','FIA rules'))
-  return {rows,source:part==='gearbox'?external('https://openf1.org/docs/','OpenF1 · 2026') :title+' · '+t('展示模型估算','Model only')+' · '+source+(!part||part==='rear-wing'?' · '+external(actuatorSource,t('迈阿密尾翼','Miami wings')):''),
+  return {rows,source:part==='gearbox'?external('https://openf1.org/docs/','OpenF1 · 2026') :title+' · '+t('展示模型估算','Model only')+' · '+source+(!part||part==='rear-wing'?' · '+external(actuatorSource,t('翻转尾翼资料','Flip-wing sources')):''),
     note:part==='front-suspension'?t('高度取自左前悬架展示模型，基准为轮胎接地面。斜杆和转向杆的内端用于定位车内机构，数值未经车队确认。','Heights are measured from the ground on the left front of the display car. Inner rod ends guide the reconstructed mechanisms. These dimensions are unconfirmed.'):
       part==='gearbox'?t('20 站排位赛中，两位车手在各挡的转速与车速之比取中位数。已排除制动和换挡附近采样。轮胎滚动半径、打滑及主减速比会影响该值，不能由此反推实际齿数。','Median RPM divided by road speed in each gear from both drivers across 20 qualifiers, excluding braking and shifts. Tyre radius, slip and final drive affect this value. Actual tooth counts are unknown.'):shared?t('内部传动和动力部件使用通用教学模型。没有各队的内部图纸，不对这组尺寸作车队排名。','The internal powertrain assemblies are common teaching models. No team-specific internal dimensions are available.'):
-    t('尺寸取自组装状态、弯道翼位下的模型包围盒，包含同组支架。尾翼特写截取上段和端板，尺寸按完整翼面组统计，端板可单选。左右对称件取单侧，制动器取前轮。翻转角为迈阿密配置的演示估计。车队未提供这组实测尺寸。','Bounding boxes of the assembled, closed-wing model include grouped mounts. The close-up shows the upper wing with endplates. Measurements cover the full wing group, excluding endplates. Paired components use one side, brakes use the front. Miami flip angles are estimates. These are not team measurements.')}
+    t('尺寸取自组装状态、弯道翼位下的模型包围盒，包含同组支架。尾翼特写截取上段和端板，尺寸按完整翼面组统计，端板可单选。左右对称件取单侧，制动器取前轮。迈阿密配置的翻转角为演示估计；迈凯伦官方确认 180°，其机构几何仍为示意。车队未提供这组实测尺寸。','Bounding boxes of the assembled, closed-wing model include grouped mounts. The close-up shows the upper wing with endplates. Measurements cover the full wing group, excluding endplates. Paired components use one side, brakes use the front. Miami flip angles are estimates; McLaren’s 180° travel is team-confirmed, its geometry illustrative. These are not team measurements.')}
 }
 function filings(cars:Car[],part?:Part):Sheet{
   const lists=cars.map(({team})=>reports.flatMap(report=>report.teams[team.id]
