@@ -415,6 +415,88 @@
       "contactOffsetSeconds": 0
     }
   ],
+  "illustrativeInternalGroups": [
+    {
+      "part": "V6 headers",
+      "outerTrack": "v6",
+      "firstTravelFrame": 19,
+      "seatFrame": 30,
+      "seatSeconds": 1.0,
+      "illustrative": true
+    },
+    {
+      "part": "V6 cam covers",
+      "outerTrack": "v6",
+      "firstTravelFrame": 21,
+      "seatFrame": 33,
+      "seatSeconds": 1.1,
+      "illustrative": true
+    },
+    {
+      "part": "V6 fuel injection",
+      "outerTrack": "v6",
+      "firstTravelFrame": 24,
+      "seatFrame": 35,
+      "seatSeconds": 1.1667,
+      "illustrative": true
+    },
+    {
+      "part": "V6 intake plenum",
+      "outerTrack": "v6",
+      "firstTravelFrame": 27,
+      "seatFrame": 37,
+      "seatSeconds": 1.2333,
+      "illustrative": true
+    },
+    {
+      "part": "V6 coolant hoses",
+      "outerTrack": "v6",
+      "firstTravelFrame": 28,
+      "seatFrame": 38,
+      "seatSeconds": 1.2667,
+      "illustrative": true
+    },
+    {
+      "part": "gearbox input shaft",
+      "outerTrack": "gearbox",
+      "firstTravelFrame": 36,
+      "seatFrame": 48,
+      "seatSeconds": 1.6,
+      "illustrative": true
+    },
+    {
+      "part": "gearbox output cluster",
+      "outerTrack": "gearbox",
+      "firstTravelFrame": 38,
+      "seatFrame": 50,
+      "seatSeconds": 1.6667,
+      "illustrative": true
+    },
+    {
+      "part": "gearbox selector / forks",
+      "outerTrack": "gearbox",
+      "firstTravelFrame": 41,
+      "seatFrame": 51,
+      "seatSeconds": 1.7,
+      "illustrative": true
+    },
+    {
+      "part": "gearbox rear casing",
+      "outerTrack": "gearbox",
+      "firstTravelFrame": 43,
+      "seatFrame": 53,
+      "seatSeconds": 1.7667,
+      "illustrative": true
+    },
+    {
+      "part": "gearbox output couplings",
+      "outerTrack": "gearbox",
+      "firstTravelFrame": 44,
+      "seatFrame": 54,
+      "seatSeconds": 1.8,
+      "illustrative": true
+    }
+  ],
   "voices": [
     {
       "label": "Workshop continuous field ambience",
@@ -427,64 +509,34 @@
       "sourceStart": 4.6
     },
     {
-      "label": "survival cell travel",
+      "label": "central hydraulic carrier",
       "kind": "travel",
       "tracks": [
-        "cell-core"
+        "battery",
+        "cell-core",
+        "electric-P",
+        "engine-cover",
+        "exhaust",
+        "gearbox",
+        "table",
+        "v6"
       ],
       "source": "hydraulic",
-      "start": 0,
-      "duration": 0.55,
-      "pan": -0.15,
-      "sourceStart": 29.4
-    },
-    {
-      "label": "support table raises travel",
-      "kind": "travel",
-      "tracks": [
-        "table"
-      ],
-      "source": "lift",
-      "start": 0.2333,
-      "duration": 0.3833,
+      "start": 0.0,
+      "duration": 4.4667,
       "pan": 0,
-      "sourceStart": 2.073
+      "sourceStart": 29.0
     },
     {
-      "label": "battery travel",
-      "kind": "travel",
-      "tracks": [
-        "battery"
-      ],
-      "source": "hydraulic",
-      "start": 0.2667,
-      "duration": 0.5833,
-      "pan": 0.24,
-      "sourceStart": 29.546
-    },
-    {
-      "label": "power unit / electric module travel",
-      "kind": "travel",
-      "tracks": [
-        "v6",
-        "electric-P"
-      ],
-      "source": "hydraulic",
-      "start": 0.4,
-      "duration": 0.95,
-      "pan": 0.11,
-      "sourceStart": 29.692
-    },
-    {
-      "label": "survival cell concurrent tool",
+      "label": "survival cell sustained fitting",
       "kind": "accent",
       "tracks": [
         "cell-core"
       ],
       "source": "socket",
       "start": 0.478,
-      "duration": 0.13,
-      "pan": 0.15,
+      "duration": 0.2,
+      "pan": 0.23,
       "sourceStart": 1.46
     },
     {
@@ -495,21 +547,26 @@
       ],
       "source": "hydraulic",
       "start": 0.48,
-      "duration": 0.18,
-      "pan": -0.15,
-      "sourceStart": 5.025
+      "duration": 0.24,
+      "pan": -0.21,
+      "sourceStart": 5.015
     },
     {
-      "label": "lower cell structure travel",
+      "label": "left pneumatic transport",
       "kind": "travel",
       "tracks": [
-        "cell-lower"
+        "boards-N",
+        "cell-lower",
+        "floor",
+        "mirrors-N",
+        "rail-cell-core",
+        "sidepods-N"
       ],
-      "source": "lift",
-      "start": 0.5333,
-      "duration": 0.55,
-      "pan": -0.26,
-      "sourceStart": 2.219
+      "source": "pneumatic",
+      "start": 0.5,
+      "duration": 2.8667,
+      "pan": -0.52,
+      "sourceStart": 0.12
     },
     {
       "label": "support table raises seat / latch",
@@ -519,33 +576,21 @@
       ],
       "source": "latch",
       "start": 0.5467,
-      "duration": 0.105,
-      "pan": 0,
+      "duration": 0.145,
+      "pan": 0.0,
       "sourceStart": 8.22
     },
     {
-      "label": "cell carrier withdraws travel",
-      "kind": "travel",
+      "label": "V6 internal parts shared slider travel",
+      "kind": "internal-travel",
       "tracks": [
-        "rail-cell-core"
+        "v6"
       ],
-      "source": "pneumatic",
-      "start": 0.6667,
-      "duration": 0.3833,
-      "pan": -0.13,
-      "sourceStart": 1.972
-    },
-    {
-      "label": "battery concurrent tool",
-      "kind": "accent",
-      "tracks": [
-        "battery"
-      ],
-      "source": "latch",
-      "start": 0.778,
-      "duration": 0.115,
-      "pan": -0.13,
-      "sourceStart": 25.7
+      "source": "lift",
+      "start": 0.6333,
+      "duration": 0.7233,
+      "pan": 0.22,
+      "sourceStart": 2.13
     },
     {
       "label": "battery seat / latch",
@@ -555,21 +600,52 @@
       ],
       "source": "socket",
       "start": 0.78,
-      "duration": 0.14,
-      "pan": 0.24,
+      "duration": 0.19,
+      "pan": 0.33599999999999997,
       "sourceStart": 3.72
     },
     {
-      "label": "turbo / induction module travel",
+      "label": "right electric carrier",
       "kind": "travel",
       "tracks": [
+        "boards-P",
+        "cameras",
+        "cell-rear",
+        "cockpit",
+        "front-plates-N",
+        "front-plates-P",
+        "front-wing",
+        "halo",
+        "mirrors-P",
+        "nose",
+        "rail-cockpit",
+        "rail-engine-cover",
+        "rail-gearbox",
+        "rail-v6",
+        "rain-light",
+        "rear-plates-N",
+        "rear-plates-P",
+        "rear-wing",
+        "sidepods-P",
         "turbo"
       ],
-      "source": "motor",
-      "start": 0.9,
-      "duration": 0.7167,
-      "pan": 0.11,
-      "sourceStart": 22.264999999999997
+      "source": "lift",
+      "start": 0.8667,
+      "duration": 2.8,
+      "pan": 0.49,
+      "sourceStart": 1.32
+    },
+    {
+      "label": "V6 headers illustrative internal seat",
+      "kind": "internal-contact",
+      "tracks": [
+        "v6"
+      ],
+      "source": "pneumatic",
+      "start": 0.978,
+      "duration": 0.17,
+      "pan": -0.31,
+      "sourceStart": 0.13
     },
     {
       "label": "cell carrier withdraws seat / latch",
@@ -579,8 +655,8 @@
       ],
       "source": "pneumatic",
       "start": 0.98,
-      "duration": 0.14,
-      "pan": -0.13,
+      "duration": 0.2,
+      "pan": -0.182,
       "sourceStart": 2.16
     },
     {
@@ -589,38 +665,74 @@
       "tracks": [
         "cell-lower"
       ],
-      "source": "ratchet",
+      "source": "ratchet2",
       "start": 1.0133,
-      "duration": 0.14,
-      "pan": -0.26,
-      "sourceStart": 2.58
+      "duration": 0.29,
+      "pan": -0.364,
+      "sourceStart": 3.26
     },
     {
-      "label": "gearbox travel",
-      "kind": "travel",
+      "label": "V6 cam covers illustrative internal seat",
+      "kind": "internal-contact",
+      "tracks": [
+        "v6"
+      ],
+      "source": "latch",
+      "start": 1.078,
+      "duration": 0.14,
+      "pan": 0.26,
+      "sourceStart": 25.7
+    },
+    {
+      "label": "V6 fuel injection illustrative internal seat",
+      "kind": "internal-contact",
+      "tracks": [
+        "v6"
+      ],
+      "source": "socket",
+      "start": 1.1447,
+      "duration": 0.15,
+      "pan": -0.2,
+      "sourceStart": 1.46
+    },
+    {
+      "label": "gearbox internal parts shared shaft travel",
+      "kind": "internal-travel",
       "tracks": [
         "gearbox"
       ],
-      "source": "hydraulic",
-      "start": 1.0667,
-      "duration": 0.8167,
-      "pan": 0.08,
-      "sourceStart": 29.837999999999997
+      "source": "motor",
+      "start": 1.2,
+      "duration": 0.69,
+      "pan": -0.22,
+      "sourceStart": 23.0
     },
     {
-      "label": "floor travel",
-      "kind": "travel",
+      "label": "V6 intake plenum illustrative internal seat",
+      "kind": "internal-contact",
       "tracks": [
-        "floor"
+        "v6"
       ],
-      "source": "lift",
-      "start": 1.1333,
-      "duration": 0.85,
-      "pan": 0.23,
-      "sourceStart": 2.0
+      "source": "hydraulic",
+      "start": 1.2113,
+      "duration": 0.19,
+      "pan": 0.03,
+      "sourceStart": 5.025
     },
     {
-      "label": "power unit / electric module concurrent tool",
+      "label": "V6 coolant hoses illustrative internal seat",
+      "kind": "internal-contact",
+      "tracks": [
+        "v6"
+      ],
+      "source": "pneumatic",
+      "start": 1.2447,
+      "duration": 0.18,
+      "pan": 0.38,
+      "sourceStart": 1.7
+    },
+    {
+      "label": "power unit / electric module sustained fitting",
       "kind": "accent",
       "tracks": [
         "v6",
@@ -628,8 +740,8 @@
       ],
       "source": "ratchet2",
       "start": 1.278,
-      "duration": 0.2,
-      "pan": -0.24,
+      "duration": 0.37,
+      "pan": -0.3,
       "sourceStart": 2.23
     },
     {
@@ -641,45 +753,36 @@
       ],
       "source": "hydraulic",
       "start": 1.28,
-      "duration": 0.18,
-      "pan": 0.11,
-      "sourceStart": 5.28
+      "duration": 0.24,
+      "pan": 0.154,
+      "sourceStart": 5.27
     },
     {
-      "label": "front suspension - near travel",
+      "label": "rear axle tooling",
       "kind": "travel",
       "tracks": [
-        "front-suspension-N"
+        "brakes-N-F",
+        "brakes-N-R",
+        "brakes-P-F",
+        "brakes-P-R",
+        "front-suspension-N",
+        "front-suspension-P",
+        "front-wheels-N",
+        "front-wheels-P",
+        "ram-front-wheels-N",
+        "ram-front-wheels-P",
+        "ram-rear-wheels-N",
+        "ram-rear-wheels-P",
+        "rear-suspension-N",
+        "rear-suspension-P",
+        "rear-wheels-N",
+        "rear-wheels-P"
       ],
-      "source": "hydraulic",
-      "start": 1.3333,
-      "duration": 0.8833,
-      "pan": -0.34,
-      "sourceStart": 31.073
-    },
-    {
-      "label": "front suspension - far travel",
-      "kind": "travel",
-      "tracks": [
-        "front-suspension-P"
-      ],
-      "source": "hydraulic",
-      "start": 1.3333,
-      "duration": 0.8833,
-      "pan": 0.3,
-      "sourceStart": 31.146
-    },
-    {
-      "label": "power unit carrier withdraws travel",
-      "kind": "travel",
-      "tracks": [
-        "rail-v6"
-      ],
-      "source": "pneumatic",
-      "start": 1.4333,
-      "duration": 0.3833,
-      "pan": 0.1,
-      "sourceStart": 2.045
+      "source": "motor",
+      "start": 1.3,
+      "duration": 3.1,
+      "pan": 0.18,
+      "sourceStart": 21.85
     },
     {
       "label": "turbo / induction module seat / latch",
@@ -689,45 +792,57 @@
       ],
       "source": "socket",
       "start": 1.5467,
-      "duration": 0.14,
-      "pan": 0.11,
+      "duration": 0.19,
+      "pan": 0.154,
       "sourceStart": 5.71
     },
     {
-      "label": "rear suspension - near travel",
-      "kind": "travel",
+      "label": "gearbox input shaft illustrative internal seat",
+      "kind": "internal-contact",
       "tracks": [
-        "rear-suspension-N"
+        "gearbox"
       ],
-      "source": "hydraulic",
-      "start": 1.5667,
-      "duration": 0.8167,
-      "pan": -0.29,
-      "sourceStart": 31.292
+      "source": "latch",
+      "start": 1.578,
+      "duration": 0.16,
+      "pan": -0.25,
+      "sourceStart": 31.55
     },
     {
-      "label": "rear suspension - far travel",
-      "kind": "travel",
+      "label": "gearbox output cluster illustrative internal seat",
+      "kind": "internal-contact",
       "tracks": [
-        "rear-suspension-P"
+        "gearbox"
       ],
-      "source": "hydraulic",
-      "start": 1.5667,
-      "duration": 0.8167,
-      "pan": 0.31,
-      "sourceStart": 31.365
+      "source": "ratchet2",
+      "start": 1.6447,
+      "duration": 0.23,
+      "pan": 0.26,
+      "sourceStart": 1.23
     },
     {
-      "label": "cockpit travel",
-      "kind": "travel",
+      "label": "gearbox selector / forks illustrative internal seat",
+      "kind": "internal-contact",
       "tracks": [
-        "cockpit"
+        "gearbox"
       ],
-      "source": "motor",
-      "start": 1.6333,
-      "duration": 0.6167,
-      "pan": 0,
-      "sourceStart": 22.119
+      "source": "socket",
+      "start": 1.678,
+      "duration": 0.14,
+      "pan": -0.3,
+      "sourceStart": 3.72
+    },
+    {
+      "label": "gearbox rear casing illustrative internal seat",
+      "kind": "internal-contact",
+      "tracks": [
+        "gearbox"
+      ],
+      "source": "hydraulic",
+      "start": 1.7447,
+      "duration": 0.19,
+      "pan": 0.02,
+      "sourceStart": 4.75
     },
     {
       "label": "power unit carrier withdraws seat / latch",
@@ -737,21 +852,33 @@
       ],
       "source": "pneumatic",
       "start": 1.7467,
-      "duration": 0.14,
-      "pan": 0.1,
+      "duration": 0.2,
+      "pan": 0.13999999999999999,
       "sourceStart": 0.15
     },
     {
-      "label": "gearbox concurrent tool",
-      "kind": "accent",
+      "label": "gearbox output couplings illustrative internal seat",
+      "kind": "internal-contact",
       "tracks": [
         "gearbox"
       ],
       "source": "socket",
+      "start": 1.778,
+      "duration": 0.16,
+      "pan": 0.29,
+      "sourceStart": 6.42
+    },
+    {
+      "label": "gearbox sustained fitting",
+      "kind": "accent",
+      "tracks": [
+        "gearbox"
+      ],
+      "source": "ratchet2",
       "start": 1.8113,
-      "duration": 0.13,
-      "pan": -0.15,
-      "sourceStart": 4.41
+      "duration": 0.32,
+      "pan": 0.31,
+      "sourceStart": 3.25
     },
     {
       "label": "gearbox seat / latch",
@@ -761,32 +888,20 @@
       ],
       "source": "hydraulic",
       "start": 1.8133,
-      "duration": 0.18,
-      "pan": 0.08,
-      "sourceStart": 5.025
+      "duration": 0.24,
+      "pan": 0.11199999999999999,
+      "sourceStart": 5.015
     },
     {
-      "label": "gearbox carrier withdraws travel",
-      "kind": "travel",
-      "tracks": [
-        "rail-gearbox"
-      ],
-      "source": "pneumatic",
-      "start": 1.9,
-      "duration": 0.4167,
-      "pan": 0.12,
-      "sourceStart": 2.118
-    },
-    {
-      "label": "floor concurrent tool",
+      "label": "floor sustained fitting",
       "kind": "accent",
       "tracks": [
         "floor"
       ],
       "source": "latch",
       "start": 1.9113,
-      "duration": 0.14,
-      "pan": -0.3,
+      "duration": 0.19,
+      "pan": -0.46,
       "sourceStart": 31.55
     },
     {
@@ -797,45 +912,9 @@
       ],
       "source": "hydraulic",
       "start": 1.9133,
-      "duration": 0.18,
-      "pan": 0.23,
-      "sourceStart": 5.28
-    },
-    {
-      "label": "rear cell structure travel",
-      "kind": "travel",
-      "tracks": [
-        "cell-rear"
-      ],
-      "source": "lift",
-      "start": 2.0,
-      "duration": 0.65,
-      "pan": 0.1,
-      "sourceStart": 2.4379999999999997
-    },
-    {
-      "label": "Halo travel",
-      "kind": "travel",
-      "tracks": [
-        "halo"
-      ],
-      "source": "motor",
-      "start": 2.0667,
-      "duration": 0.65,
-      "pan": 0,
-      "sourceStart": 21.9
-    },
-    {
-      "label": "front suspension - near concurrent tool",
-      "kind": "accent",
-      "tracks": [
-        "front-suspension-N"
-      ],
-      "source": "ratchet2",
-      "start": 2.1447,
-      "duration": 0.19,
-      "pan": 0.22,
-      "sourceStart": 3.26
+      "duration": 0.24,
+      "pan": 0.322,
+      "sourceStart": 5.27
     },
     {
       "label": "front suspension - near seat / latch",
@@ -843,11 +922,11 @@
       "tracks": [
         "front-suspension-N"
       ],
-      "source": "ratchet",
+      "source": "ratchet2",
       "start": 2.1467,
-      "duration": 0.14,
-      "pan": -0.34,
-      "sourceStart": 0.655
+      "duration": 0.29,
+      "pan": -0.476,
+      "sourceStart": 2.23
     },
     {
       "label": "front suspension - far seat / latch",
@@ -857,35 +936,9 @@
       ],
       "source": "ratchet2",
       "start": 2.1587,
-      "duration": 0.13,
-      "pan": 0.3,
+      "duration": 0.23,
+      "pan": 0.42,
       "sourceStart": 3.26
-    },
-    {
-      "label": "sidepod / boards - near travel",
-      "kind": "travel",
-      "tracks": [
-        "sidepods-N",
-        "boards-N"
-      ],
-      "source": "lift",
-      "start": 2.1667,
-      "duration": 0.7833,
-      "pan": -0.34,
-      "sourceStart": 2.365
-    },
-    {
-      "label": "sidepod / boards - far travel",
-      "kind": "travel",
-      "tracks": [
-        "sidepods-P",
-        "boards-P"
-      ],
-      "source": "lift",
-      "start": 2.1667,
-      "duration": 0.7833,
-      "pan": 0.32,
-      "sourceStart": 2.4379999999999997
     },
     {
       "label": "cockpit seat / latch",
@@ -895,57 +948,9 @@
       ],
       "source": "socket",
       "start": 2.18,
-      "duration": 0.14,
-      "pan": 0,
+      "duration": 0.19,
+      "pan": 0.0,
       "sourceStart": 9.06
-    },
-    {
-      "label": "front brake - near travel",
-      "kind": "travel",
-      "tracks": [
-        "brakes-N-F"
-      ],
-      "source": "motor",
-      "start": 2.2,
-      "duration": 0.7167,
-      "pan": -0.35,
-      "sourceStart": 21.973
-    },
-    {
-      "label": "front brake - far travel",
-      "kind": "travel",
-      "tracks": [
-        "brakes-P-F"
-      ],
-      "source": "motor",
-      "start": 2.2,
-      "duration": 0.7167,
-      "pan": 0.34,
-      "sourceStart": 22.046
-    },
-    {
-      "label": "rear brake - near travel",
-      "kind": "travel",
-      "tracks": [
-        "brakes-N-R"
-      ],
-      "source": "motor",
-      "start": 2.2,
-      "duration": 0.7167,
-      "pan": -0.26,
-      "sourceStart": 22.119
-    },
-    {
-      "label": "rear brake - far travel",
-      "kind": "travel",
-      "tracks": [
-        "brakes-P-R"
-      ],
-      "source": "motor",
-      "start": 2.2,
-      "duration": 0.7167,
-      "pan": 0.24,
-      "sourceStart": 22.192
     },
     {
       "label": "gearbox carrier withdraws seat / latch",
@@ -955,46 +960,9 @@
       ],
       "source": "pneumatic",
       "start": 2.2467,
-      "duration": 0.14,
-      "pan": 0.12,
+      "duration": 0.2,
+      "pan": 0.16799999999999998,
       "sourceStart": 1.7
-    },
-    {
-      "label": "cockpit carrier withdraws travel",
-      "kind": "travel",
-      "tracks": [
-        "rail-cockpit"
-      ],
-      "source": "pneumatic",
-      "start": 2.2667,
-      "duration": 0.3833,
-      "pan": 0,
-      "sourceStart": 1.68
-    },
-    {
-      "label": "engine cover / exhaust travel",
-      "kind": "travel",
-      "tracks": [
-        "engine-cover",
-        "exhaust"
-      ],
-      "source": "hydraulic",
-      "start": 2.3,
-      "duration": 0.8167,
-      "pan": 0.05,
-      "sourceStart": 29.4
-    },
-    {
-      "label": "rear suspension - far concurrent tool",
-      "kind": "accent",
-      "tracks": [
-        "rear-suspension-P"
-      ],
-      "source": "socket",
-      "start": 2.3113,
-      "duration": 0.145,
-      "pan": -0.22,
-      "sourceStart": 6.42
     },
     {
       "label": "rear suspension - near seat / latch",
@@ -1002,11 +970,11 @@
       "tracks": [
         "rear-suspension-N"
       ],
-      "source": "ratchet",
+      "source": "ratchet2",
       "start": 2.3133,
-      "duration": 0.14,
-      "pan": -0.29,
-      "sourceStart": 3.215
+      "duration": 0.29,
+      "pan": -0.40599999999999997,
+      "sourceStart": 4.93
     },
     {
       "label": "rear suspension - far seat / latch",
@@ -1016,8 +984,8 @@
       ],
       "source": "ratchet2",
       "start": 2.3253,
-      "duration": 0.13,
-      "pan": 0.31,
+      "duration": 0.23,
+      "pan": 0.434,
       "sourceStart": 0.13
     },
     {
@@ -1028,9 +996,9 @@
       ],
       "source": "hydraulic",
       "start": 2.58,
-      "duration": 0.18,
-      "pan": 0.1,
-      "sourceStart": 5.28
+      "duration": 0.24,
+      "pan": 0.13999999999999999,
+      "sourceStart": 5.27
     },
     {
       "label": "cockpit carrier withdraws seat / latch",
@@ -1040,21 +1008,21 @@
       ],
       "source": "pneumatic",
       "start": 2.58,
-      "duration": 0.14,
-      "pan": 0,
+      "duration": 0.2,
+      "pan": 0.0,
       "sourceStart": 2.16
     },
     {
-      "label": "Halo concurrent tool",
+      "label": "Halo sustained fitting",
       "kind": "accent",
       "tracks": [
         "halo"
       ],
       "source": "ratchet2",
       "start": 2.6447,
-      "duration": 0.146,
-      "pan": -0.15,
-      "sourceStart": 4.4
+      "duration": 0.32,
+      "pan": 0.27,
+      "sourceStart": 4.38
     },
     {
       "label": "Halo seat / latch",
@@ -1064,74 +1032,9 @@
       ],
       "source": "socket",
       "start": 2.6467,
-      "duration": 0.14,
-      "pan": 0,
+      "duration": 0.19,
+      "pan": 0.0,
       "sourceStart": 1.46
-    },
-    {
-      "label": "rear wing / endplates travel",
-      "kind": "travel",
-      "tracks": [
-        "rear-wing",
-        "rear-plates-P",
-        "rear-plates-N"
-      ],
-      "source": "lift",
-      "start": 2.6667,
-      "duration": 0.75,
-      "pan": 0.12,
-      "sourceStart": 2.292
-    },
-    {
-      "label": "nose / front wing / endplates travel",
-      "kind": "travel",
-      "tracks": [
-        "nose",
-        "front-wing",
-        "front-plates-P",
-        "front-plates-N"
-      ],
-      "source": "lift",
-      "start": 2.6667,
-      "duration": 0.8167,
-      "pan": -0.12,
-      "sourceStart": 2.365
-    },
-    {
-      "label": "mirror - near travel",
-      "kind": "travel",
-      "tracks": [
-        "mirrors-N"
-      ],
-      "source": "motor",
-      "start": 2.7,
-      "duration": 0.5167,
-      "pan": -0.36,
-      "sourceStart": 22.046
-    },
-    {
-      "label": "mirror - far travel",
-      "kind": "travel",
-      "tracks": [
-        "mirrors-P"
-      ],
-      "source": "motor",
-      "start": 2.7,
-      "duration": 0.5167,
-      "pan": 0.36,
-      "sourceStart": 22.119
-    },
-    {
-      "label": "camera assembly travel",
-      "kind": "travel",
-      "tracks": [
-        "cameras"
-      ],
-      "source": "motor",
-      "start": 2.7333,
-      "duration": 0.45,
-      "pan": 0.05,
-      "sourceStart": 21.973
     },
     {
       "label": "rear brake - near seat / latch",
@@ -1139,11 +1042,11 @@
       "tracks": [
         "brakes-N-R"
       ],
-      "source": "ratchet",
+      "source": "ratchet2",
       "start": 2.8267,
-      "duration": 0.14,
-      "pan": -0.26,
-      "sourceStart": 2.58
+      "duration": 0.29,
+      "pan": -0.364,
+      "sourceStart": 4.93
     },
     {
       "label": "front brake - near seat / latch",
@@ -1153,21 +1056,9 @@
       ],
       "source": "ratchet2",
       "start": 2.8387,
-      "duration": 0.13,
-      "pan": -0.35,
+      "duration": 0.23,
+      "pan": -0.48999999999999994,
       "sourceStart": 3.26
-    },
-    {
-      "label": "front brake - far concurrent tool",
-      "kind": "accent",
-      "tracks": [
-        "brakes-P-F"
-      ],
-      "source": "socket",
-      "start": 2.8447,
-      "duration": 0.14,
-      "pan": -0.17,
-      "sourceStart": 7.06
     },
     {
       "label": "front brake - far seat / latch",
@@ -1177,8 +1068,8 @@
       ],
       "source": "socket",
       "start": 2.8607,
-      "duration": 0.14,
-      "pan": 0.34,
+      "duration": 0.19,
+      "pan": 0.476,
       "sourceStart": 3.72
     },
     {
@@ -1189,22 +1080,22 @@
       ],
       "source": "latch",
       "start": 2.8697,
-      "duration": 0.105,
-      "pan": 0.24,
+      "duration": 0.145,
+      "pan": 0.33599999999999997,
       "sourceStart": 25.7
     },
     {
-      "label": "sidepod / boards - near concurrent tool",
+      "label": "sidepod / boards - near sustained fitting",
       "kind": "accent",
       "tracks": [
         "sidepods-N",
         "boards-N"
       ],
-      "source": "latch",
+      "source": "pneumatic",
       "start": 2.878,
-      "duration": 0.12,
-      "pan": 0.24,
-      "sourceStart": 47.45
+      "duration": 0.3,
+      "pan": -0.5,
+      "sourceStart": 1.68
     },
     {
       "label": "sidepod / boards - near seat / latch",
@@ -1215,8 +1106,8 @@
       ],
       "source": "latch",
       "start": 2.88,
-      "duration": 0.105,
-      "pan": -0.34,
+      "duration": 0.145,
+      "pan": -0.476,
       "sourceStart": 31.55
     },
     {
@@ -1228,82 +1119,9 @@
       ],
       "source": "socket",
       "start": 2.894,
-      "duration": 0.14,
-      "pan": 0.32,
+      "duration": 0.19,
+      "pan": 0.44799999999999995,
       "sourceStart": 6.42
-    },
-    {
-      "label": "rear wheel/hub - near travel",
-      "kind": "travel",
-      "tracks": [
-        "rear-wheels-N"
-      ],
-      "source": "airlow",
-      "start": 2.9,
-      "duration": 0.85,
-      "pan": -0.37,
-      "sourceStart": 0.1
-    },
-    {
-      "label": "rear wheel/hub - far travel",
-      "kind": "travel",
-      "tracks": [
-        "rear-wheels-P"
-      ],
-      "source": "airlow",
-      "start": 2.9333,
-      "duration": 0.8167,
-      "pan": 0.34,
-      "sourceStart": 0.173
-    },
-    {
-      "label": "rain light travel",
-      "kind": "travel",
-      "tracks": [
-        "rain-light"
-      ],
-      "source": "motor",
-      "start": 2.9667,
-      "duration": 0.55,
-      "pan": 0.1,
-      "sourceStart": 22.337999999999997
-    },
-    {
-      "label": "front wheel/hub - near travel",
-      "kind": "travel",
-      "tracks": [
-        "front-wheels-N"
-      ],
-      "source": "airlow",
-      "start": 3.0,
-      "duration": 0.8167,
-      "pan": -0.31,
-      "sourceStart": 0.246
-    },
-    {
-      "label": "front wheel/hub - far travel",
-      "kind": "travel",
-      "tracks": [
-        "front-wheels-P"
-      ],
-      "source": "airlow",
-      "start": 3.0333,
-      "duration": 0.7833,
-      "pan": 0.34,
-      "sourceStart": 0.31899999999999995
-    },
-    {
-      "label": "engine cover / exhaust concurrent tool",
-      "kind": "accent",
-      "tracks": [
-        "engine-cover",
-        "exhaust"
-      ],
-      "source": "ratchet2",
-      "start": 3.0447,
-      "duration": 0.185,
-      "pan": -0.16,
-      "sourceStart": 4.93
     },
     {
       "label": "engine cover / exhaust seat / latch",
@@ -1314,9 +1132,9 @@
       ],
       "source": "hydraulic",
       "start": 3.0467,
-      "duration": 0.18,
-      "pan": 0.05,
-      "sourceStart": 5.025
+      "duration": 0.24,
+      "pan": 0.06999999999999999,
+      "sourceStart": 5.015
     },
     {
       "label": "camera assembly seat / latch",
@@ -1326,21 +1144,9 @@
       ],
       "source": "latch",
       "start": 3.1133,
-      "duration": 0.105,
-      "pan": 0.05,
+      "duration": 0.145,
+      "pan": 0.06999999999999999,
       "sourceStart": 59.26
-    },
-    {
-      "label": "cover carrier withdraws travel",
-      "kind": "travel",
-      "tracks": [
-        "rail-engine-cover"
-      ],
-      "source": "pneumatic",
-      "start": 3.1333,
-      "duration": 0.3833,
-      "pan": 0.08,
-      "sourceStart": 1.753
     },
     {
       "label": "mirror - near seat / latch",
@@ -1350,8 +1156,8 @@
       ],
       "source": "latch",
       "start": 3.1467,
-      "duration": 0.105,
-      "pan": -0.36,
+      "duration": 0.145,
+      "pan": -0.504,
       "sourceStart": 60.97
     },
     {
@@ -1362,23 +1168,23 @@
       ],
       "source": "socket",
       "start": 3.1607,
-      "duration": 0.14,
-      "pan": 0.36,
+      "duration": 0.19,
+      "pan": 0.504,
       "sourceStart": 9.06
     },
     {
-      "label": "rear wing / endplates concurrent tool",
+      "label": "rear wing / endplates sustained fitting",
       "kind": "accent",
       "tracks": [
         "rear-wing",
         "rear-plates-P",
         "rear-plates-N"
       ],
-      "source": "socket",
+      "source": "ratchet2",
       "start": 3.3447,
-      "duration": 0.14,
-      "pan": -0.19,
-      "sourceStart": 9.76
+      "duration": 0.29,
+      "pan": 0.33,
+      "sourceStart": 4.95
     },
     {
       "label": "rear wing / endplates seat / latch",
@@ -1388,26 +1194,11 @@
         "rear-plates-P",
         "rear-plates-N"
       ],
-      "source": "ratchet",
+      "source": "ratchet2",
       "start": 3.3467,
-      "duration": 0.14,
-      "pan": 0.12,
-      "sourceStart": 3.215
-    },
-    {
-      "label": "nose / front wing / endplates concurrent tool",
-      "kind": "accent",
-      "tracks": [
-        "nose",
-        "front-wing",
-        "front-plates-P",
-        "front-plates-N"
-      ],
-      "source": "latch",
-      "start": 3.4113,
-      "duration": 0.12,
-      "pan": 0.21,
-      "sourceStart": 59.26
+      "duration": 0.29,
+      "pan": 0.16799999999999998,
+      "sourceStart": 1.23
     },
     {
       "label": "nose / front wing / endplates seat / latch",
@@ -1420,8 +1211,8 @@
       ],
       "source": "socket",
       "start": 3.4133,
-      "duration": 0.14,
-      "pan": -0.12,
+      "duration": 0.19,
+      "pan": -0.16799999999999998,
       "sourceStart": 10.36
     },
     {
@@ -1432,8 +1223,8 @@
       ],
       "source": "latch",
       "start": 3.4467,
-      "duration": 0.105,
-      "pan": 0.1,
+      "duration": 0.145,
+      "pan": 0.13999999999999999,
       "sourceStart": 31.55
     },
     {
@@ -1444,21 +1235,9 @@
       ],
       "source": "pneumatic",
       "start": 3.4467,
-      "duration": 0.14,
-      "pan": 0.08,
-      "sourceStart": 0.15
-    },
-    {
-      "label": "rear wheel/hub - near concurrent tool",
-      "kind": "accent",
-      "tracks": [
-        "rear-wheels-N"
-      ],
-      "source": "airlow",
-      "start": 3.678,
       "duration": 0.2,
-      "pan": 0.2,
-      "sourceStart": 1.375
+      "pan": 0.11199999999999999,
+      "sourceStart": 0.15
     },
     {
       "label": "rear wheel/hub - near seat / latch",
@@ -1468,8 +1247,8 @@
       ],
       "source": "airlow",
       "start": 3.69,
-      "duration": 0.16,
-      "pan": -0.37,
+      "duration": 0.21,
+      "pan": -0.518,
       "sourceStart": 1.375
     },
     {
@@ -1480,33 +1259,20 @@
       ],
       "source": "heavy",
       "start": 3.705,
-      "duration": 0.115,
-      "pan": 0.34,
+      "duration": 0.16,
+      "pan": 0.476,
       "sourceStart": 0.355
     },
     {
-      "label": "rear wheel rams withdraw travel",
-      "kind": "travel",
-      "tracks": [
-        "ram-rear-wheels-N",
-        "ram-rear-wheels-P"
-      ],
-      "source": "hydraulic",
-      "start": 3.7333,
-      "duration": 0.4833,
-      "pan": -0.17,
-      "sourceStart": 31.146
-    },
-    {
-      "label": "front wheel/hub - far concurrent tool",
+      "label": "front wheel/hub - far sustained fitting",
       "kind": "accent",
       "tracks": [
         "front-wheels-P"
       ],
       "source": "heavy",
       "start": 3.7447,
-      "duration": 0.16,
-      "pan": -0.2,
+      "duration": 0.22,
+      "pan": -0.33,
       "sourceStart": 0.075
     },
     {
@@ -1517,8 +1283,8 @@
       ],
       "source": "heavy",
       "start": 3.7567,
-      "duration": 0.115,
-      "pan": -0.31,
+      "duration": 0.16,
+      "pan": -0.434,
       "sourceStart": 0.075
     },
     {
@@ -1529,34 +1295,9 @@
       ],
       "source": "airlow",
       "start": 3.7717,
-      "duration": 0.16,
-      "pan": 0.34,
+      "duration": 0.21,
+      "pan": 0.476,
       "sourceStart": 1.375
-    },
-    {
-      "label": "front wheel rams withdraw travel",
-      "kind": "travel",
-      "tracks": [
-        "ram-front-wheels-N",
-        "ram-front-wheels-P"
-      ],
-      "source": "hydraulic",
-      "start": 3.8333,
-      "duration": 0.4167,
-      "pan": 0.14,
-      "sourceStart": 31.219
-    },
-    {
-      "label": "support table lowering travel",
-      "kind": "travel",
-      "tracks": [
-        "table"
-      ],
-      "source": "lift",
-      "start": 3.9,
-      "duration": 0.4167,
-      "pan": 0,
-      "sourceStart": 2.292
     },
     {
       "label": "rear wheel rams withdraw seat / latch",
@@ -1567,8 +1308,8 @@
       ],
       "source": "pneumatic",
       "start": 4.1467,
-      "duration": 0.14,
-      "pan": -0.17,
+      "duration": 0.2,
+      "pan": -0.238,
       "sourceStart": 1.7
     },
     {
@@ -1580,8 +1321,8 @@
       ],
       "source": "pneumatic",
       "start": 4.18,
-      "duration": 0.14,
-      "pan": 0.14,
+      "duration": 0.2,
+      "pan": 0.196,
       "sourceStart": 2.16
     },
     {
@@ -1592,8 +1333,8 @@
       ],
       "source": "pneumatic",
       "start": 4.2467,
-      "duration": 0.14,
-      "pan": 0,
+      "duration": 0.2,
+      "pan": 0.0,
       "sourceStart": 0.15
     },
     {
@@ -1660,5 +1401,8 @@
     "v6"
   ],
   "uncoveredMotionTracks": [],
+  "foregroundGainDb": 2.6,
+  "screwEdgeEqDb": -4.5,
+  "travelPerspective": "Four sustained recorded roles; every group track contributes its actual movement to the corresponding role. Foreground prioritized contacts are physically grouped. No new assembly motion is implied.",
   "scopeNote": "One coordinated acoustic event for parts sharing one motion; cues are educational sound design, not real factory sequence."
 }

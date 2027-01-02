@@ -11,24 +11,33 @@ test('Foley map covers every mechanical transport channel and physical contact p
  assert.deepEqual(report.coveredTracks,expected)
  assert.deepEqual(report.uncoveredMotionTracks,[])
  assert.equal(report.motionGroups.length,40)
- assert.equal(report.voices.filter(c=>c.kind==='travel').length,report.motionGroups.length)
+ const laneVoices=report.voices.filter(c=>c.kind==='travel')
+ assert.equal(laneVoices.length,4)
+ assert.deepEqual([...new Set(laneVoices.flatMap(c=>c.tracks))].sort(),expected)
  assert.equal(report.voices.filter(c=>c.kind==='contact').length,report.motionGroups.length)
- assert.equal(report.voices.filter(c=>c.kind==='accent').length,15)
+ assert.equal(report.voices.filter(c=>c.kind==='accent').length,8)
+ assert.equal(report.foregroundGainDb,2.6)
+ assert.equal(report.screwEdgeEqDb,-4.5)
+ assert.equal(report.illustrativeInternalGroups.length,10)
+ assert.deepEqual(report.illustrativeInternalGroups.map(g=>[g.firstTravelFrame,g.seatFrame]),[[19,30],[21,33],[24,35],[27,37],[28,38],[36,48],[38,50],[41,51],[43,53],[44,54]])
+ assert.equal(report.voices.filter(c=>c.kind==='internal-contact').length,10)
+ assert.equal(report.voices.filter(c=>c.kind==='internal-travel').length,2)
  for(const group of report.motionGroups){
    assert.ok(group.firstTravelFrame<=group.seatFrame,group.group)
    assert.ok(Math.abs(group.seatSeconds-group.seatFrame/30)<.0001,group.group)
    for(const key of group.tracks)assert.ok(tracks[key],key)
-   assert.equal(report.voices.filter(c=>c.label===group.group+' travel').length,1)
+   assert.ok(group.tracks.every(key=>laneVoices.some(c=>c.tracks.includes(key))))
    assert.equal(report.voices.filter(c=>c.label===group.group+' seat / latch').length,1)
  }
  for(let f=0;f<135;f++){
    const t=f/30
    assert.ok(report.voices.some(c=>c.kind!=='ambient'&&c.start<=t&&t<c.start+c.duration),String(f))
  }
- const foreground=report.voices.filter(c=>c.kind==='contact'||c.kind==='accent')
+ const foreground=report.voices.filter(c=>c.kind==='contact'||c.kind==='accent'||c.kind==='internal-contact')
  const parallelFrames=Array.from({length:130},(_,f)=>foreground.filter(c=>c.start<=f/30&&f/30<c.start+c.duration).length)
  assert.ok(parallelFrames.filter(n=>n>1).length>=60)
- assert.ok(Math.max(...parallelFrames)>=7)
+ assert.ok(parallelFrames.filter(n=>n<=4).length>=100)
+ assert.ok(Math.max(...parallelFrames)<=8)
  const hero=report.voices.find(c=>c.kind==='reveal')!
  assert.ok(hero.start>=report.motionGroups.find(c=>c.group==='support table lowering')!.seatSeconds)
  assert.equal(hero.start,4.32)

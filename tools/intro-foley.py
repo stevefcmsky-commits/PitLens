@@ -18,6 +18,10 @@ AUDIO_SECONDS=5.7
 N=round(AUDIO_SECONDS*SR)
 L=[0.]*N
 R=[0.]*N
+CL=[0.]*N
+CR=[0.]*N
+EL=[0.]*N
+ER=[0.]*N
 sources={}
 cues=[]
 tracks=json.loads((Path(__file__).resolve().parent.parent/"assets/intro/assembly.json").read_text(encoding="utf-8"))
@@ -53,6 +57,23 @@ def filtered(frames,hp,lp,body):
         yield lo2+body*thick
 
 
+def soften_screw_edges(frames):
+    # Only actual socket and ratchet recordings get a narrow gentle
+    # peaking cut, centered on the sharp upper-mid ringing. Other
+    # pneumatic, carrier, workshop and engine textures are untouched.
+    A=10**(-4.5/40)
+    w=2*math.pi*2750/SR
+    alpha=math.sin(w)/(2*1.25)
+    a0=1+alpha/A
+    b0=(1+alpha*A)/a0;b1=-2*math.cos(w)/a0;b2=(1-alpha*A)/a0
+    a1=-2*math.cos(w)/a0;a2=(1-alpha/A)/a0
+    x1=x2=y1=y2=0.
+    for x in frames:
+        y=b0*x+b1*x1+b2*x2-a1*y1-a2*y2
+        yield y
+        x2,x1=x1,x;y2,y1=y1,y
+
+
 def cut(name,start,dur,rate=1.):
     a=sound(name)
     j=start*SR
@@ -71,7 +92,11 @@ def mix(label,kind,keys,name,t,start,dur,rms,pan=0,lp=1850,body=.25,fi=.014,fo=.
     a=list(filtered(cut(name,start,dur,rate),hp,lp,body))
     if not a:
         raise ValueError(name)
+    if name in ("socket","ratchet","ratchet2"):
+        a=list(soften_screw_edges(a))
+        fi=max(.011,fi)
     gain=rms/max(.0001,math.sqrt(sum(x*x for x in a)/len(a)))
+    dest_l,dest_r=(CL,CR) if kind in ("contact","accent","internal-contact") else (L,R)
     l,r=math.sqrt((1-pan)/2),math.sqrt((1+pan)/2)
     for i,x in enumerate(a):
         k=round(t*SR)+i
@@ -81,8 +106,8 @@ def mix(label,kind,keys,name,t,start,dur,rms,pan=0,lp=1850,body=.25,fi=.014,fo=.
         y=math.tanh(x*gain)*smooth(0,fi,s)*(1-smooth(dur-fo,dur,s))
         if env:
             y*=env(s)
-        L[k]+=l*y
-        R[k]+=r*y
+        dest_l[k]+=l*y
+        dest_r[k]+=r*y
     cues.append({"label":label,"kind":kind,"tracks":keys,"source":name,
                  "start":round(t,4),"duration":round(min(AUDIO_SECONDS-t,dur),4),
                  "pan":pan,"sourceStart":start})
@@ -99,12 +124,13 @@ def stereo_mix(label,kind,name,t,start,dur,rms,lp=3200,body=.25,fi=.025,fo=.12,h
     a=list(filtered((v/32768 for v in data[0::2]),hp,lp,body))
     b=list(filtered((v/32768 for v in data[1::2]),hp,lp,body))
     gain=rms/max(.0001,math.sqrt((sum(x*x for x in a)+sum(x*x for x in b))/(len(a)+len(b))))
+    dest_l,dest_r=(EL,ER) if kind=="reveal" else (L,R)
     for i,(l,r) in enumerate(zip(a,b)):
         k=round(t*SR)+i
         if k>=N:break
         v=smooth(0,fi,i/SR)*(1-smooth(dur-fo,dur,i/SR))
-        L[k]+=math.tanh(l*gain)*v
-        R[k]+=math.tanh(r*gain)*v
+        dest_l[k]+=math.tanh(l*gain)*v
+        dest_r[k]+=math.tanh(r*gain)*v
     cues.append({"label":label,"kind":kind,"tracks":[],"source":name,
                  "start":round(t,4),"duration":round(min(AUDIO_SECONDS-t,dur),4),
                  "pan":"recorded stereo","sourceStart":start})
@@ -135,58 +161,74 @@ def span(keys,phase_start=0,phase_end=115):
     return start,end,s
 
 
-# Different real source textures correspond to large hydraulic movement,
-# smaller electric carriers, suspension/parts travel and close fitment.
-travel_source={
-    "heavy":("hydraulic",29.4,.081,1300,.42),
-    "lift":("lift",2.0,.059,1650,.25),
-    "light":("motor",21.9,.046,1800,.17),
-    "piston":("hydraulic",31.,.048,1600,.30),
-    "tool":("airlow",.1,.065,2000,.22),
-    "release":("pneumatic",1.68,.054,1750,.22),
+# The actual group motion controls four acoustic perspectives. Each role
+# has one continuous recorded mechanism; overlapping group movement
+# modulates it rather than restarting an identical sound per mesh.
+# Separate mass, pressure, electric carrier and rear tooling by space and
+# timbre, not by stacking equally loud micro-events.
+lane_specs={
+    "central hydraulic carrier":("hydraulic",29.0,.145,1100,.58,0,.95),
+    "left pneumatic transport":("pneumatic",.12,.091,1900,.20,-.52,.82),
+    "right electric carrier":("lift",1.32,.097,1750,.30,.49,.97),
+    "rear axle tooling":("motor",21.85,.090,2050,.20,.18,.83),
+}
+lanes={role:[] for role in lane_specs}
+
+def role_for(label,travel,pan):
+    if ("suspension" in label or "brake" in label or "wheel" in label):
+        return "rear axle tooling"
+    if label in ("survival cell","battery","power unit / electric module","gearbox","support table raises","support table lowering","engine cover / exhaust"):
+        return "central hydraulic carrier"
+    if (label=="floor" or label=="lower cell structure" or "near" in label or label.startswith("cell carrier")):
+        return "left pneumatic transport"
+    return "right electric carrier"
+
+# Preserve foreground hierarchy: large mounting joints and the major
+# closures lead. Small simultaneous fasteners are audible at their own
+# location but do not compete at full volume.
+secondary={
+    "front suspension - far","rear suspension - near","front brake - far",
+    "rear brake - near","camera assembly","mirror - near","mirror - far",
+    "rain light","rear wheel/hub - far","front wheel/hub - near"
 }
 contact_source={
-    "weight":("hydraulic",[5.025,5.28,4.76],.18,.126,1000,.70),
-    "socket":("socket",[1.46,2.22,3.72,4.41,5.07,5.71,6.42,7.06,7.71,8.41,9.06,9.76,10.36,11.12],.14,.079,2700,.18),
-    "tab":("latch",[.35,8.22,25.70,31.55,33.88,47.45,59.26,60.97],.105,.072,2350,.20),
-    "fastener":("ratchet",[.015,.655,1.925,2.58,3.215,3.86,4.523],.14,.087,2600,.18),
-    "brake":("ratchet2",[.13,1.23,2.23,3.26,4.40,4.93],.13,.091,2250,.25),
-    "gun":("airlow",[.965,1.375,1.745],.16,.176,2600,.22),
-    "quick":("heavy",[.075,.15,.355],.115,.15,2050,.33),
-    "release":("pneumatic",[.15,1.7,2.16],.14,.068,1600,.22),
+    "weight":("hydraulic",[5.015,5.27,4.75],.24,.152,1050,.70),
+    "socket":("socket",[1.46,2.22,3.72,4.41,5.07,5.71,6.42,7.06,7.71,8.41,9.06,9.76,10.36,11.12],.19,.100,2350,.22),
+    "tab":("latch",[.35,8.22,25.70,31.55,33.88,47.45,59.26,60.97],.145,.081,2100,.24),
+    "fastener":("ratchet2",[.13,1.23,2.23,3.26,4.40,4.93],.29,.120,2050,.28),
+    "brake":("ratchet2",[.13,1.23,2.23,3.26,4.40,4.93],.23,.106,2180,.28),
+    "gun":("airlow",[.965,1.375,1.745],.21,.176,2350,.28),
+    "quick":("heavy",[.075,.15,.355],.16,.126,2050,.37),
+    "release":("pneumatic",[.15,1.7,2.16],.20,.076,1500,.30),
 }
 
 
 def event(label,keys,travel="light",contact="tab",pan=0,weight=1.,phase_start=0,phase_end=115,contact_slip=0,variation=0):
     start,seat,poses=span(keys,phase_start,phase_end)
     assert seat>=start
-    t=max(0,(start-1)/30)
-    duration=max(.08,(seat-start+2.5)/30)
-    typ,ss,rms,lp,body=travel_source[travel]
-    # Frame-speed envelope reacts to real movement. A short overlap before
-    # the first threshold and into the next seat keeps the flow legible.
+    # Group motion remains completely represented by its role, with
+    # a weight derived from original displacement, not an invented tempo.
+    role=role_for(label,travel,pan)
     speeds=[math.dist(poses[i],poses[max(0,i-1)]) for i in range(150)]
     peak=max(speeds[start:seat+1]+[.001])
-    def velocity(s):
-        frame=min(149,max(0,int((t+s)*30)))
-        a=max(0,frame-1)
-        b=min(150,frame+2)
-        v=sum(speeds[a:b])/(b-a)
-        return .22+.78*math.sqrt(min(1,v/peak))
-    mix(label+" travel","travel",keys,typ,t,ss+.073*(variation%7),duration,rms*weight,pan,lp,body,.022,.06,
-        .94+.027*(variation%5),velocity)
+    lanes[role].append((label,keys,start,seat,speeds,peak,weight))
     typ,choices,cd,level,lp,body=contact_source[contact]
     sec=seat/30+contact_slip
-    # Contact at the seated frame, slight source pre-roll to align onset.
-    mix(label+" seat / latch","contact",keys,typ,max(0,sec-.02),choices[variation%len(choices)],
-        cd,level*weight,pan,lp,body,.004,.035,.95+.035*(variation%4))
+    foreground=.53 if label in secondary else 1.
+    if "withdraw" in label:
+        foreground=.65
+    # Preserve the original geometric seating and source onset; let the
+    # longer real tool response span adjacent motions instead of plinks.
+    mix(label+" seat / latch","contact",keys,typ,max(0,sec-.02),
+        choices[variation%len(choices)],cd,level*weight*foreground,
+        max(-.52,min(.52,pan*1.40)),lp,body,.008,.072,.91+.024*(variation%4))
     spans.append({"group":label,"tracks":keys,"firstTravelFrame":start,"seatFrame":seat,
                   "seatSeconds":round(seat/30,4),"contactOffsetSeconds":contact_slip})
 
 
 # One actual workshop recording maintains audible space underneath every
 # operation, but is well behind the close-up tool sounds.
-stereo_mix("Workshop continuous field ambience","ambient","workshop",0,4.6,5.15,.039,2100,.22,.035,.30)
+stereo_mix("Workshop continuous field ambience","ambient","workshop",0,4.6,5.15,.022,1800,.22,.035,.30)
 
 # Physical groups: where objects share one motion (e.g. wing and endplates),
 # use one coordinated acoustic cue rather than counting invisible fasteners.
@@ -248,32 +290,82 @@ for i,(label,keys,travel,a,b,pan,weight) in enumerate([
     event(label,keys,travel,"release",pan,weight,phase_start=a,phase_end=b,variation=32+i)
 
 
-# Secondary close-miked fixtures and fasteners run in parallel at major
-# seating clusters, not sequential plinks. These overlap their original
-# contacts/transport with a different tool texture and opposite spatial
-# placement. Their timing remains anchored to original stored seat frames.
+# Render each acoustically distinct moving carrier as one linked,
+# sustained field recording. The per-role envelope is dominated by the
+# fastest currently engaged mechanism; adjacent movements are
+# crossfaded over four frames, not rhythmically stopped/started.
+for role,groups_in_lane in lanes.items():
+    typ,ss,rms,lp,body,pan,rate=lane_specs[role]
+    frames=[0.]*150
+    allkeys=sorted({k for _,keys,*_ in groups_in_lane for k in keys})
+    for _,keys,start,seat,speeds,peak,weight in groups_in_lane:
+        for f in range(max(0,start-2),min(150,seat+5)):
+            lo=max(0,f-2);hi=min(150,f+3)
+            v=sum(speeds[lo:hi])/(hi-lo)
+            lead=smooth(start-2,start+3,f)
+            tail=1-smooth(seat-1,seat+5,f)
+            env=(.32+.68*math.sqrt(min(1,v/peak)))*lead*tail
+            frames[f]=max(frames[f],env*min(1,weight))
+    first=min(max(0,g[2]-2) for g in groups_in_lane)
+    last=min(134,max(g[3]+5 for g in groups_in_lane))
+    # Single actual recording across movement range. Fractional frame
+    # interpolation and carrier-specific sounds provide gentle overlap.
+    start=first/30; dur=(last-first+1)/30
+    def role_envelope(t):
+        f=min(148,(start+t)*30);i=int(f)
+        return frames[i]*(1-(f-i))+frames[i+1]*(f-i)
+    mix(role,"travel",allkeys,typ,start,ss,dur,rms,pan,lp,body,.07,.11,
+        rate,role_envelope)
+
+# Select a few sustained real tightening actions overlapping the related
+# visible neighboring parts. Less chatter than the rejected 15 accents:
+# eight contrasting longer strokes carry across adjacent seat phases.
 by_name={g["group"]:g for g in spans}
 for label,name,source_start,dur,rms,pan,lp in [
-    ("survival cell","socket",1.46,.13,.071,.15,2250),
-    ("battery","latch",25.70,.115,.057,-.13,2050),
-    ("power unit / electric module","ratchet2",2.23,.20,.085,-.24,2450),
-    ("gearbox","socket",4.41,.13,.077,-.15,2350),
-    ("floor","latch",31.55,.14,.074,-.30,2050),
-    ("front suspension - near","ratchet2",3.26,.19,.069,.22,2300),
-    ("rear suspension - far","socket",6.42,.145,.065,-.22,2350),
-    ("Halo","ratchet2",4.40,.146,.065,-.15,2300),
-    ("front brake - far","socket",7.06,.14,.077,-.17,2350),
-    ("sidepod / boards - near","latch",47.45,.12,.067,.24,2200),
-    ("engine cover / exhaust","ratchet2",4.93,.185,.075,-.16,2400),
-    ("rear wing / endplates","socket",9.76,.14,.064,-.19,2350),
-    ("nose / front wing / endplates","latch",59.26,.12,.068,.21,2200),
-    ("rear wheel/hub - near","airlow",1.375,.20,.11,.20,2500),
-    ("front wheel/hub - far","heavy",.075,.16,.108,-.20,2250),
+    ("survival cell","socket",1.46,.20,.069,.23,2250),
+    ("power unit / electric module","ratchet2",2.23,.37,.098,-.30,2050),
+    ("gearbox","ratchet2",3.25,.32,.082,.31,2100),
+    ("floor","latch",31.55,.19,.072,-.46,1950),
+    ("Halo","ratchet2",4.38,.32,.080,.27,2050),
+    ("sidepod / boards - near","pneumatic",1.68,.30,.083,-.50,1750),
+    ("rear wing / endplates","ratchet2",4.95,.29,.078,.33,2100),
+    ("front wheel/hub - far","heavy",.075,.22,.095,-.33,2200),
 ]:
     group=by_name[label]
     t=group["seatFrame"]/30-.022
-    mix(label+" concurrent tool","accent",group["tracks"],name,t,source_start,
-        dur,rms,pan,lp,.18,.006,.044)
+    mix(label+" sustained fitting","accent",group["tracks"],name,t,source_start,
+        dur,rms,pan,lp,.25,.016,.085,.88)
+
+
+# The two new internal illustrative subassembly sequences are the actual
+# visible 30 Hz keyframe times supplied with this revision. Their shared
+# transport glides and low-level contacts are subordinate to the large
+# V6 (f39) and gearbox (f55) joins; not an assertion of real factory order.
+internal_groups=[
+    ("V6 headers","v6",19,30,"pneumatic",.13,.17,.053,-.31,1700),
+    ("V6 cam covers","v6",21,33,"latch",25.70,.14,.059,.26,2000),
+    ("V6 fuel injection","v6",24,35,"socket",1.46,.15,.046,-.20,2100),
+    ("V6 intake plenum","v6",27,37,"hydraulic",5.025,.19,.065,.03,1000),
+    ("V6 coolant hoses","v6",28,38,"pneumatic",1.70,.18,.046,.38,1600),
+    ("gearbox input shaft","gearbox",36,48,"latch",31.55,.16,.054,-.25,1950),
+    ("gearbox output cluster","gearbox",38,50,"ratchet2",1.23,.23,.055,.26,2050),
+    ("gearbox selector / forks","gearbox",41,51,"socket",3.72,.14,.042,-.30,2050),
+    ("gearbox rear casing","gearbox",43,53,"hydraulic",4.75,.19,.062,.02,1000),
+    ("gearbox output couplings","gearbox",44,54,"socket",6.42,.16,.049,.29,2080),
+]
+internal_report=[]
+for label,outer,a,b,name,source_start,dur,rms,pan,lp in internal_groups:
+    # The individually seated pieces share real carrier ambience but
+    # retain separate localized small latches, seals, clacks and fittings.
+    mix(label+" illustrative internal seat","internal-contact",[outer],name,
+        b/30-.022,source_start,dur,rms,pan,lp,.24,.013,.067,.91)
+    internal_report.append({"part":label,"outerTrack":outer,"firstTravelFrame":a,
+                            "seatFrame":b,"seatSeconds":round(b/30,4),
+                            "illustrative":True})
+mix("V6 internal parts shared slider travel","internal-travel",["v6"],"lift",
+    19/30,2.13,(38-19)/30+.09,.036,.22,1700,.27,.065,.10,.93)
+mix("gearbox internal parts shared shaft travel","internal-travel",["gearbox"],"motor",
+    36/30,23.0,(54-36)/30+.09,.033,-.22,1850,.25,.065,.10,.84)
 
 # Full genuine engine catch and rev decay: original continuous source
 # f1start.wav from 0.58–2.94s, tempo-compressed to 1.3835s using atempo
@@ -282,14 +374,32 @@ for label,name,source_start,dur,rms,pan,lp in [
 stereo_mix("Finished car engine catch, rise and tail","reveal","f1tail",
            4.32,0,AUDIO_SECONDS-4.32,.226,3850,.32,.019,.115,hp=55)
 
-# Peak-aware master keeps original motor impact hierarchy, and reduces
-# momentary multi-contact peaks without flattening the whole 5-second arc.
-peak=max(max(map(abs,L)),max(map(abs,R)))
-g=min(1.12,.86/max(peak,.001))
+# Independent assembly and engine buses. Preserve the previous accepted
+# engine master exactly (1.024453) and the scene's room/travel level.
+# Only the physical seat / fixture / screw foreground receives +2.6dB.
+# A linked, fast contact-only peak guard leaves the remaining beds untouched.
+BASE_GAIN=.940741
+ENGINE_GAIN=1.024453
+CONTACT_GAIN=10**(2.6/20)
+ceiling=.88
+release=1-math.exp(-1/(.034*SR))
+contact_gain=CONTACT_GAIN
 pcm=array.array("h")
-for i,(l,r) in enumerate(zip(L,R)):
+for i in range(N):
+    bl=BASE_GAIN*L[i]+ENGINE_GAIN*EL[i]
+    br=BASE_GAIN*R[i]+ENGINE_GAIN*ER[i]
+    cl=BASE_GAIN*CL[i];cr=BASE_GAIN*CR[i]
+    max_gain=CONTACT_GAIN
+    for base,c in ((bl,cl),(br,cr)):
+        if c>0:
+            max_gain=min(max_gain,max(0.,(ceiling-base)/c))
+        elif c<0:
+            max_gain=min(max_gain,max(0.,(-ceiling-base)/c))
+    contact_gain=min(max_gain,contact_gain+(CONTACT_GAIN-contact_gain)*release)
+    l=bl+contact_gain*cl;r=br+contact_gain*cr
     env=smooth(0,.008,i/SR)*(1-smooth(AUDIO_SECONDS-.065,AUDIO_SECONDS,i/SR))
-    pcm.extend((round(32767*g*l*env),round(32767*g*r*env)))
+    pcm.extend((round(32767*max(-.96,min(.96,l))*env),
+                round(32767*max(-.96,min(.96,r))*env)))
 with wave.open(str(out),"wb") as f:
     f.setnchannels(2)
     f.setsampwidth(2)
@@ -297,9 +407,10 @@ with wave.open(str(out),"wb") as f:
     f.writeframes(pcm.tobytes())
 rms=math.sqrt(sum(x*x for x in pcm)/len(pcm))/32767
 coverage={k for s in spans for k in s["tracks"]}
-report={"frameRate":30,"seconds":ANIMATION_SECONDS,"audioSeconds":AUDIO_SECONDS,"motionGroups":spans,
+report={"frameRate":30,"seconds":ANIMATION_SECONDS,"audioSeconds":AUDIO_SECONDS,"motionGroups":spans,"illustrativeInternalGroups":internal_report,
         "voices":sorted(cues,key=lambda c:c["start"]),"coveredTracks":sorted(coverage),
         "uncoveredMotionTracks":sorted(set(positions)-coverage),
+        "foregroundGainDb":2.6,"screwEdgeEqDb":-4.5,"travelPerspective":"Four sustained recorded roles; every group track contributes its actual movement to the corresponding role. Foreground prioritized contacts are physically grouped. No new assembly motion is implied.",
         "scopeNote":"One coordinated acoustic event for parts sharing one motion; cues are educational sound design, not real factory sequence."}
 if len(sys.argv)>3:
     Path(sys.argv[3]).write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
