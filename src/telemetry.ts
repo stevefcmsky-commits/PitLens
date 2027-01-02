@@ -32,6 +32,7 @@ const selected=new Map<string,number>()
 const selectionKey=(team:Team)=>regularPair(team)?team.id:team.id+'-'+round.key
 export {lapTime}
 export const sampleLap=(team:Team)=>dataset[team.id].find(row=>row.number===(selected.get(selectionKey(team))??team.no))??dataset[team.id].find(row=>row.number===team.no)??dataset[team.id][0]
+export const driverLap=(team:Team,number:number)=>dataset[team.id].find(d=>d.number===number)??sampleLap(team)
 export const teammate=(team:Team)=>dataset[team.id].find(row=>row!==sampleLap(team))!
 export function swapDriver(team:Team){selected.set(selectionKey(team),teammate(team).number)}
 export function setDriver(team:Team,no?:number){

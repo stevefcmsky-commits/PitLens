@@ -161,8 +161,8 @@ export class Studio{
     requestAnimationFrame(this.tick)
   }
   async changeCar(team:Team){await this.setFleet([team])}
-  async setFleet(teams:Team[],signal?:AbortSignal,drive?:(car:Car)=>void){
-    if(!teams.length||teams.length>maxCars||new Set(teams).size!==teams.length)throw Error('Invalid comparison')
+  async setFleet(teams:Team[],signal?:AbortSignal,drive?:(car:Car)=>void,allowTeammates=false){
+    if(!teams.length||teams.length>maxCars||!allowTeammates&&new Set(teams).size!==teams.length)throw Error('Invalid comparison')
     const current=this.fleet
     if(current.length===teams.length&&current.every((c,i)=>c.team===teams[i]))return
     const next:Car[]=[]
@@ -170,7 +170,7 @@ export class Studio{
       // Decode one asset at a time to bound peak texture memory on mobile.
       // Retain the previous complete scene until every replacement is ready.
       for(const team of teams){
-        const cached=current.find(c=>c.team===team)
+        const cached=current.find(c=>c.team===team&&!next.includes(c))
         const car=cached??new Car(team)
         next.push(car)
         if(!cached)await car.init(undefined,signal)

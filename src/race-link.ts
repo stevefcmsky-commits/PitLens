@@ -10,13 +10,14 @@ type Signal={type:'offer'|'answer',sdp:string}
 export const raceRoom=()=>secret().slice(0,20)
 export const validRoom=(v:string)=>/^[0-9a-f]{20}$/.test(v)
 export const validKey=(v:string)=>/^[0-9a-f]{32}$/.test(v)
-export const inviteLink=(base:string,local:string,rival:string,seed:number,room:string,key:string,language:string,laps=1,design?:TrackDesign,via?:'relay'|'manual',weather?:WeatherMode,time?:RaceTime)=>{
+export const inviteLink=(base:string,local:string,rival:string,seed:number,room:string,key:string,language:string,laps=1,design?:TrackDesign,via?:'relay'|'manual',weather?:WeatherMode,time?:RaceTime,race?:{ai:number,level:string,performance:string,localNumber:number,rivalNumber:number})=>{
   const u=new URL(base)
   const q=new URLSearchParams({lead:local,seed:String(seed),room,key,lang:language,laps:String(laps)})
   if(design)q.set('design',JSON.stringify(design))
   if(via)q.set('via',via)
   if(weather)q.set('weather',weather)
   if(time!==undefined)q.set('time',String(time))
+  if(race){q.set('ai',String(race.ai));q.set('aiLevel',race.level);q.set('performance',race.performance);q.set('driver',String(race.rivalNumber));q.set('leadDriver',String(race.localNumber))}
   u.hash=rival+'/lab/online?'+q
   return u.href
 }

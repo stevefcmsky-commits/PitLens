@@ -13,6 +13,7 @@ import {TCamera} from './t-camera'
 import {Pit} from './pit'
 import {DuelView} from './duel-view'
 import type {Level} from './race-line'
+import {type PerformanceMode} from './race-roster'
 import {Practice} from './practice'
 import {RaceStrategy} from './race-strategy'
 import {params} from './lab-view'
@@ -57,7 +58,7 @@ export class TestStand{
   get level(){return this.duel?.game.level}
   private get stage(){return document.getElementById('stage')!}
   get mode(){return this.pit?'pit':this.driver instanceof TCamera?'tcam':this.driver?'driver':this.guide?'guide':this.wheel?'wheel':'car'}
-  constructor(private studio:Studio,private refresh:()=>void,level?:Level,public grid=false,public slot=12){
+  constructor(private studio:Studio,private refresh:()=>void,level?:Level,public grid=false,public slot=12,public raceLaps=1,public performance:PerformanceMode='equal'){
     const {signal}=this.controller
     sound.driving()
     this.car=studio.car
@@ -109,8 +110,8 @@ export class TestStand{
     document.addEventListener('visibilitychange',()=>this.releaseAll(),{signal})
     document.addEventListener('keyup',e=>this.release(e.code),{signal})
   }
-  private startDuel=(level:Level,slot=this.slot)=>{
-    this.slot=slot
+  private startDuel=(level:Level,slot=this.slot,laps=this.raceLaps,performance=this.performance)=>{
+    this.slot=slot;this.raceLaps=laps;this.performance=performance
     sound.stopEngine()
     this.duel?.dispose()
     this.duel=undefined
@@ -121,7 +122,7 @@ export class TestStand{
       this.state.straight=false;this.studio.setWing(0,true)
       this.car.steer(0);this.car.roll(0)
       this.pad.guard()
-      this.duel=new DuelView(this.studio,this.practice,this.state,level,this.startDuel,this.grid,this.slot)
+      this.duel=new DuelView(this.studio,this.practice,this.state,level,this.startDuel,this.grid,this.slot,this.raceLaps,this.performance)
     }
     this.sync()
   }

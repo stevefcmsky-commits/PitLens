@@ -3,6 +3,8 @@ import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type {Group} from 'three'
 import models from '../assets/field.glb'
 import {GridRace} from './grid-race'
+import {classify,type PerformanceMode} from './race-roster'
+import {sampleLap} from './telemetry'
 import {gridModel,rollGrid,type GridModel} from './grid-visual'
 import {Bench} from './bench'
 import {DrivePath} from './drive-path'
@@ -13,7 +15,6 @@ import type {Practice} from './practice'
 import type {Studio} from './studio'
 import {t} from './ui'
 import {sound} from './sound'
-import {seasonNumbers,type TeamID} from './teams'
 
 const names=(level:Level)=>level==='club'?t('入门','Club'):level==='sport'?t('竞技','Sport'):t('专业','Pro')
 const description=(level:Level)=>level==='club'?t('宽松制动与较慢起步','Wider braking margin & slower reactions'):level==='sport'?t('主动超车与防守','Active passing & defending'):t('快速起步、晚刹与反击','Fast starts, late braking & counterattacks')
@@ -37,7 +38,7 @@ export class DuelView{
   private elapsed=0
   private hits=0
   private alert=0
-  constructor(s:Studio,private practice:Practice,player:Bench,level:Level,retry:(pace:Level,slot?:number)=>void,grid=false,slot=12){
+  constructor(s:Studio,private practice:Practice,player:Bench,level:Level,retry:(pace:Level,slot?:number,laps?:number,performance?:PerformanceMode)=>void,grid=false,slot=12,laps=1,performance:PerformanceMode='equal'){
     const car=this.car=s.rivals[0]
     const front=car.specimen('front-wheels')!.center,rear=car.specimen('rear-wheels')!.center
     const p=new DrivePath(rear.x-front.x,rear.x,2*Math.abs(front.z),2*Math.abs(rear.z))
@@ -45,7 +46,7 @@ export class DuelView{
     const b=new Bench(car.team.id,p)
     b.dynamics.compound=car.compound??'soft'
     const game=this.game=practice.duel=grid
-      ?new GridRace(player,b,level,s.car.team.id,slot):new Duel(player,b,level)
+      ?new GridRace(player,b,level,s.car.team.id,slot,{laps,performance,number:sampleLap(s.car.team).number}):new Duel(player,b,level)
     this.shadow=s.shadow.clone()
     if(game instanceof GridRace)this.grid=game
     else {car.showRacer(true);s.scene.add(this.shadow,car.root)}
@@ -56,10 +57,16 @@ export class DuelView{
       <div class="duel-select">${levels.map(l=>`<button data-level="${l}" aria-pressed="${l===level}" title="${description(l)}">${names(l)}</button>`).join('')}</div>
       <button class="duel-retry">${t('再跑一圈','Race again')}　↻</button>`
     if(game instanceof GridRace){
+      const options=document.createElement('div');options.className='race-options'
+      options.innerHTML=`<label>${t('圈数','LAPS')} <select data-race-laps aria-label="${t('比赛圈数','Race laps')}">${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${i+1===laps?'selected':''}>${i+1}</option>`).join('')}</select></label><label>${t('性能','PERFORMANCE')} <select data-race-performance aria-label="${t('赛车性能','Car performance')}"><option value="equal" ${performance==='equal'?'selected':''}>${t('均衡','Equalized')}</option><option value="reference" ${performance==='reference'?'selected':''}>${t('排位参考','Qualifying-based')}</option></select></label>`
+      this.root.append(options)
+      options.querySelector<HTMLSelectElement>('[data-race-laps]')!.onchange=e=>retry(level,game.start,+(e.target as HTMLSelectElement).value,performance)
+      options.querySelector<HTMLSelectElement>('[data-race-performance]')!.onchange=e=>retry(level,game.start,laps,(e.target as HTMLSelectElement).value as PerformanceMode)
+      const standings=document.createElement('ol');standings.className='race-classification';standings.setAttribute('aria-label',t('比赛排名','Race standings'));this.root.append(standings)
       const select=document.createElement('select')
       select.setAttribute('aria-label',t('发车位置','Grid position'))
       for(let i=1;i<=22;i++)select.add(new Option('P'+i,String(i),false,i===game.start))
-      select.onchange=()=>retry(level,+select.value)
+      select.onchange=()=>retry(level,+select.value,laps,performance)
       this.root.querySelector('.duel-select')!.prepend(select)
       const button=this.countdown=document.createElement('button')
       button.textContent=t('装配车阵…','Loading grid…')
@@ -68,15 +75,12 @@ export class DuelView{
       field??=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(models.buffer,'').then(g=>g.scene)
       field.then(template=>{
         if(this.disposed)return
-        const used=new Map<TeamID,Set<number>>([[s.car.team.id,new Set([s.car.numbers.number??s.car.team.no])]])
         for(const d of game.drivers){
           const group=template.getObjectByName(d.id)!.clone() as Group
           const shade=s.shadow.clone()
           shade.position.set(0,-.005,0)
           group.add(shade)
-          const roster=used.get(d.id)??new Set<number>(),number=seasonNumbers[d.id].find(n=>!roster.has(n))
-          if(number!==undefined)roster.add(number);used.set(d.id,roster)
-          this.pack.push(gridModel(group,d.id,number));s.scene.add(group)
+          this.pack.push(gridModel(group,d.id,d.number));s.scene.add(group)
         }
         this.position()
         button.disabled=false
@@ -89,7 +93,7 @@ export class DuelView{
     this.root.onclick=e=>{
       const button=(e.target as HTMLElement).closest('button')
       if(button&&button===this.countdown){this.grid!.arm();return}
-      if(button)retry(button.dataset.level as Level||level)
+      if(button)retry(button.dataset.level as Level||level,undefined,laps,performance)
     }
     this.rank=this.root.querySelector('strong')!
     this.gap=this.root.querySelector('b')!
@@ -123,7 +127,15 @@ export class DuelView{
     this.rank.textContent=(g.result?g.result==='won':g.gap<0)?'P1':'P2'
     if(this.grid)this.rank.textContent='P'+this.grid.rank
     this.gap.textContent=(g.gap>=0?'+':'−')+Math.abs(g.gap).toFixed(1)+' m'
-    this.bar.style.transform='scaleX('+Math.max(0,Math.min(1,g.timer.number-1+g.timer.progress/g.line.course.lap))+')'
+    this.bar.style.transform='scaleX('+Math.max(0,Math.min(1,(g.timer.number-1+g.timer.progress/g.line.course.lap)/(this.grid?.laps??1)))+')'
+    if(this.grid){
+      const grid=this.grid,progress=(g.timer.number-1)*g.line.course.lap+g.timer.progress
+      this.root.querySelector('.duel-row span')!.textContent=' / 22 · L'+Math.min(grid.laps,g.timer.number)+'/'+grid.laps
+      this.root.dataset.laps=String(grid.laps)
+      const rows=classify([{id:grid.playerTeam,number:grid.playerNumber,label:'YOU',progress,finish:Number.isFinite(g.playerTime)?g.playerTime-g.penalty:null,penalty:g.penalty},...grid.drivers.map(d=>({id:d.id,number:d.number,label:'AI',progress:d.at,finish:Number.isFinite(d.finish)?d.finish:null,penalty:0}))])
+      const list=this.root.querySelector('.race-classification')!
+      list.innerHTML=rows.map((r,i)=>`<li class="${r.label==='YOU'?'you':''}"><span>${i+1}  #${r.number} ${r.id.toUpperCase()}</span><b>${r.label}</b><small>${r.finish!==null?clock(r.finish+r.penalty):'L'+Math.max(1,Math.min(grid.laps,1+Math.floor(r.progress/g.line.course.lap)))}</small></li>`).join('')
+    }
     const slow=a.speed>g.hint+8
     const warning=this.alert>0||slow
     this.call.classList.toggle('warn',state==='race'&&warning)

@@ -320,7 +320,7 @@ export class Chase implements Experiment{
   act(id:string,value:string){
     if(id==='circuit'||id==='grid'){
       const url=sceneLink({team:this.ui.s.car.team.id,mode:'studio',secondary:this.leader.team.id,
-        language:document.documentElement.lang,test:'driver',duel:'sport',grid:id==='grid',route:{profile:'circuit',seed:currentRoute().seed}})
+        language:document.documentElement.lang,test:'driver',duel:'sport',grid:id==='grid',route:{profile:'circuit',seed:currentRoute().seed,design:currentRoute().design}})
       const hash=new URL(url).hash
       if(location.hash===hash)window.dispatchEvent(new HashChangeEvent('hashchange'))
       else location.hash=hash

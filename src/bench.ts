@@ -37,7 +37,10 @@ export function releaseCurve(pedal:number,kmh:number,rack:number,condition=1){
 }
 export type Input='gas'|'brake'|'left'|'right'
 export class Bench {
-  readonly rates:number[]
+  rates:number[]
+  private readonly team:keyof typeof ratios
+  performance=1
+  setPerformance(equal:boolean,factor=1){this.rates=equal?ratios.fer.rate:ratios[this.team].rate;this.performance=factor}
   speed=0
   rpm=3500
   gear=1
@@ -57,6 +60,7 @@ export class Bench {
   private hold=0
   private reverseHold=0
   constructor(id:keyof typeof ratios,path?:DrivePath){
+    this.team=id
     this.rates=ratios[id].rate
     this.dynamics=new Dynamics(path)
   }
@@ -160,9 +164,9 @@ export class Bench {
       const pedalForce=driveable?this.throttle**1.28:0
       const total=(combustion+assist)*.95
       const clutch=8350+Math.min(19500,2.75*u*u)
-      const demand=reversing?
+      const demand=(reversing?
         -2200*pedalForce*Math.min(1,Math.max(0,(reverseLimit-prev)/4))*Math.max(0,1-this.brake*10):
-        pedalForce*Math.min(clutch,total*rate*3.6/rpm)*Math.min(1,Math.max(0,(limit-coupled)/380))
+        pedalForce*Math.min(clutch,total*rate*3.6/rpm)*Math.min(1,Math.max(0,(limit-coupled)/380)))*this.performance
       const overrun=reversing||neutral?0:Math.min(1,u/9)*(1-this.throttle)*(500+720*coupled/limit)
       const next=d.step(h,u,this.steer,demand,overrun,this.brake,this.straight&&!reversing)
       const power=reversing||neutral?0:Math.min(assist,d.driveForce*rim*assist/total)

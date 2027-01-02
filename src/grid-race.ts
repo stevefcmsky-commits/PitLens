@@ -1,16 +1,18 @@
 import {Duel,contact} from './duel.ts'
 import {Bench,StartLights} from './bench.ts'
-import {teams,type TeamID} from './teams.ts'
+import {type TeamID} from './teams.ts'
+import {rosterWithout,identity,paceFactor,type Identity,type PerformanceMode} from './race-roster.ts'
+import {waterGrip} from './contact.ts'
 import {clamp} from './contact.ts'
 import {RaceLine,type Level} from './race-line.ts'
 import {gridPace,gridAcceleration,newDriverPace} from './grid-driver.ts'
 
 const carLength=5.55, sideGap=2.06
 const angle=(a:number,b:number)=>Math.atan2(Math.sin(a-b),Math.cos(a-b))
-export type GridDriver={car:Bench,id:TeamID,at:number,lane:number,across:number,
+export type GridDriver={car:Bench,id:TeamID,number:number,at:number,lane:number,across:number,
   intent:'line'|'attack'|'defend',target:number,until:number,defenceLock:number,speed:number,pace:number,reaction:number,
   aggression:number,reserve:number,deploy:boolean,finish:number,travel:number,wheelTravel:[number,number,number,number],steer:number}
-type Traffic={driver?:GridDriver,at:number,lane:number,speed:number}
+export type Traffic={driver?:GridDriver,at:number,lane:number,speed:number}
 type Plan={d:GridDriver,at:number,lane:number,across:number,speed:number,step:number,curve:number,oldHeading:number,oldLane:number,oldAt:number,oldSpeed:number}
 export class GridRace extends Duel{
   readonly drivers:GridDriver[]=[]
@@ -19,6 +21,10 @@ export class GridRace extends Duel{
   // completes the same routes, not the computer pack's difficulty handicap.
   readonly guidance:RaceLine
   readonly difficulty
+  readonly laps:number
+  readonly performance:PerformanceMode
+  readonly playerNumber:number
+  readonly playerTeam:TeamID
   start:number
   rank:number
   lights?:StartLights
@@ -30,24 +36,32 @@ export class GridRace extends Duel{
   private bestGap=0
   get gap(){return this.bestGap}
   get others(){return this.drivers.map(d=>d.car)}
-  constructor(a:Bench,b:Bench,level:Level,id:TeamID,slot=12){
+  constructor(a:Bench,b:Bench,level:Level,id:TeamID,slot=12,options:{laps?:number,count?:number,number?:number,second?:Identity,performance?:PerformanceMode}={}){
     super(a,b,level)
-    this.start=this.rank=clamp(Math.round(slot),1,22)
+    this.laps=clamp(Math.round(options.laps??1),1,10)
+    this.performance=options.performance??'equal'
+    this.playerTeam=id
+    this.playerNumber=identity(id,options.number).number
+    const count=options.count??21,total=count+(options.second?2:1)
+    this.start=this.rank=clamp(Math.round(slot),1,total)
+    a.setPerformance(this.performance==='equal',paceFactor(id,this.performance))
     this.difficulty=gridPace[level]
     this.packLine=new RaceLine(this.line.course,level,this.difficulty)
     this.guidance=new RaceLine(this.line.course,'pro',{lateral:11.4,aero:.00045,braking:10.1,brakeAero:.0006,cap:90})
-    const order=teams.flatMap(t=>[t.id,t.id]).filter((v,i,all)=>v!==id||i!==all.indexOf(id))
-    for(let i=1;i<=22;i++){
-      if(i===this.start)continue
-      const code=order.splice((i*7+this.line.course.route.seed)%order.length,1)[0]
+    const human=identity(id,this.playerNumber)
+    const order=rosterWithout(options.second?[human,options.second]:[human],this.line.course.route.seed,count)
+    for(let i=1;i<=total;i++){
+      if(i===this.start||options.second&&i===2)continue
+      const {id:code,number}=order.shift()!
       const skill=newDriverPace(i,this.line.course.route.seed,this.difficulty)
       const lane=i%2?2.35:-2.35
-      const d:GridDriver={car:new Bench(code),id:code,at:(this.start-i)*8,lane,across:0,intent:'line',target:lane,
+      const d:GridDriver={car:new Bench(code),id:code,number,at:(this.start-i)*8,lane,across:0,intent:'line',target:lane,
         until:0,defenceLock:0,speed:0,...skill,deploy:false,finish:Infinity,travel:0,wheelTravel:[0,0,0,0],steer:0}
+      d.pace*=paceFactor(code,this.performance)
       d.car.dynamics.path.course=this.line.course
       this.place(d);this.drivers.push(d)
     }
-    a.dynamics.path.z=this.start%2?2.35:-2.35
+    if(!options.second)a.dynamics.path.z=this.start%2?2.35:-2.35
     this.bestGap=this.start===1?-8:8
   }
   arm(){if(!this.lights)this.lights=new StartLights(performance.now())}
@@ -80,13 +94,15 @@ export class GridRace extends Duel{
     const blend=clamp((this.time-1.15)/2.7)
     let target=d.lane*(1-blend)+trafficLane*blend
     const start=d.at,lane=d.lane,speed=d.speed,oldHeading=d.car.dynamics.path.heading
-    const others=traffic.filter(o=>o.driver!==d)
+    const lap=this.line.course.lap
+    const others=traffic.filter(o=>o.driver!==d).map(o=>({...o,at:o.at+Math.round((start-o.at)/lap)*lap}))
     const front=others.filter(o=>o.at>start&&o.at-start<Math.max(60,p.anticipate)&&Math.abs(o.lane-lane)<2.28).sort((a,b)=>a.at-b.at)[0]
     const rear=others.filter(o=>o.at<start&&start-o.at<32&&Math.abs(o.lane-lane)<3.9).sort((a,b)=>b.at-a.at)[0]
     const ahead=front?front.at-start:Infinity
     const tow=front?clamp((43-ahead)/33)*clamp(1-Math.abs(front.lane-lane)/2.3)*clamp((speed-15)/35):0
     const brakingMargin=2+(1-d.aggression)*4
-    let cap=Math.min(p.cap,this.packLine.sample(d.at+Math.max(3,speed*.16+brakingMargin)).limit*d.pace)
+    const water=this.player.dynamics.water,grip=waterGrip(water>.64?'wet':water>.20?'intermediate':'medium',water,speed)
+    let cap=Math.min(p.cap,this.packLine.sample(d.at+Math.max(3,speed*.16+brakingMargin)).limit*d.pace*Math.sqrt(grip))
     // A dirty-air correction slows an immediately following car in a turn,
     // while the same tow helps acceleration in the straight.
     cap*=1-.055*tow*clamp(Math.abs(turn)*4)
@@ -101,7 +117,8 @@ export class GridRace extends Duel{
         // longitudinal separation. Do not swap across a door-to-door car.
         const crosses=o.lane>=Math.min(lane,wanted)-1.96&&o.lane<=Math.max(lane,wanted)+1.96
         const margin=carLength+1.1+Math.min(6,Math.max(0,(speed-o.speed)*Math.sign(delta))*.32)
-        if(crosses&&((Math.abs(delta)<margin)||(Math.abs(projected)<margin)||(delta*projected<0)))return false
+        const separating=(wanted-o.lane)*(lane-o.lane)>0&&Math.abs(wanted-o.lane)>Math.abs(lane-o.lane)+.3&&Math.abs(wanted-o.lane)>2.25
+        if(crosses&&!separating&&((Math.abs(delta)<margin)||(Math.abs(projected)<margin)||(delta*projected<0)))return false
         if(Math.abs(o.lane-wanted)<2.25&&delta<0&&projected> -(carLength+2.4))return false
       }
       return true
@@ -115,10 +132,11 @@ export class GridRace extends Duel{
       }
       return room-Math.abs(wanted-lane)*1.2-Math.abs(wanted-apex)*(straight?.1:1.1)
     }
+    if(d.intent==='attack'&&blocked&&Math.abs(d.target-lane)>.18)d.until=Math.max(d.until,this.time+.8)
     if(d.intent!=='line'&&this.time>=d.until)d.intent='line'
-    if(d.intent==='line'&&blend>.48&&blocked){
+    if(d.intent==='line'&&(blend>.48||this.time>.3&&front&&front.speed<2)&&blocked){
       // Select the best open lane. Do not wait until the front wings touch.
-      const lanes=[-3.65,0,3.65].filter(v=>Math.abs(v-lane)>2.22)
+      const lanes=[-4.4,0,4.4].filter(v=>Math.abs(v-lane)>2.22||front&&Math.abs(v-front.lane)>2.4&&Math.abs(v-lane)>.25)
       lanes.sort((a,b)=>score(b)-score(a))
       const best=lanes[0]
       if(best!==undefined&&score(best)>Math.max(ahead+2,10)){
@@ -136,11 +154,12 @@ export class GridRace extends Duel{
     // If the car in front is still in our lane, respect a braking-distance
     // envelope; accelerate once there is genuinely room in the other lane.
     const drag=gridAcceleration(speed,p,d.pace,0,tow)
-    const braking=p.braking+Math.min(8,p.brakeAero*speed*speed)
+    const braking=(p.braking+Math.min(8,p.brakeAero*speed*speed))*grip
     if(front){
       const follow=Math.max(0,front.speed+(ahead-headway)*(blocked?.7:.89))
       const stopping=Math.sqrt(Math.max(0,front.speed**2+2*braking*Math.max(0,ahead-carLength-.2)))
-      cap=Math.min(cap,Math.min(follow,stopping))
+      const creeping=d.intent==='attack'&&clear(d.target)&&speed<3&&Math.abs(d.target-lane)>.18
+      cap=Math.min(cap,Math.min(creeping?Math.max(follow,1.9):follow,stopping))
     }
     d.deploy=straight&&speed>43&&d.reserve>.002&&cap>speed+.65&&(d.intent!=='line'||(ahead>carLength+1&&ahead<24&&tow>.15))
     const burst=d.deploy?Math.min(1,d.reserve*5/step):0
@@ -152,7 +171,7 @@ export class GridRace extends Duel{
     // No lateral snapping at zero speed or in the first metres after lights out.
     slew*=clamp(speed/12)
     let across=d.across+clamp(slew-d.across,-step*6.2,step*6.2)
-    let nextLane=clamp(lane+across*step,-3.95,3.95)
+    let nextLane=clamp(lane+across*step,-4.4,4.4)
     for(const o of others){
       const delta=o.at-start
       if(Math.abs(delta)>carLength+1.7+Math.min(7,Math.max(0,(speed-o.speed)*Math.sign(delta))*.62))continue
@@ -170,16 +189,27 @@ export class GridRace extends Duel{
     this.limit=h.distance>7||this.limit&&h.distance>5.8
     const last=this.timer.progress
     const crossed=this.timer.step(h.at,h.distance,dt)
-    if(Math.abs(this.timer.progress+(crossed?lap:0)-last)>Math.max(14,dt*135)||h.distance>18||this.time>240){
+    if(Math.abs(this.timer.progress+(crossed?lap:0)-last)>Math.max(14,dt*135)||h.distance>18||this.time>420*this.laps){
       this.finish('out');return
     }
-    if(crossed)this.playerTime=this.time-this.timer.elapsed+this.penalty
+    if(crossed&&this.timer.number>this.laps&&!Number.isFinite(this.playerTime))this.playerTime=this.time-this.timer.elapsed+this.penalty
     const s=this.timer.progress+(this.timer.number-1)*lap
     const lateral=(p.x-h.x)*Math.sin(h.heading)+(p.z-h.z)*Math.cos(h.heading)
     this.hint=this.guidance.sample(s+Math.max(10,a.speed*.14)).limit*3.6
     this.passingSide=0;a.dynamics.draft=0
+    this.advancePack(dt,[{at:s,lane:lateral,speed:a.speed/3.6}],true)
+    this.rank=1+this.drivers.filter(r=>Number.isFinite(this.playerTime)?r.finish<=Math.min(this.time,this.playerTime):r.at>s).length
+    if(this.time>=this.playerTime)this.finish(this.rank===1?'won':'lost')
+  }
+  // The multiplayer host runs this once; clients receive/interpolate its snapshots.
+  sharedStep(dt:number,elapsed:number,humans:Traffic[]){
+    this.time=Math.max(this.time,elapsed)
+    this.advancePack(dt,humans,false)
+  }
+  private advancePack(dt:number,humans:Traffic[],contactPlayer:boolean){
+    const a=this.player,lap=this.line.course.lap,s=humans[0]?.at??0,lateral=humans[0]?.lane??0
     let nearest=Infinity
-    const traffic:Traffic[]=[{at:s,lane:lateral,speed:a.speed/3.6},...this.drivers.map(d=>({driver:d,at:d.at,lane:d.lane,speed:d.speed}))]
+    const traffic:Traffic[]=[...humans,...this.drivers.map(d=>({driver:d,at:d.at,lane:d.lane,speed:d.speed}))]
     const plans=this.drivers.map(d=>this.plan(d,traffic,dt))
     // Simultaneous AI decisions from the same snapshot, then nose-to-tail
     // separation in track order. This removes the old grid-index update bias.
@@ -208,7 +238,7 @@ export class GridRace extends Duel{
       const steer=travelled>.002?-Math.atan(d.car.dynamics.path.wheelbase*turn/travelled)/.30:0
       d.steer+=clamp(clamp(steer,-1,1)-d.steer,-dt*6,dt*6)
       const gap=d.at-s
-      if(Math.abs(gap)<7.25){
+      if(contactPlayer&&Math.abs(gap)<7.25){
         const q=d.car.dynamics.path,x=q.x,z=q.z
         const hit=contact(a,d.car)
         d.at+=-(q.x-x)*Math.cos(q.heading)+(q.z-z)*Math.sin(q.heading)
@@ -218,11 +248,9 @@ export class GridRace extends Duel{
       }
       if(Math.abs(gap)<5.5&&Math.abs(d.lane-lateral)<4.3)this.passingSide=Math.sign(d.lane-lateral)
       if(gap>5.55&&gap<43)a.dynamics.draft=Math.max(a.dynamics.draft,clamp(1-Math.abs(lateral-d.lane)/2.6)*clamp((43-gap)/37.5)*clamp((a.speed-30)/90))
-      if(d.at>=lap&&!Number.isFinite(d.finish))d.finish=this.time-(d.at-lap)/Math.max(1,d.speed)
+      if(d.at>=lap*this.laps&&!Number.isFinite(d.finish))d.finish=this.time-(d.at-lap*this.laps)/Math.max(1,d.speed)
       if(Math.abs(d.at-s)<Math.abs(nearest))nearest=d.at-s
     }
     if(Number.isFinite(nearest))this.bestGap=nearest
-    this.rank=1+this.drivers.filter(r=>Number.isFinite(this.playerTime)?r.finish<=Math.min(this.time,this.playerTime):r.at>s).length
-    if(this.time>=this.playerTime)this.finish(this.rank===1?'won':'lost')
   }
 }
