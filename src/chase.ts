@@ -214,6 +214,7 @@ export class Chase implements Experiment{
     if(r.result)return this.driver?.look.step(dt,0,0)??false
     if(!c.sample())return false
     if(c.deploy)this.act('boost','')
+    if(c.shift)r.driver.shift(c.shift)
     // Before throttle, the track and both racers are stationary. Do not
     // continuously redraw the cockpit and its rear-view passes while idle.
     if(dt>0&&!r.time&&!c.gas)return this.driver?.look.step(dt,0,0)??false
@@ -222,7 +223,7 @@ export class Chase implements Experiment{
       this.clock=0
       this.pressure=r.separation>this.span-1?tandem(this.leader.grid![0],s.car.grid![0],r.separation,r.offset).pressure:1
     }
-    r.advance(dt,c.gas,c.brake,c.steer,this.pressure,c.analog,this.dial)
+    r.advance(dt,c.gas,c.brake,c.steer,this.pressure,c.analog,this.dial??c.rigSteering)
     this.ui.stage.classList.toggle('pursuit-clean',!!r.time&&!r.result&&!c.pointerDriving)
     this.driver?.look.step(dt,0,0)
     this.driver?.set(dt,r.driver.speed,r.driver.dynamics.ax,r.driver.dynamics.ay)

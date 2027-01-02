@@ -45,6 +45,8 @@ export class Controls {
   }
   get analog(){return ![...this.held.values()].some(k=>k==='gas'||k==='brake')&&!!(this.pad.gas||this.pad.brake)}
   get deploy(){return this.pad.pressed(0)}
+  get shift(){return this.pad.pressed(5)?1:this.pad.pressed(4)?-1:0}
+  get rigSteering(){return this.pad.rig&&![...this.held.values()].some(k=>k==='left'||k==='right')?this.pad.steer:undefined}
   clear(){
     this.held.clear();this.pad.guard()
     this.gas=this.brake=this.steer=0

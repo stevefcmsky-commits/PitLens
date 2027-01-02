@@ -1,0 +1,42 @@
+#bar .rig-connect{width:auto;gap:6px;padding-inline:4px;white-space:nowrap;font-weight:600;font-size:12px}
+#bar .rig-connect span{display:none}
+@media(min-width:1200px){#bar .rig-connect span{display:inline}}
+@media(max-width:510px){#bar .utility{gap:6px}#bar .rig-connect{padding-inline:2px}}
+.rig-modal{padding-bottom:22px}
+.rig-modal .panel-title{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#101216;z-index:2;padding:15px 0 12px}
+.rig-modal .panel-title h2{margin:0}
+.rig-modal p{line-height:1.5;font-size:13px;color:var(--sub)}
+.rig-modal .rig-devices{padding:12px 14px;border:1px solid #ffffff20;border-radius:8px;background:#0c1015;margin:14px 0}
+.rig-modal .rig-devices h3{display:flex;align-items:center;justify-content:space-between;margin:0;font-size:14px}
+.rig-devices output{font:600 13px Mono,monospace;color:#8cdcc3}
+.rig-devices ul{margin:6px 0}
+.rig-modal .rig-devices li{align-items:center;font-size:12px;gap:9px}
+.rig-devices li span{overflow-wrap:anywhere;min-width:0}
+.rig-devices li small{white-space:nowrap;font-size:10px}
+.rig-modal h3{font-size:13px}
+.rig-fields{display:grid;gap:8px;margin-top:12px}
+.rig-row{min-width:0;border:1px solid #ffffff20;border-radius:8px;padding:9px;display:grid;gap:8px;margin:0}
+.rig-row legend{color:#edf2f7;font-size:13px;font-weight:600;padding:0 6px}
+.rig-source{display:flex;gap:8px}
+.rig-source select{height:34px;flex:1;min-width:0;border:1px solid #ffffff25;border-radius:6px;background:#111820;padding:0 8px;font-size:12px}
+.rig-source button{min-width:88px}
+.rig-row .soft{min-height:32px;height:auto;font-size:12px;padding:6px 9px}
+.rig-captures{display:flex;gap:6px}
+.rig-captures button{flex:1;min-width:0;white-space:normal}
+.rig-captures button[data-recorded=true]{border-color:#73dcb288;background:#73dcb014;color:#c5f5e3}
+.rig-captures button:disabled{opacity:.42;cursor:not-allowed}
+.rig-live{display:grid;grid-template-columns:1fr 70px auto;align-items:center;gap:8px}
+.rig-live meter{width:100%;height:12px;accent-color:var(--team)}
+.rig-live output,.rig-optional-live{font:500 11px Mono,monospace;color:#cddce6;text-align:right}
+.rig-live label{font-size:11px;color:var(--sub);white-space:nowrap}
+.rig-live input{width:42px;border:1px solid #ffffff24;background:#0d1218;border-radius:5px;padding:3px}
+.rig-extra summary{cursor:pointer;padding:6px}
+.rig-extra .rig-row{margin-top:8px}
+.rig-status{min-height:44px;margin-top:10px;color:#c5eedc!important}
+.rig-note{font-size:11px!important}
+.rig-footer{display:flex;align-items:stretch;justify-content:space-between;gap:8px;margin-top:14px}
+.rig-footer button{white-space:normal;text-align:center;flex:1;min-height:41px;height:auto;padding:9px;font-size:12px}
+.rig-footer [data-rig-save]:disabled{opacity:.42;cursor:not-allowed}
+@media(max-width:420px){.rig-live{grid-template-columns:minmax(0,1fr) 60px auto;gap:4px}.rig-source button{min-width:70px}.rig-row{padding:7px}.rig-modal .rig-devices li{display:grid}.rig-devices li small{white-space:normal}}
+/* Keep live hardware readout above the existing drive controls. */
+#stand .gamepad-guide{bottom:calc(100% + 60px)}

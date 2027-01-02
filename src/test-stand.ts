@@ -498,8 +498,10 @@ export class TestStand{
     // Space stays a pure brake; S, down-arrow, held touch pedal and full
     // analogue brake can deliberately request reverse after stopping.
     const reverseInput=!this.pit&&!this.lights&&!this.guide&&(!this.duel||this.duel.game.started)&&
-      !this.held.has('Space')&&([ ...this.held ].some(([id,input])=>input==='brake'&&(typeof id==='number'||id==='KeyS'||id==='ArrowDown'))||this.pad.brake>.05||this.instruments.brake>.05)
-    b.drive(dt,+pedal,+stop,this.pit?0:this.dial??b.assisted(+this.heldInput('right')- +this.heldInput('left')||this.pad.steer),analog,reverseInput)
+      !this.held.has('Space')&&([ ...this.held ].some(([id,input])=>input==='brake'&&(typeof id==='number'||id==='KeyS'||id==='ArrowDown'))||(this.pad.rig?this.pad.brake>.9:this.pad.brake>.05)||this.instruments.brake>.05)
+    const keyboardSteer=+this.heldInput('right')- +this.heldInput('left')
+    const steering=this.pad.rig&&!keyboardSteer?this.pad.steer:b.assisted(keyboardSteer||this.pad.steer)
+    b.drive(dt,+pedal,+stop,this.pit?0:this.dial??steering,analog,reverseInput)
     this.duel?.step(dt)
     const now=performance.now(),impact=b.dynamics.barrierImpact
     if(impact>0){
@@ -527,11 +529,14 @@ export class TestStand{
     }
     if(last!==b.gear)sound.click('gear')
     if(prev!==b.steer)this.car.steer(b.steer)
-    if(!this.last||this.clock>.04){
+    if(!this.last||this.clock+dt>.04){
       const guide=this.root.querySelector<HTMLOutputElement>('.gamepad-guide')!
-      guide.hidden=!this.pad.connected||!!this.pit
+      guide.hidden=(!this.pad.connected&&!this.pad.rig)||!!this.pit
       if(!guide.hidden){
-        const text='RT '+Math.round(this.pad.gas*100)+'%  LT '+Math.round(this.pad.brake*100)+'%  ·  '+t('LB/RB 换挡　Y 视角　右摇杆环顾','LB/RB Shift　Y View　RS Look')
+        const text=this.pad.rig?this.pad.armed?
+          t('模拟器','SIM RIG')+' · '+t('油门 ','THR ')+Math.round(this.pad.gas*100)+'%  '+t('制动 ','BRK ')+Math.round(this.pad.brake*100)+'%':
+          t('模拟器待命 · 连接设备并回中、松开踏板','SIM RIG STANDBY · Connect, center, release pedals'):
+          'RT '+Math.round(this.pad.gas*100)+'%  LT '+Math.round(this.pad.brake*100)+'%  ·  '+t('LB/RB 换挡　Y 视角　右摇杆环顾','LB/RB Shift　Y View　RS Look')
         if(guide.value!==text)guide.value=text
       }
     }

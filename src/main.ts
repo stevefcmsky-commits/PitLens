@@ -1,3 +1,4 @@
+import {openRigDialog} from './rig-dialog'
 import {pins,surfacePoint} from './anchors'
 import {currentRoute,selectRoute} from './route-menu'
 import {Tour} from './tour'
@@ -113,6 +114,7 @@ function navigation(){
   $('#bar').innerHTML=`${brand()}<nav aria-label="${t('实验室','Lab')}">${list.join('')}</nav><div class="utility">
     <button data-do="lang" class="lang" aria-label="${t('Switch to English','切换中文')}">${t('EN','中文')}</button>
     ${audioButton()}
+    <button class="square rig-connect" data-do="simulator" title="${t('赛车模拟器','Sim racing rig')}" aria-label="${t('赛车模拟器','Sim racing rig')}">${icon('Wheel',20)}<span>${t('模拟器','Sim rig')}</span></button>
     ${keyButton('share',t('分享当前视图','Share view'),'ShareView')}
     ${keyButton('info',t('关于和资料来源','About & sources'),'Info')}</div>`
   const active=$('nav [aria-current="page"]')
@@ -344,6 +346,7 @@ function setExplode(value:number){
   action.innerHTML=icon('Boxes',17)+(value>.95?t('组装','Assemble'):t('完全拆开','Explode'))
 }
 function actions(key:string){
+  if(key==='simulator'){stand?.releaseAll();openRigDialog($<HTMLDialogElement>('#dialog'));return}
   if(key==='tour'){startTour();return}
   if(key==='opening'){playOpening();return}
   if(key==='freeze'&&stand&&!stand.pit)openLab(stand.freeze())
