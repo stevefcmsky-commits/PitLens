@@ -132,13 +132,13 @@ function configure(mat:T.MeshStandardMaterial,state:RubberState,compound?:T.Colo
         groove=treadFace*max(mainChannel,crossChannel);
         float sipeWave=abs(fract(col*3.+.4*sin(lateral*5.))-.5);
         sipe=(1.-smoothstep(.032,.095+alongAA,sipeWave))*(1.-groove)*treadFace;
-        // Stud radius is about 2–3 mm, contrasted by a larger dark seat. The
+        // A small metal casing surrounds the tungsten pin, against a larger dark seat. The
         // hardened head is steel-like, not a point light or white paint blob.
         vec2 lug=vec2(lateral*.051,(col-.12*sign(row))*.058);
         float d=length(lug),stubAA=clamp(fwidth(d),.0002,.003);
-        float studRows=1.-smoothstep(4.25,5.,abs(row));
-        stud=(1.-smoothstep(.0018-stubAA,.003+stubAA,d))*treadFace*studRows*(1.-groove);
-        studSeat=(1.-smoothstep(.004-stubAA,.006+stubAA,d))*treadFace*studRows*(1.-groove);
+        float studRows=1.-smoothstep(.10,.36,side);
+        stud=(1.-smoothstep(.003-stubAA,.0044+stubAA,d))*treadFace*studRows*(1.-groove);
+        studSeat=(1.-smoothstep(.0055-stubAA,.0075+stubAA,d))*treadFace*studRows*(1.-groove);
         diffuseColor.rgb*=1.-bare*(groove*.74+sipe*.4+studSeat*.3);
         `:tread?`vec3 wheel=q-wetCentre;
         float circumference=atan(wheel.y,wheel.x);
@@ -185,7 +185,7 @@ function configure(mat:T.MeshStandardMaterial,state:RubberState,compound?:T.Colo
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.51,.55),snowPocket);
         }
         float metalStud=bare*stud*(1.-snowPocket*.8);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.45,.47),metalStud);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.50,.53),metalStud);
       `)
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         // Sidewalls catch a satin rim light; the dry contact surface stays matte.
@@ -193,14 +193,14 @@ function configure(mat:T.MeshStandardMaterial,state:RubberState,compound?:T.Colo
         float trackRoughness=clamp(mix(.89,.70,side)+.038*raceGrain+.018*raceDensity+.018*wear-.21*wet*treadFace+.06*groove,.51,.96);
         roughnessFactor=mix(roughnessFactor,trackRoughness,bare*racing);
         roughnessFactor=mix(roughnessFactor,.94,snowPocket);
-        roughnessFactor=mix(roughnessFactor,.36,metalStud);
+        roughnessFactor=mix(roughnessFactor,.32,metalStud);
       `)
       .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
-        metalnessFactor=mix(metalnessFactor,.83,metalStud);
+        metalnessFactor=mix(metalnessFactor,.62,metalStud);
       `)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
         float raceRelief=racing*treadFace*(.00023*raceGrain+.00012*raceDensity+.00012*raceBuff)*(1.+wear*.5);
-        float h=bare*(grain*.000055+micro*.000018-groove*${tread?.kind===3?'.004':'.0024'}-sipe*.00065+stud*.0015-studSeat*.00025+raceRelief);
+        float h=bare*(grain*.000055+micro*.000018-groove*${tread?.kind===3?'.004':'.0024'}-sipe*.00065+stud*.002-studSeat*.00025+raceRelief);
         h+=snowPocket*.001;
         normal=rubberRelief(normal,h,-vViewPosition);
       `)

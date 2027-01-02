@@ -76,7 +76,7 @@ test('studded compound is a new tread and snow is bounded and isolated from fres
  const a=shader(fitted),b=shader(fresh)
  mesh.material=fitted;driveRubber([{pivot}],undefined,0,true,2)
  assert.equal(a.uniforms.rubberSnow.value,1);assert.equal(b.uniforms.rubberSnow.value,0)
- assert.match(a.fragmentShader,/metalnessFactor=mix\(metalnessFactor,.83,metalStud\)/)
+ assert.match(a.fragmentShader,/metalnessFactor=mix\(metalnessFactor,.62,metalStud\)/)
  assert.match(a.fragmentShader,/studSeat/);assert.match(a.fragmentShader,/snowPocket/)
  driveRubber([{pivot}],undefined,0,false,1);assert.equal(a.uniforms.rubberSnow.value,0)
 })
