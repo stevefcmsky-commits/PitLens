@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {unpackGrid,width,height,depth,type Grid} from '../src/grid.ts'
-import {cell,blendedCell,stationX,sampleY,sampleZ,probeProfile,axialSection,fluxProfile,probeCSV,axialColor} from '../src/wind-samples.ts'
+import {cell,blendedCell,stationX,sampleY,sampleZ,probeProfile,axialSection,fluxProfile,probeCSV,axialColor,traceWind} from '../src/wind-samples.ts'
 
 const synthetic=(encoded:number,fluid=255)=>{
   const raw=new Uint8Array(width*height*depth*4)
@@ -69,4 +69,18 @@ test('all 22 delivered LBM endpoints provide real profiles and finite volume flu
   }
   assert.equal(spreads.length,22)
   console.log('Delivered 3D approximate volume-flux spread %:',Math.min(...spreads).toFixed(3),'to',Math.max(...spreads).toFixed(3))
+})
+test('3D streamline integration stops before a voxelised solid and follows the delivered flow',()=>{
+  const raw=synthetic(208)
+  const path=traceWind(raw,[-4,.3,.2])
+  assert.ok(path.length>120)
+  assert.ok(path.every((p,i)=>Math.abs(p[1]-.3)<1e-10&&Math.abs(p[2]-.2)<1e-10&&(!i||p[0]>path[i-1][0])))
+  for(let k=0;k<depth;k++)for(let j=0;j<height;j++)raw[((k*height+j)*width+48)*4+3]=0
+  const blocked=traceWind(raw,[-4,.3,.2])
+  assert.ok(blocked.length>10&&blocked.length<path.length)
+  assert.ok(blocked.at(-1)![0]<-4.96+48*.08)
+  const [field]=unpackGrid(gunzipSync(readFileSync('assets/volumes/fer.gz')))
+  const real=traceWind(field,[-4.72,.64,.42])
+  assert.ok(real.length>45)
+  assert.ok(real.some(p=>Math.abs(p[1]-.64)>.03||Math.abs(p[2]-.42)>.03))
 })

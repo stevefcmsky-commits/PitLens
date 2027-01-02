@@ -55,9 +55,13 @@ export function tunnelFloor(){
         float r=length(belt*vec2(.63,1.));
         float lane=1.-smoothstep(1.35,1.37,abs(belt.y));
         float strip=1.-smoothstep(.01,.045,abs(abs(belt.y)-1.41));
-        float light=exp(-.21*r*r);
-        vec3 grey=vec3(.011,.014,.019)*(.38+light*(.65+lane*.63)+strip*.95);
-        gl_FragColor=vec4(grey,1.-smoothstep(2.2,7.,r));
+        float light=exp(-.095*r*r);
+        vec2 grid=abs(fract(belt*2.+.5)-.5)/max(fwidth(belt*2.),vec2(.001));
+        float rule=(1.-smoothstep(.5,1.6,min(grid.x,grid.y)))*(1.-lane*.68);
+        vec3 surface=mix(vec3(.035,.036,.041),vec3(.018,.022,.027),lane);
+        vec3 grey=surface*(.42+.92*light)+rule*vec3(.035,.045,.05)*light;
+        grey+=strip*vec3(.20,.103,.023)*(.5+.5*light);
+        gl_FragColor=vec4(grey,1.-smoothstep(4.0,7.5,r));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`

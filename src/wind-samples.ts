@@ -1,3 +1,4 @@
+import {fieldSampler,type Point} from './field-sample.ts'
 import {width,height,depth,type Grid} from './grid.ts'
 
 // Delivered data: signed velocity / inlet velocity, and fluid fraction.
@@ -75,4 +76,30 @@ export function probeCSV(grid:Grid,i:number,k:number,blend:number,inletMS:number
       f(s.corner),f(s.straight),f(s.current),f(s.current===null?null:s.current*inletMS,4),f(s.fluid)
     ].join(','))
   ].join('\n')
+}
+// Integrate dx/dtau = u/U in three dimensions. Nearest cell fluid fraction
+// is used as a conservative mask at start, midpoint and end of every step.
+// Terminate before crossing a voxelised surface rather than drawing through it.
+const inBounds=(x:number,y:number,z:number)=>x>=-4.96&&x<5.28&&y>=.001&&y<2.88&&Math.abs(z)<2.24
+export function traceWind(raw:Uint8Array,start:Point,field=fieldSampler(raw)){
+  const points:Point[]=[]
+  let [x,y,z]=start
+  const v:Point=[0,0,0]
+  const fluid=(x:number,y:number,z:number)=>inBounds(x,y,z)&&raw[offset(
+    Math.min(width-1,Math.floor((x+4.96)/spacing)),
+    Math.min(height-1,Math.floor(y/spacing)),
+    Math.min(depth-1,Math.floor(Math.abs(z)/spacing)))+3]/255>=fluidCutoff
+  const step=.045
+  for(let n=0;n<460;n++){
+    if(!fluid(x,y,z))break
+    points.push([x,y,z])
+    field(x,y,z,v)
+    const mx=x+.5*step*v[0],my=y+.5*step*v[1],mz=z+.5*step*v[2]
+    if(!fluid(mx,my,mz))break
+    field(mx,my,mz,v)
+    if(Math.hypot(...v)<.03)break
+    x+=step*v[0];y+=step*v[1];z+=step*v[2]
+    if(x>4.95)break
+  }
+  return points
 }

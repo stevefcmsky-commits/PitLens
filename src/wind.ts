@@ -11,6 +11,7 @@ import {dynamicPressure} from './potential'
 import {WindDiagnostics} from './wind-diagnostics'
 import {height,depth} from './grid'
 import {spacing} from './wind-samples'
+import {streamlines} from './wind-lines'
 import {$,icon,t,keyButton,level,range,aeroControl} from './ui'
 
 const palette=`
@@ -203,6 +204,12 @@ export class Tunnel{
         this.studio.changed=true
         return
       }
+      const grid=this.studio.car.grid
+      if(grid){
+        for(const line of streamlines(grid,this.band,this.blend,this.phase,this.density,this.mistStrength))this.group.add(line)
+        this.studio.changed=true
+        return
+      }
       const emit=(i:number,z:number,which:number[],strength:number)=>{
         const paths=fields[i].paths
         this.group.add(smoke(paths,straight[i].paths,z,which,strength,inputs))
@@ -232,17 +239,17 @@ export class Tunnel{
       <div class="panel-title"><h2>${t('虚拟风洞','Wind tunnel')}</h2>${keyButton('close',t('返回展厅','Showroom'),'X')}</div>
       <div class="switch wind-mode">
         <button data-smoke="1" aria-pressed="${this.effect===1}">${icon('Cloud',16)} ${t('云雾','Clouds')}</button>
-        <button data-smoke="2" aria-pressed="${this.effect===2}">${icon('Wind',16)} ${t('细烟','Traces')}</button>
+        <button data-smoke="2" aria-pressed="${this.effect===2}">${icon('Wind',16)} ${t('3D 流线','3D lines')}</button>
         <button data-smoke="0" aria-pressed="${!this.white}">${icon('Layers',16)} ${t('速度场','Speed field')}</button>
       </div>
       <div class="wind-power">
-        ${this.white?`<button class="soft" id="fog-toggle">${icon('Cloud',17)} ${t('白雾','Smoke')}<span></span></button>`:''}
+        ${this.white?`<button class="soft" id="fog-toggle">${icon(this.effect===2?'Wind':'Cloud',17)} ${this.effect===2?t('流线','Lines'):t('烟雾','Smoke')}<span></span></button>`:''}
         <button class="soft" id="fan-toggle">${icon('Fan',17)} ${t('送风','Fan')}<span></span></button>
         <button class="soft" id="pause-flow"></button>
       </div>
       <div class="flow-info"><span id="wind-status"></span><span id="air-state" aria-live="polite"></span></div>
       ${this.studio.car.grid?`<button class="wind-data-jump" id="wind-data-jump">${icon('Layers',14)} ${t('数值流场测量与图表','Flow diagnostics & plots')} ${icon('ChevronDown',14)}</button>`:''}
-      ${this.white?`<div class="smoke-options">${range('density',t('烟雾浓度','Smoke density'),15,maxDensity,Math.round(this.density.value*100),'%',5)}</div>`:''}
+      ${this.white?`<div class="smoke-options">${range('density',this.effect===2?t('流线可见度','Line visibility'):t('烟雾浓度','Smoke density'),15,maxDensity,Math.round(this.density.value*100),'%',5)}</div>`:''}
       <div class="readout"><span class="eyebrow">${t('来流动压','Free-stream dynamic pressure')}</span>
         <strong id="pressure"></strong> <span id="pressure-unit">kPa</span><small>ρ = 1.225 kg/m³</small>
       </div>
@@ -264,11 +271,11 @@ export class Tunnel{
         ${options.map(([zh,eng],i)=>`<button data-band="${i-1}" aria-pressed="${this.band===i-1}">${t(zh,eng)}</button>`).join('')}</div>
       </div>
       ${this.diagnostics.html()}
-      ${this.white?`<p class="note">${t('关风后，余风逐渐减弱，白雾留在车旁。送风时重新开雾，新雾从车头进入，残雾继续向车尾排出。暂停可定格画面。','Air coasts to a stop when the fan is off. With the fan on, new smoke enters at the nose while older smoke moves aft. Pause to freeze motion.')}</p>
+      ${this.effect===2?`<p class="note">${t('流线是三维速度场端点的积分曲线；移动亮点仅帮助识别流向，流线可见度不是烟雾浓度。风机停止后随风速减弱而消失。','Lines integrate the 3D endpoint velocity fields. Moving highlights indicate direction; visibility is not smoke concentration. Lines fade as the fan coasts to a stop.')}</p>`:this.white?`<p class="note">${t('关风后，余风逐渐减弱，白雾留在车旁。送风时重新开雾，新雾从车头进入，残雾继续向车尾排出。暂停可定格画面。','Air coasts to a stop when the fan is off. With the fan on, new smoke enters at the nose while older smoke moves aft. Pause to freeze motion.')}</p>
         `:`<div class="legend"><div class="label">${t('局部速度 / 来流速度','Local speed / air speed')}</div><div class="spectrum"></div><div class="scale"><span>0</span><span>0.5</span><span>1.0</span><span>1.5</span><span>2.0+</span></div><p class="note">${t('箭头表示截面内的流向，粉红色表示向车头回流。','Arrows show in-plane direction. Pink indicates flow towards the nose.')}</p></div>`}
       <p class="note">${t('动能按关风瞬间的来流动能归一。转速按当前风速和模型前轮半径估算，假设轮胎无滑移。轮动与气流均放慢','Energy is relative to the instant of cutoff. RPM uses current air speed and model radius with no slip. Wheel and flow animations are slowed')} <span id="slow-factor">${this.slowFactor}</span> ${t('倍。慢放会同时拉长滑行时间。','times. Slow playback also stretches the coast.')}</p>
       <p class="note">${t('云雾与速度场使用同一套三维格子玻尔兹曼数据。两种翼位分别预计算，切换时插值。车身半模网格 256 × 72 × 56，浏览器采样间距 8 cm。','Clouds and speed map use two precomputed 3D lattice Boltzmann fields, interpolated by wing position. Half-domain grid 256 × 72 × 56, displayed at 8 cm spacing.')}</p>
-      <p class="note">${t('细烟和尾翼对比沿用二维势流。关风阻力参数为示例。三维计算采用低雷诺数、对称车身与滑移地面，未模拟轮胎旋转。不能据此估算实车气动力。','Traces and wing guides use 2D potential flow. Coast losses are illustrative. Low Reynolds number, symmetry, slip floor and fixed wheels limit accuracy. No real force predictions.')}</p>
+      <p class="note">${t('三维流线积分离线速度场，翼位切换时淡出；尾翼导流线使用二维势流。低雷诺数、对称、滑移地面与固定车轮限制精度。风机惯性损耗为示意，不能预测真实气动力。','3D lines integrate the delivered endpoint velocity grids; they fade during wing movement. Wing guides use 2D potential flow. Coast losses are illustrative. Low Reynolds number, symmetry, slip floor and fixed wheels limit accuracy. No real force predictions.')}</p>
     </div>`
     const flow=this.flow
     const stateLabel=$('#air-state'),rpm=$('#wheel-speed'),pressure=$('#pressure'),unit=$('#pressure-unit')
@@ -307,6 +314,7 @@ export class Tunnel{
     const status=()=>flow.paused?t('已定格','Paused'):
         flow.changing?(flow.fan?t('风速上升中','Fan accelerating'):t('余风减速中','Coasting')):
         !this.white?(flow.fan?t('显示速度比','Velocity ratio'):t('送风已关','Fan off')):
+        this.effect===2?(flow.fog&&flow.speed>0?t('三维端点流线','3D endpoint streamlines'):t('流线隐藏','Lines hidden')):
         flow.fog?(flow.fan?t('持续供雾 · 顺风流动','Smoke flowing'):t('无风 · 白雾留驻','Still air · smoke stays')):
         flow.fan?t('仅送风 · 停止供雾','Fan only'):t('白雾与送风已关','Both off')
     $('#fan-toggle').onclick=()=>{flow.fan=!flow.fan;switches()}
@@ -379,7 +387,7 @@ export class Tunnel{
     const car=this.studio.car
     this.studio.shadow.position.x=car.root.position.x=this.road.x
     car.roll(this.road.travel)
-    const strength=this.effect===1?this.transport?.strength??0:this.flow.opacity.value
+    const strength=this.effect===1?this.transport?.strength??0:this.effect===2?this.flow.opacity.value*Math.min(1,this.flow.speed/40):this.flow.opacity.value
     this.mistStrength.value=strength*this.road.settled
     this.group.visible=this.studio.explode<.015&&(this.white?strength>0:this.road.ready&&this.flow.speed>0)
     return rolling||visible!==this.group.visible||!!this.solutions&&this.group.visible&&!this.flow.paused
