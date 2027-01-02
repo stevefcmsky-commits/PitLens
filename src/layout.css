@@ -51,7 +51,8 @@ body:not([data-mode=studio]) #horizon:before{background:linear-gradient(#ffffff0
 .team-line>i{height:1em;width:4px;transform:skew(-13deg)}
 .team-line small{font-size:10px;border:1px solid var(--line);padding:3px 6px;border-radius:3px}
 .hero h1,.small-head h2{font:900 clamp(53px,min(5.5vw,9.4vh),112px)/1.04 Orbitron,sans-serif;transform:skew(-10deg);letter-spacing:-.054em;margin:0 0 5px -2px;padding-right:.12em;background:linear-gradient(168deg,#fff 25%,#a5abb6 85%);color:transparent;background-clip:text}
-.hero h1.wide{font-size:clamp(40px,min(5.02vw,9vh),98px)}
+.hero h1{font-size:clamp(49px,min(5.06vw,8.65vh),103px)}
+.hero h1.wide{font-size:clamp(37px,min(4.62vw,8.28vh),90px)}
 .facts{display:flex;align-items:center;gap:14px;font:var(--mono);color:#a6adb8;letter-spacing:.085em;font-size:clamp(11px,.85vw,15px);text-transform:uppercase}
 .facts span{font-family:Barlow,"Microsoft YaHei UI",sans-serif;color:#d7dae0}
 .facts i{width:14px;height:1px;background:#676d77;transform:rotate(-60deg)}

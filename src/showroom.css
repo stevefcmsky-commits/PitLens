@@ -50,7 +50,7 @@ body[data-mode=studio] #horizon:before{background:linear-gradient(168deg,transpa
 body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) #horizon:before{background:linear-gradient(162deg,transparent 28%,#c0d1e909 51%,transparent 58%)}
 #stage:not(.testing) .driver strong{font-style:normal;letter-spacing:-.04em}
 @media(min-width:1000px) and (min-height:650px){
-  .hero h1{font-size:clamp(72px,min(7.7vw,11.6vh),132px);line-height:.9}
+  .hero h1{font-size:clamp(66px,min(7.08vw,10.67vh),121px);line-height:.9}
   .hero .team-line{font-size:clamp(15px,1.21vw,22px)}
   .hero .facts{color:#b6b9c1;letter-spacing:.08em}
   .hero .reel{margin-top:4px}
