@@ -1,0 +1,128 @@
+import type {Bench} from './bench'
+import type {Practice} from './practice'
+import type {Car} from './car'
+import type {Chassis} from './chassis'
+import {PitModel} from './pit-model'
+import {Service,compoundNames,compounds,tyreOptions,type Compound} from './service'
+import {raceWeather,suggestedTyre,wearPercent,canService,serviceBay,weatherModes,raceHour,daylight,raceTime,type RaceTime,type WeatherMode} from './race-weather'
+import {t} from './ui'
+import {sound} from './sound'
+
+const weatherNames=()=>({dry:t('晴天','Dry'),light:t('小雨','Light rain'),dynamic:t('动态天气','Dynamic'),rain:t('大雨','Heavy rain'),random:t('随机天气','Random')})
+const compoundName=(id:Compound)=>t(compoundNames[id],({soft:'Soft',medium:'Medium',hard:'Hard',intermediate:'Intermediate',wet:'Full wet'})[id])
+export class RaceStrategy{
+  next:Compound='medium'
+  requested=false
+  stops=0
+  elapsed=0
+  private service?:Service
+  private model?:PitModel
+  private previousLimiter=false
+  private root=document.createElement('section')
+  private last=''
+  constructor(private b:Bench,private practice:Practice,private car:Car,private chassis:Chassis,
+    public weather:WeatherMode,private seed:number,lockedWeather=false,public time:RaceTime=21){
+    this.root.className='race-strategy'
+    this.root.setAttribute('aria-label',t('轮胎策略与天气','Tyre strategy and weather'))
+    this.root.innerHTML=`<header><span data-strategy-weather></span><b data-strategy-water></b></header>
+      <div class="strategy-current"><i></i><b data-strategy-tyre></b><output data-strategy-wear></output></div>
+      <div class="strategy-controls"><select aria-label="${t('下一套轮胎','Next tyre')}" data-strategy-next>${tyreOptions.map(c=>`<option value="${c}">${compoundName(c)}</option>`).join('')}</select>
+      <button type="button" data-strategy-box>${t('请求进站','BOX')}</button></div>
+      ${lockedWeather?'':`<div class="strategy-climate"><select aria-label="${t('天气','Weather')}" data-strategy-mode>${weatherModes.map(m=>`<option value="${m}">${weatherNames()[m]}</option>`).join('')}</select>
+      <select aria-label="${t('时间','Time of day')}" data-strategy-time><option value="random">${t('随机时间','Random time')}</option>${Array.from({length:24},(_,i)=>`<option value="${i}">${String(i).padStart(2,'0')}:00</option>`).join('')}</select></div>`}
+      <small data-strategy-status role="status"></small>`
+    this.root.querySelector<HTMLSelectElement>('[data-strategy-next]')!.value=this.next
+    const select=this.root.querySelector<HTMLSelectElement>('[data-strategy-mode]')
+    if(select){select.value=weather;select.onchange=()=>{this.weather=select.value as WeatherMode;if(this.weather==='random')this.seed=Math.floor(Math.random()*100000);this.elapsed=0;this.update()}}
+    const timeSelect=this.root.querySelector<HTMLSelectElement>('[data-strategy-time]')
+    if(timeSelect){timeSelect.value=String(time);timeSelect.onchange=()=>{this.time=raceTime(timeSelect.value);if(this.time==='random')this.seed=Math.floor(Math.random()*100000);this.update()}}
+    this.root.querySelector<HTMLSelectElement>('[data-strategy-next]')!.onchange=e=>{this.next=(e.target as HTMLSelectElement).value as Compound;this.update()}
+    this.root.querySelector<HTMLButtonElement>('[data-strategy-box]')!.onclick=()=>this.toggle()
+    this.update()
+  }
+  attach(parent:HTMLElement){parent.append(this.root)}
+  visible(value:boolean){this.root.classList.toggle('strategy-hidden',!value)}
+  get active(){return !!this.service}
+  toggle(){
+    if(this.active||!this.practice.path.course?.lap)return
+    this.requested=!this.requested
+    if(this.requested){this.previousLimiter=this.b.pitLimiter;void sound.radio();this.root.querySelector<HTMLSelectElement>('[data-strategy-next]')!.value=this.next}
+    else this.releaseLimiter()
+    this.update()
+  }
+  private releaseLimiter(){if(this.b.pitLimiter&&!this.previousLimiter)this.b.pitLimiter=false}
+  private location(){
+    const path=this.practice.path,c=path.course
+    if(!c?.lap)return
+    const p=c.locate(path.x,path.z)
+    const offset=(path.x-p.x)*Math.sin(p.heading)+(path.z-p.z)*Math.cos(p.heading)
+    const error=Math.atan2(Math.sin(path.heading-p.heading),Math.cos(path.heading-p.heading))
+    return {at:p.at,offset,error, ...serviceBay(p.at,offset)}
+  }
+  prepare(dt:number,elapsed?:number){
+    this.elapsed=elapsed??this.elapsed+dt
+    const weather=raceWeather(this.weather,this.elapsed,this.seed)
+    this.b.dynamics.water=weather.water
+    this.practice.weather(weather,dt,this.b.speed,daylight(raceHour(this.time,this.seed)))
+    const p=this.location()
+    if(this.requested&&!this.active&&p?.approach){
+      if(!this.b.pitLimiter)this.b.pitLimiter=true
+      if(canService(p.at,p.offset,this.b.speed,p.error,true)){
+        const service=this.service=new Service()
+        service.compound=this.next
+        service.phase='ready';service.start(true)
+        this.model=new PitModel(this.car)
+        sound.click('lock')
+      }
+    }else if(!this.active&&this.requested)this.releaseLimiter()
+    // Artificial marker strip is a limited-speed service lane, not a full
+    // authentic circuit pit lane: apply braking only above the limiter there.
+    return !!this.service
+  }
+  brake(pedal:number){return this.requested&&this.location()?.approach&&this.b.speed>80?Math.max(pedal,Math.min(.75,(this.b.speed-78)/35)):pedal}
+  tick(dt:number){
+    const service=this.service
+    if(service){
+      const before=service.tyres.map(w=>w.stage)
+      service.tick(dt,0)
+      this.chassis.lift=this.model!.tick(service)
+      if(service.tyres.some((w,i)=>w.stage!==before[i]))sound.wrench()
+      if(service.phase==='done'){
+        this.model?.dispose();this.model=undefined;this.service=undefined
+        this.chassis.lift=0;this.car.fit(service.compound)
+        this.b.dynamics.compound=service.compound
+        for(const tyre of this.b.dynamics.tyres)tyre.reset(true)
+        this.stops++;this.requested=false;this.releaseLimiter()
+      }
+    }
+    this.update()
+  }
+  private update(){
+    const b=this.b,weather=raceWeather(this.weather,this.elapsed,this.seed),wear=wearPercent(b.dynamics.tyres.map(w=>w.wear))
+    const actual=b.dynamics.compound,at=this.location(),stopped=this.service
+    const suggested=suggestedTyre(weather.water)
+    const show=!!this.practice.path.course?.lap
+    this.root.hidden=!show
+    const hour=raceHour(this.time,this.seed)
+    const key=[this.weather,hour,Math.round(weather.rain*100),Math.round(weather.water*100),wear,actual,suggested,this.requested,at?.approach,at?.box,Math.round(at?.at??0),Math.round((at?.offset??0)*10),Math.round((at?.error??0)*100),Math.round(b.speed),stopped?.phase,stopped&&stopped.seconds.toFixed(1),this.next,this.stops].join('/')
+    if(this.last===key)return;this.last=key
+    const set=(name:string,content:string)=>{this.root.querySelector('[data-strategy-'+name+']')!.textContent=content}
+    set('weather',(weather.rain>.10?t('降雨','RAIN'):weather.water>.10?t('潮湿赛道','DAMP'):t('干燥赛道','DRY'))+' · '+String(hour).padStart(2,'0')+':00')
+    set('water',Math.round(weather.water*100)+'% '+t('湿度','WETNESS'))
+    set('tyre',compoundName(actual));set('wear',wear+'% '+t('磨损','WEAR'))
+    this.root.style.setProperty('--compound',compounds[actual])
+    const next=this.root.querySelector<HTMLSelectElement>('[data-strategy-next]')!,button=this.root.querySelector<HTMLButtonElement>('[data-strategy-box]')!
+    next.disabled=!!stopped;button.disabled=!!stopped;button.setAttribute('aria-pressed',String(this.requested))
+    button.textContent=stopped?t('换胎中','SERVICE'):this.requested?t('取消进站','CANCEL BOX'):t('请求进站','BOX')
+    set('status',stopped?`${stopped.seconds.toFixed(1)} s · ${stopped.tyres.filter(w=>w.stage===3).length}/4`:
+      this.requested?at?.box?t('在蓝绿色标线区停车','STOP IN MARKED BOX'):at?.approach?t('限速 80 km/h · 右侧换胎区','LIMIT 80 · RIGHT SERVICE STRIP'):t('驶入起终点直道右侧标线','ENTER RIGHT STRIP AFTER START'):
+      wear>=70?t('磨损较高 · 建议进站','HIGH WEAR · BOX RECOMMENDED'):t('建议 ','SUGGESTED ')+compoundName(suggested)+(this.stops?' · '+this.stops+' '+t('次进站','STOPS'):''))
+    this.root.dataset.distance=String(Math.round(at?.at??0));this.root.dataset.lateral=String((at?.offset??0).toFixed(2));this.root.dataset.heading=String((at?.error??0).toFixed(3));this.root.dataset.hour=String(hour);
+    this.root.dataset.wear=String(wear);this.root.dataset.water=String(Math.round(weather.water*100));this.root.dataset.phase=stopped?.phase??(this.requested?'requested':'idle')
+  }
+  reset(){this.disposeService();this.elapsed=0;this.stops=0;this.update()}
+  private disposeService(){
+    this.model?.dispose();this.model=undefined;this.service=undefined;this.chassis.lift=0;this.requested=false;this.releaseLimiter()
+  }
+  dispose(){this.disposeService();this.root.remove()}
+}

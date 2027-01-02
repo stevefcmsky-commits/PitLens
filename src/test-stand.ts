@@ -14,6 +14,7 @@ import {Pit} from './pit'
 import {DuelView} from './duel-view'
 import type {Level} from './race-line'
 import {Practice} from './practice'
+import {RaceStrategy} from './race-strategy'
 import {params} from './lab-view'
 
 const pedals:Record<string,Input>={
@@ -51,6 +52,7 @@ export class TestStand{
   pit?:Pit
   private chassis:Chassis
   private practice:Practice
+  private strategy:RaceStrategy
   private duel?:DuelView
   get level(){return this.duel?.game.level}
   private get stage(){return document.getElementById('stage')!}
@@ -65,12 +67,14 @@ export class TestStand{
     studio.practice=true;studio.rotating=false
     this.oldWing=studio.targetAero
     this.state=new Bench(this.car.team.id,this.practice.path)
+    this.strategy=new RaceStrategy(this.state,this.practice,this.car,this.chassis,'dry',12345)
     studio.setWing(0,true)
     const stage=document.getElementById('stage')!
     this.root.id='stand'
     stage.dataset.driveView='car'
     stage.classList.add('testing')
     stage.append(this.root)
+    this.strategy.attach(stage)
     this.hud=new DrivingHUD(stage)
     this.mobile=new MobileDrive(this.root,()=>{this.last='';this.studio.changed=true})
     this.attachLCD()
@@ -97,7 +101,7 @@ export class TestStand{
       if(button.dataset.rig==='auto'){this.state.auto=!this.state.auto;this.sync()}
       if(button.dataset.rig==='wing')this.wing()
       if(button.dataset.rig==='seat')this.cycleCamera()
-      if(button.dataset.rig==='pit')this.enterPit()
+      if(button.dataset.rig==='pit')this.requestPit()
       if(button.dataset.rig==='wheel')this.view(!this.wheel)
       if(button.dataset.rig==='guide')this.teach()
     }
@@ -200,6 +204,7 @@ export class TestStand{
       this.releaseAll()
       this.lights=this.result=undefined
       this.state.grid()
+      this.strategy.reset()
       this.car.steer(0);this.car.roll(0)
       this.pad.guard()
       this.last=''
@@ -248,6 +253,7 @@ export class TestStand{
   }
   private drivingUI(){
     const active=!this.pit&&!this.wheel&&!this.lights&&(!this.duel||this.duel.game.started&&!this.duel.game.result)&&!this.practice.choosing
+    this.strategy.visible(!this.pit&&!this.wheel&&!this.guide&&!this.lights&&!this.practice.choosing&&!this.duel?.game.result)
     this.mobile.setAvailable(!this.pit&&!this.wheel&&!this.guide&&!this.lights&&!this.practice.choosing&&!this.duel?.game.result)
     const speed=this.state.speed
     if(!active){this.clean=false;this.slowSince=0}
@@ -262,6 +268,10 @@ export class TestStand{
     this.stage.classList.toggle('drive-keyboard',hidden&&!this.pointerDriving&&this.mobile.mode==='desktop')
     const dock=document.getElementById('dock')!
     dock.inert=hidden
+  }
+  private requestPit(){
+    if(this.practice.path.course?.lap){this.strategy.toggle();return}
+    this.enterPit()
   }
   enterPit(){
     if(this.pit||this.duel)return
@@ -345,6 +355,7 @@ export class TestStand{
     sound.stopEngine()
     this.state.grid()
     this.practice.reset()
+    this.strategy.reset()
     this.result=undefined
     this.lights=new StartLights(performance.now())
     this.sync()
@@ -375,7 +386,7 @@ export class TestStand{
     if(pedal)this.press(code,pedal)
     else if(code==='KeyR')this.launch()
     else if(code==='KeyV')this.cycleCamera()
-    else if(code==='KeyP')this.enterPit()
+    else if(code==='KeyP')this.requestPit()
     else if(code==='KeyX')this.wing()
     else if(code==='KeyC')this.duel?this.cycleCamera():this.view(!this.wheel)
     else this.shift(code==='KeyE'?1:-1)
@@ -421,6 +432,7 @@ export class TestStand{
     this.last=''
   }
   private sync(){
+    this.strategy.visible(!this.pit&&!this.wheel&&!this.guide&&!this.lights&&!this.practice.choosing&&!this.duel?.game.result)
     this.mobile.setAvailable(!this.pit&&!this.wheel&&!this.guide&&!this.lights&&!this.practice.choosing&&!this.duel?.game.result)
     const b=this.state
     const query=(s:string)=>this.root.querySelector<HTMLElement>(s)!
@@ -486,7 +498,7 @@ export class TestStand{
     if(!pad.connected)return
     if(!this.driver&&!this.guide)pad.orbit(this.studio,dt,this.pit?.15:.035)
     if(this.pit){this.pit.gamepad(pad);return}
-    if(pad.pressed(1)){this.enterPit();return}
+    if(pad.pressed(1)){this.requestPit();return}
     if(pad.pressed(3))this.cycleCamera()
     if(pad.gas||pad.brake||pad.steer){this.pointerDriving=false;this.mobile.noteInput('desktop')}
     if(pad.pressed(0))this.wing()
@@ -518,7 +530,9 @@ export class TestStand{
     const left=this.heldInput('left'),right=this.heldInput('right'),manualSteer=left||right
     const keyboardSteer=Number(right)-Number(left),tiltSteer=this.mobile.sample(dt)
     const steering=this.pad.rig&&!manualSteer?this.pad.steer:b.assisted(manualSteer?keyboardSteer:this.pad.steer||tiltSteer)
-    b.drive(dt,+pedal,+stop,this.pit?0:this.dial??steering,analog,reverseInput)
+    const servicing=!this.pit&&this.strategy.prepare(dt)
+    b.drive(dt,servicing?0:+pedal,servicing?1:this.strategy.brake(+stop),servicing||this.pit?0:this.dial??steering,analog,reverseInput&&!servicing)
+    if(!this.pit)this.strategy.tick(dt)
     this.duel?.step(dt)
     const now=performance.now(),impact=b.dynamics.barrierImpact
     if(impact>0){
@@ -561,7 +575,7 @@ export class TestStand{
     this.clock+=dt
     let dirty=false
     if(this.clock>.04||last!==b.gear||!this.last){this.clock=0;dirty=this.update();this.guide?.update()}
-    return !!(this.duel?.game.started||dirty||pitActive||this.practice.fading||settling||this.chassis.moving||prev!==b.steer||speed||b.speed)
+    return !!(this.duel?.game.started||dirty||pitActive||this.practice.fading||settling||this.chassis.moving||prev!==b.steer||speed||b.speed||this.strategy.active||this.strategy.weather!=='dry')
   }
   dispose(){
     this.guide?.dispose()
@@ -569,6 +583,7 @@ export class TestStand{
     this.duel?.dispose()
     this.leavePit(false)
     this.leaveSeat()
+    this.strategy.dispose()
     this.chassis.dispose()
     this.practice.dispose()
     this.studio.practice=false

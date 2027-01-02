@@ -2,6 +2,7 @@ import {Peer,type DataConnection} from 'peerjs'
 import {secret,relayURL} from './pitlink'
 import {RaceRelay} from './race-relay'
 import type {TrackDesign} from './custom-track'
+import type {WeatherMode,RaceTime} from './race-weather'
 
 export type LinkState='opening'|'waiting'|'connected'|'failed'|'closed'
 type Pipe={send:(m:unknown)=>void,close:()=>void,buffer:()=>number}
@@ -9,11 +10,13 @@ type Signal={type:'offer'|'answer',sdp:string}
 export const raceRoom=()=>secret().slice(0,20)
 export const validRoom=(v:string)=>/^[0-9a-f]{20}$/.test(v)
 export const validKey=(v:string)=>/^[0-9a-f]{32}$/.test(v)
-export const inviteLink=(base:string,local:string,rival:string,seed:number,room:string,key:string,language:string,laps=1,design?:TrackDesign,via?:'relay'|'manual')=>{
+export const inviteLink=(base:string,local:string,rival:string,seed:number,room:string,key:string,language:string,laps=1,design?:TrackDesign,via?:'relay'|'manual',weather?:WeatherMode,time?:RaceTime)=>{
   const u=new URL(base)
   const q=new URLSearchParams({lead:local,seed:String(seed),room,key,lang:language,laps:String(laps)})
   if(design)q.set('design',JSON.stringify(design))
   if(via)q.set('via',via)
+  if(weather)q.set('weather',weather)
+  if(time!==undefined)q.set('time',String(time))
   u.hash=rival+'/lab/online?'+q
   return u.href
 }

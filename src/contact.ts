@@ -7,13 +7,23 @@ export const clamp=(n:number,a=0,b=1)=>Math.max(a,Math.min(b,n))
 const rubber={
   soft:  {mu:1,   optimum:92, life:5.5e6},
   medium:{mu:.975,optimum:96, life:7.2e6},
-  hard:  {mu:.95, optimum:100,life:9.4e6}
+  hard:  {mu:.95, optimum:100,life:9.4e6},
+  intermediate:{mu:.91,optimum:72,life:5.8e6},
+  wet:{mu:.84,optimum:60,life:5.2e6}
 }
 /** Open-loop compound/condition coefficient, before load, slip or surface effects. */
 export function rubberCondition(compound:Compound,temperature:number,wear:number){
   const r=rubber[compound],diff=temperature-r.optimum
   const window=1-Math.min(.32,(diff>0?.000093:.00006)*diff**2)
   return r.mu*window*(1-.09*wear-.20*clamp((wear-.7)/.3)**2)
+}
+// A simplified water-film / tread-channel model. Slicks lose capacity quickly;
+// intermediates peak on a drying track and wets retain more grip in standing water.
+export function waterGrip(compound:Compound,water:number,speed:number){
+  const depth=clamp(water),velocity=clamp(Math.abs(speed)/80)
+  if(compound==='wet')return 1-.10*depth-.11*depth*velocity-.12*(1-depth)**2
+  if(compound==='intermediate')return 1-.13*depth-.34*depth**2*velocity-.07*(1-depth)**2
+  return Math.max(.25,1-depth*(.48+.33*velocity)-.12*depth**2)
 }
 export class Contact {
   // Rim speed = angular velocity times rolling radius, in m/s. This lets
@@ -57,7 +67,7 @@ export class Contact {
     this.lateral=this.vibration=0
     if(fresh){this.temperature=this.core=75;this.wear=this.flatSpot=this.phase=this.scar=0}
   }
-  step(h:number,speed:number,sideways:number,normal:number,offset:number,drive:number,brake:number,compound:Compound,flat=0,surfaceGrip=1){
+  step(h:number,speed:number,sideways:number,normal:number,offset:number,drive:number,brake:number,compound:Compound,flat=0,surfaceGrip=1,water=0){
     this.load=normal
     this.runoff=clamp((offset-5.65)/.65)
     this.kerb=clamp((.4-Math.abs(offset-5.17))/.12)
@@ -66,7 +76,7 @@ export class Contact {
     const diff=this.temperature-rubberType.optimum
     // Vertical load sensitivity and a lower sliding coefficient beyond peak.
     const grip=this.grip=normal*(this.front?1.78:2.14)*Math.pow(Math.max(450,normal)/2000,-.115)*
-      road*surfaceGrip*rubberCondition(compound,this.temperature,this.wear)*(1-.24*this.sliding)*(1-.76*flat)
+      road*surfaceGrip*waterGrip(compound,water,speed)*rubberCondition(compound,this.temperature,this.wear)*(1-.24*this.sliding)*(1-.76*flat)
     const denom=Math.max(3,Math.abs(speed))
     this.angle=Math.atan2(sideways,denom)
     // Relax lateral deformation over a travelled length, with a finite
@@ -144,9 +154,9 @@ export class Contact {
     this.vibration=this.flatSpot*Math.exp(-10*(1-Math.cos(this.phase-this.scar)))*clamp(Math.abs(patch)/14)
     const rolling=normal*Math.abs(speed)*.012
     const conduction=(this.temperature-this.core)*95
-    const cooling=(this.temperature-28)*(6+.28*Math.abs(speed))
+    const cooling=(this.temperature-28)*(6+.28*Math.abs(speed))*(1+1.6*clamp(water))
     this.temperature+=h*(.49*slipWork+.28*rolling-conduction-cooling)/3250
     this.core+=h*(conduction+.52*rolling-8*(this.core-28))/13700
-    this.wear=clamp(this.wear+h*(slipWork+.19*rolling)*(1+clamp(diff/35,0,2))/rubberType.life)
+    this.wear=clamp(this.wear+h*(slipWork+.19*rolling)*(1+clamp(diff/35,0,2))*(compound==='intermediate'||compound==='wet'?1+(1-clamp(water))*1.8:1+.7*clamp(water))/rubberType.life)
   }
 }

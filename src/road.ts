@@ -25,7 +25,7 @@ export class Road {
   private points?:CoursePoint[]
   private signs=brakeSigns()
   private stripe=new T.ShaderMaterial({
-    uniforms:{signs:{value:this.signs}},
+    uniforms:{signs:{value:this.signs},wet:{value:0},service:{value:0},day:{value:0},dusk:{value:0}},
     side:T.DoubleSide,transparent:true,depthWrite:true,
     vertexShader:`varying vec2 road,world;
       void main(){
@@ -35,6 +35,7 @@ export class Road {
       }`,
     fragmentShader:`varying vec2 road,world;
       uniform sampler2D signs;
+      uniform float wet,service,day,dusk;
       float line(float d,float w){
         float edge=max(fwidth(d),.012);
         return 1.-smoothstep(w-edge,w+edge,d);
@@ -53,6 +54,19 @@ export class Road {
         color=mix(color,mix(vec3(.61,.029,.052),vec3(.57),stripe),line(abs(z-5.17),.34));
         float spot=line(abs(mod(x+6.,12.)-6.),.13)*line(abs(z-5.74),.085);
         color+=vec3(1.,1.5,2.)*spot*detail;
+        // A marked right-margin service strip, near the start sector. Only
+        // enabled by race strategy; painted cues are aligned to the existing road.
+        if(service>.5&&road.y<0.&&x>=12.&&x<=118.){
+          float edge=line(abs(z-2.60),.06)*step(.45,fract(x/3.));
+          float box=step(46.,x)*step(x,112.)*(line(abs(z-2.60),.10)+line(abs(z-4.25),.10)+line(min(abs(x-46.),abs(x-112.)),.10)*step(2.6,z)*step(z,4.25));
+          color=mix(color,vec3(.10,.65,.65),min(1.,edge+box));
+        }
+        // Water film deepens asphalt and adds elongated sky reflections.
+        if(z<8.){
+          float pools=smoothstep(.08,.65,sin(x*.119+sin(z*1.7))*.55+cos(x*.052+z*.86)*.38);
+          color*=1.-wet*.35;
+          color+=wet*vec3(.055,.087,.121)*(pools*.56+.28)*(1.-smoothstep(5.7,6.2,z));
+        }
         if(z>59.){
           // A canopy, tiers of spectators and a lit pit building share
           // the track draw call. All patterns are in track metres.
@@ -96,7 +110,8 @@ export class Road {
             color=gl_FrontFacing?vec3(.085):mix(vec3(.008,.012,.019),vec3(1.,.54,.065),line(arrow,.105));
           }
         }
-        color=mix(color,vec3(.059,.085,.128),.52*smoothstep(70.,615.,distanceToEye));
+        color*=1.+day*.62+dusk*.16;
+        color=mix(color,vec3(.059,.085,.128)+day*.12,.52*smoothstep(70.,615.,distanceToEye));
         float fade=1.-smoothstep(425.,680.,distanceToEye);
         float alpha=z>20.?fade:fade*(1.-smoothstep(6.2,8.,z));
         if(alpha<.003)discard;
@@ -115,6 +130,7 @@ export class Road {
     this.mesh.add(this.guardMesh)
     scene.add(this.mesh)
   }
+  weather(wet:number,service:boolean,day=0,dusk=0){this.stripe.uniforms.wet.value=wet;this.stripe.uniforms.service.value=+service;this.stripe.uniforms.day.value=day;this.stripe.uniforms.dusk.value=dusk}
   sync(course:Course,x:number,z:number){
     const points=course.points
     if(this.points!==points){

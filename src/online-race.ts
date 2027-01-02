@@ -8,6 +8,9 @@ import {currentRoute,selectRoute} from './route-menu'
 import {compileTrack,readTrack,trackSeed,type TrackDesign} from './custom-track'
 import {trackEditor} from './track-editor'
 import {Practice} from './practice'
+import {RaceStrategy} from './race-strategy'
+import {weatherMode,weatherModes,raceTime,type RaceTime,type WeatherMode} from './race-weather'
+import {isCompound} from './service'
 import {Controls,challengeDeck} from './challenge'
 import {DriverView,Chassis} from './chassis'
 import {TCamera} from './t-camera'
@@ -26,6 +29,9 @@ export class OnlineRace implements Experiment{
   private guest:boolean
   private via?:'relay'|'manual'
   private seed:number
+  private weather:WeatherMode
+  private startTime:RaceTime
+  private strategy:RaceStrategy
   private laps:number
   private design?:TrackDesign
   private editor?:HTMLDialogElement
@@ -73,6 +79,7 @@ export class OnlineRace implements Experiment{
     this.manual=this.guest&&this.via==='manual'
     this.room=this.guest?room:raceRoom()
     this.keyCode=this.guest?key:secret()
+    this.weather=weatherMode(p.get('weather'),'dynamic');this.startTime=raceTime(p.get('time'))
     const n=Number(p.get('seed'))
     this.seed=Number.isInteger(n)&&n>=10000&&n<=99999?n:12345
     const laps=Number(p.get('laps'));this.laps=Number.isInteger(laps)&&laps>=1&&laps<=10?laps:1
@@ -86,12 +93,14 @@ export class OnlineRace implements Experiment{
     this.b.dynamics.compound=s.car.compound??'soft'
     this.timing=new RaceTiming(this.practice.path.course!.lap,this.laps)
     this.chassis=new Chassis(s.car)
+    this.strategy=new RaceStrategy(this.b,this.practice,s.car,this.chassis,this.weather,this.seed+parseInt(this.room.slice(0,8),16)%100000,true,this.startTime)
     this.rival=s.rivals[0]
     this.shadow=s.shadow.clone()
     s.scene.add(this.rival.root,this.shadow)
     this.controls=new Controls(deck)
     s.practice=true
     this.grid()
+    this.strategy.attach(stage);this.strategy.visible(false)
     this.camera()
     stage.classList.add('online-stage')
     const {signal}=this.events
@@ -103,7 +112,7 @@ export class OnlineRace implements Experiment{
   }
   private grid(){
     const {s}=this.ui,p=this.practice.path
-    this.b.grid();this.practice.reset()
+    this.b.grid();this.practice.reset();this.strategy.reset()
     p.z=this.guest?1.8:-1.8;p.heading=0
     this.timing=new RaceTiming(p.course!.lap,this.laps)
     this.practice.onlineMap={timer:this.timing.timer,elapsed:()=>this.timing.timer.elapsed,rivals:()=>this.remote?[this.remote]:[]}
@@ -121,12 +130,12 @@ export class OnlineRace implements Experiment{
   private get distance(){return this.laps*this.course.lap}
   private get trackName(){return this.design?.name??'GP '+this.seed}
   private get linkKey(){return this.wire?.kind==='RELAY'?'':this.keyCode}
-  private hello(type:'hello'|'hello-ok'){return {type,v:1,key:this.linkKey,seed:this.seed,laps:this.laps,design:this.design?JSON.stringify(this.design):'',team:this.ui.s.car.team.id,against:this.rival.team.id,host:!this.guest,length:this.course.lap}}
-  private configure(lead=this.rival.team.id,seed=this.seed,laps=this.laps,design=this.design){this.ui.show({name:'online',values:params({lead,seed,laps,...design?{design:JSON.stringify(design)}:{}})})}
+  private hello(type:'hello'|'hello-ok'){return {type,v:1,key:this.linkKey,seed:this.seed,laps:this.laps,weather:this.weather,time:this.startTime,design:this.design?JSON.stringify(this.design):'',team:this.ui.s.car.team.id,against:this.rival.team.id,host:!this.guest,length:this.course.lap}}
+  private configure(lead=this.rival.team.id,seed=this.seed,laps=this.laps,design=this.design){this.ui.show({name:'online',values:params({lead,seed,laps,weather:this.weather,time:this.startTime,...design?{design:JSON.stringify(design)}:{}})})}
   private get verifiedLink(){return this.wire?.state==='connected'&&this.verified}
   private get locked(){return this.guest||!!this.wire&&!['closed','failed'].includes(this.wire.state)}
-  private invite(){return inviteLink(location.protocol==='file:'?publicUrl:new URL('./',location.href).href,this.ui.s.car.team.id,this.rival.team.id,this.seed,this.room,this.keyCode,en()?'en':'zh',this.laps,this.design,this.wire?.kind==='RELAY'?'relay':this.wire?.kind==='SDP'?'manual':undefined)}
-  settings(){return {lead:this.rival.team.id,seed:this.seed,laps:this.laps,...this.design?{design:JSON.stringify(this.design)}:{}}}
+  private invite(){return inviteLink(location.protocol==='file:'?publicUrl:new URL('./',location.href).href,this.ui.s.car.team.id,this.rival.team.id,this.seed,this.room,this.keyCode,en()?'en':'zh',this.laps,this.design,this.wire?.kind==='RELAY'?'relay':this.wire?.kind==='SDP'?'manual':undefined,this.weather,this.startTime)}
+  settings(){return {lead:this.rival.team.id,seed:this.seed,laps:this.laps,weather:this.weather,time:this.startTime,...this.design?{design:JSON.stringify(this.design)}:{}}}
   reset(){this.camera()}
   private camera(){
     const {s}=this.ui
@@ -172,7 +181,7 @@ export class OnlineRace implements Experiment{
     if(!data||typeof data!=='object')return
     const m=data as Record<string,unknown>
     if(m.type==='hello'||m.type==='hello-ok'){
-      if(m.v!==1||m.key!==this.linkKey||m.seed!==this.seed||m.laps!==this.laps||m.design!==(this.design?JSON.stringify(this.design):'')||m.length!==this.course.lap||m.team!==this.rival.team.id||m.against!==this.ui.s.car.team.id||m.host!==this.guest){
+      if(m.v!==1||m.key!==this.linkKey||m.seed!==this.seed||m.laps!==this.laps||m.weather!==this.weather||m.time!==this.startTime||m.design!==(this.design?JSON.stringify(this.design):'')||m.length!==this.course.lap||m.team!==this.rival.team.id||m.against!==this.ui.s.car.team.id||m.host!==this.guest){
         this.abort(t('邀请不匹配，请重新创建房间','Invitation mismatch · create a fresh room'),true);return
       }
       this.verified=true;this.lastReceive=performance.now()
@@ -257,6 +266,7 @@ export class OnlineRace implements Experiment{
       '<div class="online-match"><div><small>YOU</small><strong>'+this.ui.s.car.team.car+'</strong></div><span>VS</span><div><small>RIVAL</small><strong>'+this.rival.team.car+'</strong></div></div>'+
       '<div class="online-track"><small data-online="track-name"></small><b>'+this.laps+(this.laps===1?' LAP':' LAPS')+' · '+(this.course.lap/1000).toFixed(2)+' KM</b></div>'
     if(this.mode==='lobby'&&!locked){
+      panel.insertAdjacentHTML('beforeend','<label class="online-select">'+t('比赛天气','Race weather')+'<select data-dial="weather">'+weatherModes.map(m=>'<option value="'+m+'" '+(m===this.weather?'selected':'')+'>'+t(({dry:'晴天',light:'小雨',dynamic:'动态',rain:'大雨',random:'随机'})[m],({dry:'DRY',light:'LIGHT RAIN',dynamic:'DYNAMIC',rain:'HEAVY RAIN',random:'RANDOM'})[m])+'</option>').join('')+'</select></label><label class="online-select">'+t('比赛时间','Race time')+'<select data-dial="time"><option value="random" '+(this.startTime==='random'?'selected':'')+'>'+t('随机时间','Random time')+'</option>'+Array.from({length:24},(_,i)=>'<option value="'+i+'" '+(this.startTime===i?'selected':'')+'>'+String(i).padStart(2,'0')+':00</option>').join('')+'</select></label>')
       panel.insertAdjacentHTML('beforeend','<label class="online-select">'+t('对手赛车','Rival car')+'<select data-dial="rival">'+teams.filter(x=>x!==this.ui.s.car.team).map(x=>'<option value="'+x.id+'" '+(x===this.rival.team?'selected':'')+'>'+x.car+'</option>').join('')+'</select></label><label class="online-select">'+t('赛道编号','Circuit ID')+'<input type="number" data-dial="seed" min="10000" max="99999" step="1" value="'+this.seed+'"></label><label class="online-select">'+t('比赛圈数','Race laps')+'<select data-dial="laps">'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===this.laps?'selected':'')+'>'+(i+1)+'</option>').join('')+'</select></label><div class="online-actions">'+action('shuffle',t('随机赛道','Shuffle circuit'))+action('track',t('自建赛道','Custom track'))+'</div><button data-act="create" class="lab-primary">'+t('创建房间','Create room')+'</button>'+(relayURL()?action('relay',t('通过网站转发创建','Create via site relay')):''))
     }else if(this.mode==='lobby'&&this.guest&&!wire){
       panel.insertAdjacentHTML('beforeend','<button data-act="'+(this.via==='relay'&&relayURL()?'relay':'connect')+'" class="lab-primary">'+(this.via==='relay'&&relayURL()?t('通过网站转发加入','Join via site relay'):t('加入朋友的比赛','Join friend’s race'))+'</button>')
@@ -339,11 +349,14 @@ export class OnlineRace implements Experiment{
     }
     stage.dataset.onlineSpeed=String(Math.round(b.speed));stage.dataset.onlineRivalSpeed=String(Math.round(rival?.speed??0));stage.dataset.onlineRivalProgress=String(rival?.progress??0)
     stage.dataset.onlineState=this.mode
+    this.strategy.visible(this.mode==='race')
     const ready=panel.querySelector<HTMLButtonElement>('[data-act=ready]');if(ready)ready.disabled=!Number.isFinite(rtt)||rtt>1200
     const start=panel.querySelector<HTMLButtonElement>('[data-act=start]')
     if(start)start.disabled=!this.localReady||!this.remoteReady||!Number.isFinite(rtt)||rtt>1200
   }
   input(id:string,value:string,commit:boolean){
+    if(id==='time'&&commit&&!this.locked){this.startTime=raceTime(value);this.configure();return}
+    if(id==='weather'&&commit&&!this.locked){this.weather=weatherMode(value,'dynamic');this.configure();return}
     if(id==='signal'){this.signalIn=value;return}
     if(id==='seed'&&commit&&!this.locked&&/^\d{5}$/.test(value)&&Number(value)>=10000){this.design=undefined;this.configure(this.rival.team.id,Number(value));return}
     if(id==='laps'&&commit&&!this.locked&&Number(value)>=1&&Number(value)<=10){this.laps=Number(value);this.panel();return}
@@ -396,6 +409,7 @@ export class OnlineRace implements Experiment{
   }
   key(e:KeyboardEvent){
     if((e.target as Element)?.matches('input,select,textarea')||e.altKey||e.ctrlKey||e.metaKey)return false
+    if(e.code==='KeyP'&&!e.repeat&&this.mode==='race'){this.strategy.toggle();return true}
     if(e.code==='KeyC'&&!e.repeat){this.act('camera');return true}
     if(e.code==='KeyX'&&!e.repeat){this.act('boost');return true}
     return this.controls.key(e)
@@ -415,13 +429,14 @@ export class OnlineRace implements Experiment{
   }
   private sendSnapshot(){
     const p=this.practice.path,b=this.b
-    this.send({type:'snapshot',data:{seq:++this.seq,time:this.elapsed,x:p.x,z:p.z,heading:p.heading,speed:b.speed,steer:b.steer,travel:this.wheelTravel,wing:b.dynamics.wing,progress:this.progress,penalty:this.penalty,finish:this.finish} satisfies RaceSnapshot},true)
+    this.send({type:'snapshot',data:{seq:++this.seq,time:this.elapsed,x:p.x,z:p.z,heading:p.heading,speed:b.speed,steer:b.steer,travel:this.wheelTravel,wing:b.dynamics.wing,progress:this.progress,penalty:this.penalty,finish:this.finish,compound:b.dynamics.compound,wear:Math.max(...b.dynamics.tyres.map(w=>w.wear)),stops:this.strategy.stops} satisfies RaceSnapshot},true)
   }
   private place(now:number){
     const {s}=this.ui,p=this.practice.path
     const r=this.remote&&interpolate(this.from??this.remote,this.remote,(now-this.received)/100)
     if(!r)return
     const car=this.rival
+    if(isCompound(r.compound)&&r.compound!==car.compound)car.fit(r.compound)
     car.root.position.set(r.x-p.x,0,r.z-p.z);car.root.rotation.y=r.heading
     car.root.visible=this.shadow.visible=Math.hypot(r.x-p.x,r.z-p.z)<410
     car.steer(r.steer);car.pose(0,r.wing)
@@ -452,7 +467,9 @@ export class OnlineRace implements Experiment{
       if(this.finish===null){
         if(c.deploy)this.act('boost')
         if(c.shift)b.shift(c.shift)
-        b.drive(dt,c.gas,c.brake,c.rigSteering??b.assisted(c.steer),c.analog)
+        const servicing=this.strategy.prepare(dt,this.elapsed)
+        b.drive(dt,servicing?0:c.gas,servicing?1:this.strategy.brake(c.brake),servicing?0:c.rigSteering??b.assisted(c.steer),c.analog)
+        this.strategy.tick(dt)
         this.wheelTravel+=b.dynamics.frontDistance
         this.practice.step(b,dt);this.practice.show(true)
         this.chassis.step(dt,old,b.speed,b.steer,b.straight,b.dynamics.ay)
@@ -478,7 +495,7 @@ export class OnlineRace implements Experiment{
   dispose(){
     this.disposed=true;this.events.abort();this.disconnect();if(this.editor?.open)this.editor.close()
     const {s,stage}=this.ui
-    this.controls.dispose();this.driver?.dispose();this.practice.dispose();this.chassis.dispose()
+    this.strategy.dispose();this.controls.dispose();this.driver?.dispose();this.practice.dispose();this.chassis.dispose()
     this.rival.root.removeFromParent();this.shadow.removeFromParent();this.rival.root.position.set(0,0,0);this.rival.root.rotation.y=0;this.rival.root.visible=true
     this.rival.steer(0);this.rival.roll(0)
     s.practice=false;s.fixedCamera=s.onLook=s.onDial=undefined

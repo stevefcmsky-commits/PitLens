@@ -30,6 +30,7 @@ export class Dynamics {
   driveForce=0
   rearBrake=0
   compound:Compound='soft'
+  water=0
   // Pedal balance at low speed. Aero-dependent migration stays additive.
   brakeBias=.60
   readonly tyres=[new Contact(true,1),new Contact(true,-1),new Contact(false,1),new Contact(false,-1)]
@@ -118,7 +119,7 @@ export class Dynamics {
         clamp((station-46)/6)*clamp((96-station)/7)*clamp((.12-path.z-fromOrigin*sin-y*cos)/.42):0
       const surfaceGrip=1-wet*(.25+.27*clamp(Math.abs(localX)/88))
       tyre.step(h,localX*ca+localY*sa,localY*ca-localX*sa,load,surface,
-        front?0:drive*.5+side*coupling,(front?requestF:requestR)*.5,this.compound,tyre===fr&&rig?rig.flat:0,surfaceGrip)
+        front?0:drive*.5+side*coupling,(front?requestF:requestR)*.5,this.compound,tyre===fr&&rig?rig.flat:0,surfaceGrip,this.water)
       this.runoff+=tyre.runoff*.25
       this.kerb=Math.max(this.kerb,tyre.kerb)
       const fx=tyre.fx*ca-tyre.fy*sa,fy=tyre.fx*sa+tyre.fy*ca

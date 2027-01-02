@@ -27,7 +27,7 @@ function rubberTile(){
 // normal textures, then add a shallow, stationary rubber microfinish in the
 // original car-space rest coordinates. Derivative filtering prevents shimmer
 // as the wheels rotate or are viewed from a distance.
-function configure(mat:T.MeshStandardMaterial,state:RubberState,compound?:T.Color){
+function configure(mat:T.MeshStandardMaterial,state:RubberState,compound?:T.Color,tread?:{center:T.Vector3,kind:number}){
   finishes.set(mat,state)
   mat.userData.rubberFinish=true
   mat.metalness=0
@@ -35,12 +35,13 @@ function configure(mat:T.MeshStandardMaterial,state:RubberState,compound?:T.Colo
   mat.envMapIntensity=1.20
   mat.emissive.setRGB(.0025,.0027,.003)
   mat.userData.emission=mat.emissive.clone()
-  mat.customProgramCacheKey=()=>`rubber-finish-v5-new-${state.treadOnly?'tread':'mixed'}-${compound?'compound':'stock'}`
+  mat.customProgramCacheKey=()=>`rubber-finish-v5-new-${state.treadOnly?'tread':'mixed'}-${compound?'compound':'stock'}-${tread?.kind??0}`
   mat.onBeforeCompile=shader=>{
     shader.uniforms.rubberRest={value:state.rest}
     shader.uniforms.rubberNormal={value:state.normal}
     shader.uniforms.rubberTile={value:rubberTile()}
     if(compound)shader.uniforms.compound={value:compound}
+    if(tread)shader.uniforms.wetCentre={value:tread.center}
     shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
       varying vec3 vRubberRest; varying vec3 vRubberNormal;
       uniform mat4 rubberRest; uniform mat3 rubberNormal;`)
@@ -50,6 +51,7 @@ function configure(mat:T.MeshStandardMaterial,state:RubberState,compound?:T.Colo
     shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
       varying vec3 vRubberRest; varying vec3 vRubberNormal;
       ${compound?'uniform vec3 compound;':''}
+      ${tread?'uniform vec3 wetCentre;':''}
       uniform sampler2D rubberTile;
       vec2 rubberSample(vec3 q,vec3 n){
         vec3 w=abs(normalize(n));w*=w;w/=max(.0001,w.x+w.y+w.z);
@@ -75,6 +77,15 @@ function configure(mat:T.MeshStandardMaterial,state:RubberState,compound?:T.Colo
         float grain=grainSample.x;
         float micro=grainSample.y;
         float textureVariation=grain*.055+micro*.025;
+        float groove=0.;
+        ${tread?`vec3 wheel=q-wetCentre;
+        float circumference=atan(wheel.y,wheel.x);
+        float across=abs(wheel.z);
+        float slots=abs(sin(circumference*${tread.kind===2?'20.':'15.'}+across*${tread.kind===2?'26.':'17.'}+sin(across*23.)*.65));
+        float channels=1.-smoothstep(.10,.27,slots);
+        float centreRail=1.-smoothstep(.005,.014,abs(across-.045));
+        groove=(1.-side)*clamp(channels*.82+centreRail*.72,0.,1.);
+        diffuseColor.rgb*=1.-bare*groove*.73;`:''}
         diffuseColor.rgb*=1.+bare*textureVariation;
         diffuseColor.rgb+=bare*vec3(.0027,.0029,.0032)*(1.+.10*grain);
         ${compound?`float printed=smoothstep(.080,.29,max(diffuseColor.r,diffuseColor.g));
@@ -85,7 +96,7 @@ function configure(mat:T.MeshStandardMaterial,state:RubberState,compound?:T.Colo
         roughnessFactor=mix(roughnessFactor,clamp(mix(.74,.62,side)+grain*.036+micro*.018,.51,.91),bare);
       `)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-        float h=bare*(grain*.000055+micro*.000018);
+        float h=bare*(grain*.000055+micro*.000018-groove*.0019);
         normal=rubberRelief(normal,h,-vViewPosition);
       `)
   }
@@ -100,9 +111,9 @@ export function finishRubber(mesh:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial
   configure(mat,{rest,normal:new T.Matrix3().getNormalMatrix(rest),treadOnly:/tread|slick/i.test(mat.name)&&!/sidewall|tyre_sides|tire_sides/i.test(mat.name)})
   return true
 }
-export function inheritRubberFinish(original:T.MeshStandardMaterial,mat:T.MeshStandardMaterial,compound?:T.Color){
+export function inheritRubberFinish(original:T.MeshStandardMaterial,mat:T.MeshStandardMaterial,compound?:T.Color,tread?:{center:T.Vector3,kind:number}){
   const state=finishes.get(original)
   if(!state)return false
-  configure(mat,state,compound)
+  configure(mat,state,compound,tread)
   return true
 }

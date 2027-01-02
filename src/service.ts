@@ -1,5 +1,8 @@
-export type Compound='soft'|'medium'|'hard'
-export const compounds:Record<Compound,string>={soft:'#ff3449',medium:'#ffcf30',hard:'#f3f5f8'}
+export type Compound='soft'|'medium'|'hard'|'intermediate'|'wet'
+export const compounds:Record<Compound,string>={soft:'#ff3449',medium:'#ffcf30',hard:'#f3f5f8',intermediate:'#51d078',wet:'#53a4ff'}
+export const tyreOptions=Object.keys(compounds) as Compound[]
+export const isCompound=(v:unknown):v is Compound=>typeof v==='string'&&tyreOptions.includes(v as Compound)
+export const compoundNames={soft:'软胎',medium:'中性胎',hard:'硬胎',intermediate:'半雨胎',wet:'全雨胎'}
 export const corners=['FL','FR','RL','RR'] as const
 export type Corner=typeof corners[number]
 export function corner(front:boolean,side:number):Corner{

@@ -1,3 +1,4 @@
+import {isCompound,type Compound} from './service.ts'
 import {LapTimer} from './course.ts'
 /** Signed circuit distance, one penalty per track-limit excursion and genuine lap completion. */
 export class RaceTiming {
@@ -26,7 +27,7 @@ export class RaceTiming {
   }
 }
 
-export type RaceSnapshot={seq:number,time:number,x:number,z:number,heading:number,speed:number,steer:number,travel:number,wing:number,progress:number,penalty:number,finish:number|null}
+export type RaceSnapshot={seq:number,time:number,x:number,z:number,heading:number,speed:number,steer:number,travel:number,wing:number,progress:number,penalty:number,finish:number|null,compound?:Compound,wear?:number,stops?:number}
 const finite=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x)
 export function snapshot(v:unknown,length:number,laps=1):RaceSnapshot|undefined{
   if(!v||typeof v!=='object')return
@@ -36,6 +37,7 @@ export function snapshot(v:unknown,length:number,laps=1):RaceSnapshot|undefined{
     s.speed<0||s.speed>450||Math.abs(s.steer)>1||Math.abs(s.travel)>length*laps*4||s.wing<0||s.wing>1||
     s.progress< -length*.2||s.progress>length*laps+10||s.penalty<0||s.penalty>420*laps||
     s.finish!==null&&(!finite(s.finish)||s.finish<0||s.finish>s.time+.2))return
+  if(s.compound!==undefined&&!isCompound(s.compound)||s.wear!==undefined&&(!finite(s.wear)||s.wear<0||s.wear>1)||s.stops!==undefined&&(!Number.isSafeInteger(s.stops)||s.stops<0||s.stops>100))return
   return s
 }
 const angle=(a:number,b:number,t:number)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t

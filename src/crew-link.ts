@@ -4,7 +4,7 @@ import {Peer,type DataConnection} from 'peerjs'
 
 export type Role='driver'|'engineer'
 export const roles:Role[]=['driver','engineer']
-export const compounds=['soft','medium','hard'] as const
+export const compounds=['soft','medium','hard','intermediate','wet'] as const
 export const calls=['box','stay','push','lift'] as const
 export type Compound=typeof compounds[number]
 export type Call=typeof calls[number]

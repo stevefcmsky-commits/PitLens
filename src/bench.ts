@@ -1,5 +1,5 @@
 import {Dynamics} from './dynamics.ts'
-import {clamp,rubberCondition} from './contact.ts'
+import {clamp,rubberCondition,waterGrip} from './contact.ts'
 import type {DrivePath} from './drive-path.ts'
 import ratios from '../data/transmission.json' with {type:'json'}
 
@@ -135,7 +135,7 @@ export class Bench {
         const tyres=d.tyres,base=rubberCondition('soft',75,0)
         const tyreFactor=(i:number)=>{
           const w=tyres[i]
-          return rubberCondition(d.compound,w.temperature,w.wear)/base*(1-.18*w.runoff-.06*w.kerb)
+          return rubberCondition(d.compound,w.temperature,w.wear)/base*waterGrip(d.compound,d.water,this.speed/3.6)*(1-.18*w.runoff-.06*w.kerb)
         }
         condition=Math.min(1,(tyreFactor(0)+tyreFactor(1))*.5,(tyreFactor(2)+tyreFactor(3))*.5)
       }

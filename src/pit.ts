@@ -6,7 +6,7 @@ import type {Studio} from './studio'
 import {sound} from './sound'
 
 const labels=()=>[t('左前','FL'),t('右前','FR'),t('左后','RL'),t('右后','RR')]
-const choices=()=>[t('软胎','Soft'),t('中性','Medium'),t('硬胎','Hard')]
+const choices=()=>[t('软胎','Soft'),t('中胎','Medium'),t('硬胎','Hard'),t('半雨胎','Intermediate'),t('全雨胎','Wet')]
 const stages=()=>[t('卸轮','Remove'),t('装轮','Fit'),t('锁紧','Lock'),t('已锁','Locked')]
 export class Pit{
   service=new Service()
@@ -140,9 +140,9 @@ export class Pit{
       s.phase==='work'&&!s.auto&&!s.ready?t('十字键操作四轮 · X 自动完成','D-pad Wheels · X Auto finish'):t('A 放行 / 出站','A Lower / Leave')
     if(hint.textContent!==action)hint.textContent=action
     if(ready){
-      const options=['soft','medium','hard'] as const
+      const options=Object.keys(compounds) as Compound[]
       const step=+pad.pressed(5)- +pad.pressed(4)
-      s.compound=options[(options.indexOf(s.compound)+step+3)%3]
+      s.compound=options[(options.indexOf(s.compound)+step+options.length)%options.length]
       if(pad.pressed(0)||pad.pressed(2))s.start(pad.pressed(2))
       if(step||pad.pressed(0)||pad.pressed(2))this.update()
     }else if(s.phase==='work'&&!s.auto){

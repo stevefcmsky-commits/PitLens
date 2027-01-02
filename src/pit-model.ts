@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type {Car} from './car'
-import {inheritRubberFinish} from './rubber-finish'
+import {inheritRubberFinish,tyreMaterial} from './rubber-finish'
 import {corner,corners,compounds,type Compound,ease,Service} from './service'
 
 function sidewalls(root:T.Object3D){
@@ -9,12 +9,13 @@ function sidewalls(root:T.Object3D){
   return list
 }
 // Re-colour the existing tyre print in place, preserving its letters and UVs.
-function print(mesh:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>,colour:T.Color){
+function print(mesh:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>,colour:T.Color|undefined,tread?:{center:T.Vector3,kind:number}){
   const original=mesh.material
   const mat=mesh.material=original.clone()
   // Material.clone JSON-serialises userData. Car.pose expects a live Color.
   mat.userData.emission=mat.emissive.clone()
-  if(inheritRubberFinish(original,mat,colour))return mat
+  if(inheritRubberFinish(original,mat,colour,tread))return mat
+  if(!colour)return mat
   mat.onBeforeCompile=program=>{
     program.uniforms.compound={value:colour}
     program.fragmentShader='uniform vec3 compound;\n'+program.fragmentShader.replace('#include <map_fragment>',`
@@ -27,10 +28,15 @@ function print(mesh:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>,colour:T.Col
 }
 export function fitTyres(car:Car,compound:Compound){
   const colour=new T.Color(compounds[compound])
-  const restore=car.wheels.flatMap(({pivot})=>sidewalls(pivot).map(mesh=>{
-    const original=mesh.material,replacement=print(mesh,colour)
+  const restore=car.wheels.flatMap(({pivot})=>{
+    const meshes:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>[]=[]
+    pivot.traverse(o=>{if(o instanceof T.Mesh&&tyreMaterial(o.material.name))meshes.push(o)})
+    return meshes.map(mesh=>{
+    const original=mesh.material
+    const side=!/tread|slick/i.test(original.name)||/sidewall|tyre_sides|tire_sides/i.test(original.name)
+    const replacement=print(mesh,side?colour:undefined,compound==='wet'||compound==='intermediate'?{center:pivot.position.clone(),kind:compound==='wet'?2:1}:undefined)
     return ()=>{mesh.material=original;replacement.dispose()}
-  }))
+  })})
   return ()=>restore.forEach(fn=>fn())
 }
 

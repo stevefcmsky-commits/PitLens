@@ -8,6 +8,7 @@ import {Skids} from './skids'
 import {t} from './ui'
 import type {Duel} from './duel'
 import {DrivePath} from './drive-path'
+import type {WeatherState} from './race-weather'
 import {carRailFootprint} from './guardrail-model'
 
 export class Practice {
@@ -15,13 +16,21 @@ export class Practice {
   private skids:Skids
   get fading(){return this.skids.fading}
   private driving={value:0}
+  private wet={value:0}
+  private daylight={value:0}
+  private sunset={value:0}
+  private rainPhase=0
+  private rainGeo=new T.BufferGeometry()
+  private rainPositions=new Float32Array(560*6)
+  private rainMesh=new T.LineSegments(this.rainGeo,new T.LineBasicMaterial({color:0xc3d9e5,transparent:true,opacity:0,depthWrite:false}))
+  private rainSeed=Array.from({length:560},(_,i)=>[Math.sin(i*78.233+10)*43758.5453,Math.sin(i*13.94+86)*46229.443,Math.sin(i*37.726)*28659.825].map(x=>x-Math.floor(x)))
   private button=document.createElement('button')
   private label=document.createElement('span')
   private picker?:HTMLDialogElement
   get choosing(){return !!this.picker?.open}
   private offset={value:new T.Vector2()}
   private ground=new T.Mesh(new T.PlaneGeometry(1440,1440),new T.ShaderMaterial({
-    uniforms:{offset:this.offset,driving:this.driving},transparent:true,depthWrite:false,
+    uniforms:{offset:this.offset,driving:this.driving,wet:this.wet,day:this.daylight,dusk:this.sunset},transparent:true,depthWrite:false,
     vertexShader:`varying vec3 ground;
       void main(){
         vec4 p=modelMatrix*vec4(position,1.);
@@ -31,6 +40,7 @@ export class Practice {
     fragmentShader:`varying vec3 ground;
       uniform vec2 offset;
       uniform float driving;
+      uniform float wet,day,dusk;
       float line(float d,float width){
         float edge=max(fwidth(d),.012);
         return 1.-smoothstep(width-edge,width+edge,d);
@@ -69,6 +79,8 @@ export class Practice {
         if(driving>.5){
           color=vec3(.012,.018,.027)*(.85+.19*noise)+min(1.,joints)*vec3(.009,.012,.018);
         }
+        color*=1.-.31*wet;
+        color+=color*.62*day;
         float distanceToEye=length(ground.xz);
         color=mix(color,vec3(.046,.065,.097),smoothstep(53.,driving>.5?680.:230.,distanceToEye));
         float fade=1.-smoothstep(620.,716.,distanceToEye);
@@ -80,7 +92,7 @@ export class Practice {
   // A camera-centred backdrop. Keep the indoor lights on the skid pad.
   private ceiling=new T.Mesh(new T.SphereGeometry(775,40,20),new T.ShaderMaterial({
     side:T.BackSide,transparent:true,depthWrite:false,
-    uniforms:{offset:this.offset,driving:this.driving},
+    uniforms:{offset:this.offset,driving:this.driving,wet:this.wet,day:this.daylight,dusk:this.sunset},
     vertexShader:`varying vec3 world;
       void main(){
         vec4 p=modelMatrix*vec4(position,1.);
@@ -90,6 +102,7 @@ export class Practice {
     fragmentShader:`varying vec3 world;
       uniform vec2 offset;
       uniform float driving;
+      uniform float wet,day,dusk;
       void main(){
         vec3 ray=normalize(world-cameraPosition);
         vec2 p=ray.xz*6.4/max(.001,ray.y);
@@ -105,8 +118,13 @@ export class Practice {
           float ridge=.039+.018*sin(a*9.)+.006*sin(a*23.+2.)+.003*cos(a*41.);
           float haze=exp(-max(0.,ray.y)*9.);
           vec3 sky=mix(vec3(.005,.009,.021),vec3(.105,.151,.226),haze);
+          vec3 daySky=mix(vec3(.18,.38,.63),vec3(.46,.58,.66),haze);
+          sky=mix(sky,daySky,day);
+          sky=mix(sky,vec3(.20,.16,.22)+haze*vec3(.37,.12,.018),dusk*.75);
+          sky=mix(sky,vec3(.026,.046,.069)+.055*haze+day*.19,wet*.80);
           float night=smoothstep(ridge-.002,ridge+.002,ray.y);
           vec3 hills=mix(vec3(.038,.059,.091),vec3(.024,.034,.056),smoothstep(0.,.08,ray.y));
+          hills=mix(hills,vec3(.15,.22,.22),day*.9);
           gl_FragColor=vec4(mix(hills,sky,night),1.);
         }else{
           gl_FragColor=vec4(base+light,1.-smoothstep(50.,155.,length(p)));
@@ -142,7 +160,9 @@ export class Practice {
     this.ground.renderOrder=-7
     this.ground.visible=false
     this.ceiling.renderOrder=-8
-    car.root.parent!.add(this.ground,this.ceiling)
+    this.rainGeo.setAttribute('position',new T.BufferAttribute(this.rainPositions,3).setUsage(T.DynamicDrawUsage))
+    this.rainMesh.frustumCulled=false;this.rainMesh.visible=false
+    car.root.parent!.add(this.ground,this.ceiling,this.rainMesh)
     this.road=new Road(car.root.parent!)
     this.skids=new Skids(car.root.parent!)
     this.choose(currentRoute())
@@ -301,6 +321,21 @@ export class Practice {
     const degrees=Math.round(-this.path.heading*180/Math.PI)
     return (degrees+360)%360
   }
+  weather(state:WeatherState,dt:number,speed:number,light={day:0,dusk:0}){
+    this.wet.value=state.water;this.daylight.value=light.day;this.sunset.value=light.dusk
+    this.road.weather(state.water,!!this.path.course?.lap,light.day,light.dusk)
+    this.rainMesh.visible=this.ground.visible&&state.rain>.01
+    this.rainMesh.material.opacity=.48*Math.sqrt(state.rain)
+    if(state.rain<=.01)return
+    this.rainPhase+=dt
+    for(let i=0;i<this.rainSeed.length;i++){
+      const [a,b,c]=this.rainSeed[i],j=i*6
+      const wrap=(v:number,n:number)=>((v%n)+n)%n
+      const x=wrap(a*44+this.rainPhase*(speed/3.6*.46+1.9),44)-22,z=wrap(b*30+this.rainPhase*.8,30)-15,y=wrap(c*12-this.rainPhase*10.5,12)
+      this.rainPositions.set([x,y,z,x+.052+speed*.0009,y-.32,z+.022],j)
+    }
+    this.rainGeo.attributes.position.needsUpdate=true
+  }
   step(b:Bench,dt:number){
     const {speed,dynamics:d}=b
     this.skids.update(b,dt)
@@ -332,6 +367,7 @@ export class Practice {
   }
   show(visible:boolean){
     this.ground.visible=this.ceiling.visible=visible
+    this.rainMesh.visible=visible&&this.rainMesh.material.opacity>.01
     this.road.mesh.visible=visible&&!!this.path.course
     this.skids.show(visible)
     this.button.hidden=!visible
@@ -352,6 +388,7 @@ export class Practice {
     this.button.remove()
     if(this.picker?.open)this.picker.close();else this.picker?.remove()
     this.road.dispose()
+    this.rainMesh.removeFromParent();this.rainGeo.dispose();this.rainMesh.material.dispose()
     this.skids.dispose()
     this.ceiling.removeFromParent()
     this.ceiling.geometry.dispose()
