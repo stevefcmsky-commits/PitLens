@@ -103,7 +103,9 @@ export class DriverDecals{
   private current?:number
   private materials:MeshStandardMaterial[]=[]
   register(m:MeshStandardMaterial){
-    if(!m.map||!/number|^paint-atlas$/i.test(m.name))return
+    // A526 nose has its own surface material but shares the same atlas.
+    // Repaint it too; otherwise Colapinto gets a 43 fin and a 10 nose.
+    if(!m.map||!/number|^paint-atlas$|^a526_nose_paint$/i.test(m.name))return
     this.original??=m.map
     this.materials.push(m)
   }

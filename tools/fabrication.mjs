@@ -203,15 +203,18 @@ export function workshop(doc,groups,paint,team){
       shaft(part,m,[x,r,s*(outer-depth-len)],[x,r,s*(outer-depth)],rad,n)
     }
     if(team==='alp'){
-      // Launch specification: shallow disc face, recessed centre and small
-      // service openings instead of visibly open forged spokes.
-      const cover=material('a526_wheel_cover',0x5a5e64)
-      turn([[.031,u+.001],[.065,u+.001],[.078,u-.008],[.103,u-.013],
-        [.137,u-.009],[.185,u-.004],[.217,u-.001],[.225,u-.008]],cover)
+      // Melbourne: smooth dark dished cover, exposed pink outer rim ring
+      // and central locking collar. The cover sits outside the forged spokes.
+      const cover=material('a526_wheel_cover',0x242830)
+      turn([[.030,u+.001],[.052,u+.001],[.065,u-.004],[.089,u-.007],
+        [.125,u-.005],[.170,u-.002],[.211,u+.0005],[.221,u+.0005],
+        [.225,u-.004],[.225,u-.009]],cover)
+      const pinkRim=material('a526_wheel_rim_pink_paint',0xec5da3)
+      turn([[.212,u+.0012],[.215,u+.0027],[.224,u+.0028],[.229,u+.0002],
+        [.228,u-.002]],pinkRim)
       for(let i=0;i<8;i++){
-        const a=tau*i/8+.21,ax=x+.113*Math.cos(a),ay=r+.113*Math.sin(a)
-        shaft(part,black,[ax,ay,s*(outer-.018)],[ax,ay,s*(outer-.007)],.007,16)
-        shaft(part,lip,[ax,ay,s*(outer-.007)],[ax,ay,s*(outer-.006)],.003,12)
+        const a=tau*i/8+.21,ax=x+.064*Math.cos(a),ay=r+.064*Math.sin(a)
+        shaft(part,black,[ax,ay,s*(outer-.009)],[ax,ay,s*(outer+.0007)],.0027,12)
       }
     }
     const nut=material('metal_lock',team==='haa'?0xcddc56:team==='alp'?0x357d43:0xaca388)

@@ -190,7 +190,8 @@ test('packed geometry retains the axle, halo and wing envelopes across the fleet
       }
       if(id==='haa'||id==='alp'){
         const plate='front-plates_'+side
-        const far=section(plate,2,(_x,y)=>y>.324)
+        // The actual 2026 Melbourne A526 endplate has a narrower, lower curved crown.
+        const far=section(plate,2,(_x,y)=>y>(id==='alp'?.257:.324))
         const near=section(plate,2,(_x,y)=>y<.17)
         assert.ok((id==='alp'?Math.abs(far)>.84&&Math.abs(far)<.92:Math.abs(far)<.681)&&Math.abs(near)>.56,id+' upright location '+side)
         const edge=nodes.get(plate)!

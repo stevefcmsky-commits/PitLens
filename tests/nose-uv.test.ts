@@ -123,7 +123,7 @@ test('Alpine front surfaces retain separate painted and exposed carbon sections'
   }
 })
 
-test('A526 launch reference retains full-span wing planes and covered wheel faces',async()=>{
+test('A526 Melbourne specification retains full-span wing planes and covered wheel faces',async()=>{
   await MeshoptDecoder.ready
   const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder})
   const nodes=(await io.readBinary(readFileSync(new URL('../assets/cars/alp.glb',import.meta.url)))).getRoot().listNodes()
@@ -137,6 +137,7 @@ test('A526 launch reference retains full-span wing planes and covered wheel face
   for(const end of ['front','rear'])for(const side of ['L','R']){
     const n=get(end+'-wheels_'+side)
     assert.ok(n.getMesh()!.listPrimitives().some(p=>p.getMaterial()?.getName()==='a526_wheel_cover'))
+    assert.ok(n.getMesh()!.listPrimitives().some(p=>p.getMaterial()?.getName()==='a526_wheel_rim_pink_paint'),'Melbourne rim ring missing')
   }
 })
 test('A526 nose cheek atlas and separated wing halves survive export',async()=>{
@@ -155,13 +156,16 @@ test('A526 nose cheek atlas and separated wing halves survive export',async()=>{
     faces++
   }
   assert.ok(faces>1600,'flank triangles missing')
-  const low=nose.getMesh()!.listPrimitives().flatMap(p=>points(nose,p)).filter(([x,,z])=>x< -2.57&&Math.abs(z)<.055)
-  assert.ok(low.some(([,y])=>y<.103),'nose no longer seats on central fixed wing')
+  // Melbourne photographs show a real central gap, bridged by separate
+  // short carbon webs on either side. Check actual exported geometry.
+  const low=nose.getMesh()!.listPrimitives().flatMap(p=>points(nose,p)).filter(([x,y])=>x< -2.545&&y<.147)
+  for(const hand of [-1,1])assert.ok(low.some(([,y,z])=>y<.103&&z*hand>.022&&z*hand<.074),'missing nose mounting web')
+  assert.ok(!low.some(([,y,z])=>y>.103&&Math.abs(z)<.017),'central passage must remain open')
   const moving=get('front-wing_F'),paint=moving.getMesh()!.listPrimitives().find(p=>p.getMaterial()?.getName()==='a526_wing_paint')!
   assert.ok(points(moving,paint).every(([, ,z])=>Math.abs(z)>.11),'moving skin crosses the centre nose')
   for(const hand of ['L','R']){
     const suspension=get('front-suspension_'+hand)
-    const rim=suspension.getMesh()!.listPrimitives().find(p=>p.getMaterial()?.getName()==='bwt_paint')!
-    assert.ok(rim&&points(suspension,rim).some(([,y])=>y>.72),'curved deflector rim absent')
+    const all=suspension.getMesh()!.listPrimitives().flatMap(p=>points(suspension,p))
+    assert.ok(all.every(([,y])=>y<.66),'2025-style over-tyre brow must not be copied onto the 2026 car')
   }
 })
