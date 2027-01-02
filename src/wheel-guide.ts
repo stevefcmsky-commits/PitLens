@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {lock,type Bench} from './bench'
+import {lock,gearLabel,type Bench} from './bench'
 import type {Studio} from './studio'
 import {icon,t} from './ui'
 
@@ -128,7 +128,7 @@ export class WheelGuide{
     const action=(key:Action)=>this.info.querySelector<HTMLButtonElement>('[data-guide='+key+']')!
     let value='',unit='',hint=''
     if(i===0||i===1){
-      value=i?String(b.gear):String(Math.round(b.rpm))
+      value=i?gearLabel(b.gear):String(Math.round(b.rpm))
       unit=i?t('挡','GEAR'):'RPM'
       write(action('auto'),b.auto?t('切到手动','Manual'):t('切到自动','Auto'))
       hint=b.auto?t('自动换挡','Automatic'):t('手动换挡 · Q / E','Manual · Q / E')

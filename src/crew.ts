@@ -79,7 +79,7 @@ export class Crew implements Experiment{
    })
    this.instruments.mount(hud)
    this.pads.clear()
-   deck.innerHTML=`<div class="drivepads"><button data-pad="left" aria-label="A">←</button><button data-pad="right" aria-label="D">→</button><button data-pad="brake">${t('刹车','Brake')}</button><button data-pad="gas">${t('油门','Gas')}</button></div><div class="lab-options crew-actions">${action('seat',t('座舱','Seat'),undefined,!!this.seat)}${action('wing',t('直道','Aero'),undefined,this.carState.straight)}${action('ack',t('收到','Copy'))}${action('pit',t('进站','Pit'))}</div>`
+   deck.innerHTML=`<div class="drivepads"><button data-pad="left" aria-label="A">←</button><button data-pad="right" aria-label="D">→</button><button data-pad="brake" title="${t('持续按住，停稳后倒车','Hold after stopping to reverse')}">${t('刹车 / 倒车','Brake / Reverse')}</button><button data-pad="gas">${t('油门','Gas')}</button></div><div class="lab-options crew-actions">${action('seat',t('座舱','Seat'),undefined,!!this.seat)}${action('wing',t('直道','Aero'),undefined,this.carState.straight)}${action('ack',t('收到','Copy'))}${action('pit',t('进站','Pit'))}</div>`
    this.panel()
    this.update(false,false)
  }
@@ -199,7 +199,7 @@ export class Crew implements Experiment{
      wear:b.dynamics.tyres.map(w=>Math.round(w.wear*100)),gear:b.gear,steer:Math.round(b.steer*100),gas,brake,gasLevel:b.throttle,brakeLevel:b.brake,straight:b.straight,call:this.call,tyre,next:this.next,ack:this.ack,stop:this.service?statusOf(this.service):undefined,releaseGas:this.pedal.waiting,service:this.service?Math.max(.1,this.service.seconds):0,car:s.car.team.car}
    this.room?.send(state)
    textAt(hud.querySelector('#crew-speed'),String(speed))
-   textAt(hud.querySelector('#crew-rpm'),'G'+b.gear+'  /  '+rpm+' RPM')
+   textAt(hud.querySelector('#crew-rpm'),(b.gear<0?'R':'G'+b.gear)+'  /  '+rpm+' RPM')
    textAt(hud.querySelector('#crew-heading'),(this.pad.connected?'PAD · ':'')+t('航向 ','HDG ')+String(this.practice.heading).padStart(3,'0')+'°')
    const radio=this.service?(b.speed?t('进站减速','Stopping'):t('换胎 ','Fitting ')+this.service.seconds.toFixed(1)+' s'):this.call?({box:'BOX BOX',stay:'STAY OUT',push:'PUSH',lift:'LIFT & COAST'})[this.call]+' · '+this.next.toUpperCase()+(this.ack?' ✓':''):s.car.team.car+'  /  '+tyre.toUpperCase()
    const grid=this.ui.panel.querySelector('.stations')
@@ -241,7 +241,7 @@ export class Crew implements Experiment{
    b.dynamics.compound=s.car.compound??'soft'
    const analog=!this.service&&!local.gas&&!local.brake&&!!(live||pad.gas||pad.brake)
    const steer=this.dial??b.assisted(local.steer||pad.steer||remote.steer)
-   b.drive(dt,gas?pedal:0,this.service?1:pressure,this.service?0:steer,analog)
+   b.drive(dt,gas?pedal:0,this.service?1:pressure,this.service?0:steer,analog,!this.service&&!pedal&&!!(local.reverse&&local.brake||remote.reverse&&remote.brake||pad.brake>.05))
    this.practice.step(b,dt)
    this.instruments.update(b,false)
    const moving=this.chassis.moving,service=this.service
@@ -271,7 +271,7 @@ export class Crew implements Experiment{
      }
    }
    this.practice.show(!this.model)
-   this.chassis.step(dt,prev,b.speed,b.steer,b.straight,b.dynamics.ay)
+   this.chassis.step(dt,old<0?-prev:prev,b.gear<0?-b.speed:b.speed,b.steer,b.straight,b.dynamics.ay)
    this.seat?.set(dt,b.speed,b.dynamics.ax,b.dynamics.ay)
    if(angle!==b.steer)s.car.steer(b.steer)
    this.elapsed+=dt

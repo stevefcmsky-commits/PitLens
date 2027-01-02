@@ -52,7 +52,7 @@ python -m http.server 4173 --bind 127.0.0.1 --directory dist
 
 ### 模拟驾驶与线性踏板
 
-[进入车手视角](https://stevefcmsky-commits.github.io/PitLens/?v=45#fer/studio?driver=44&test=driver)。按住绿色或红色条的任意位置控制油门和制动力度，松手回零。手机方向盘上按住踏板为满量程，下滑减小力度。车手与工程师两端都能看到主机的实际模拟踏板值。按 W 加速，按住空格、S 或 ↓ 刹车，松开回零。F 或秒表按钮进入时间冻结。方向盘回正后车身的旋转会逐渐衰减。驾驶时请留意转弯与刹车共同占用轮胎抓地力，离开柏油路面后更容易滑动。
+[进入车手视角](https://stevefcmsky-commits.github.io/PitLens/?v=45#fer/studio?driver=44&test=driver)。按住绿色或红色条的任意位置控制油门和制动力度，松手回零。手机方向盘上按住踏板为满量程，下滑减小力度。车手与工程师两端都能看到主机的实际模拟踏板值。按 W 加速，空格只制动；按住 S 或 ↓ 先刹车，停稳后再持续约 0.34 秒进入 R 倒挡（教学模拟限速 18 km/h）。触屏或手柄刹车同样可长按倒车，松开倒车踏板会自动停稳，按 W 先制动到静止再恢复前进。发车灯未熄灭、进站等状态不会挂倒挡。F 或秒表按钮进入时间冻结。方向盘回正后车身的旋转会逐渐衰减。驾驶时请留意转弯与刹车共同占用轮胎抓地力，离开柏油路面后更容易滑动。
 
 圆点显示惯性方向，最外圈为 5 g。ERS 显示假设的 4 MJ 可用能量窗口。动力、轮胎和转向使用教学模型，直道翼和弯道翼采用不同的阻力与下压力。电机输出上限参考 [F1 公布的调整](https://www.formula1.com/en/latest/article/refinements-to-2026-f1-regulations-agreed-by-all-stakeholders.1xA0TRau0DvyId6R7oZjFv.1xA0TRau0DvyId6R7oZjFv.html)。练习场用翼位简化选择功率曲线，没有复现分站能量分区、车队控制程序、分站路面和车队胎温数据。
 

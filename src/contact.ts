@@ -103,7 +103,8 @@ export class Contact {
     this.rim=patch/radius
     this.slip=(patch-speed)/denom
     this.locked=brake>0&&Math.abs(speed)>2&&Math.abs(patch)<Math.abs(speed)*(this.locked?.16:.045)
-    this.spinning=drive>0&&patch>4&&this.slip>(this.spinning?.15:.24)
+    const direction=Math.sign(drive)
+    this.spinning=direction!==0&&patch*direction>4&&this.slip*direction>(this.spinning?.15:.24)
     const x=this.slip*stiffness
     const scale=grip/Math.sqrt(1+x*x+y*y)
     this.fx=x*scale

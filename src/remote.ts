@@ -46,7 +46,7 @@ export function remote(){
     <div><small>RPM</small><b id="rpm">3500</b><small id="tyre">SOFT</small></div></section>
     <div class="rev"><i></i></div><div id="signal"><b id="command" aria-live="polite">RADIO</b><small id="turn">0%</small></div>
     ${driver?`<div class="remote-drive">
-      <button data-pad="brake">${t('刹车','Brake')}</button>
+      <button data-pad="brake" title="${t('持续按住，停稳后倒车','Hold after stopping to reverse')}">${t('刹车 / 倒车','Brake / Reverse')}</button>
       <div class="steering"><div id="wheel" aria-hidden="true"><i></i></div>
       <input id="steering" type="range" min="-100" max="100" step="1" value="0" aria-label="${t('转向','Steering')}">
       <div class="remote-row"><button id="tilt">${t('启用倾斜','Enable tilt')}</button><button id="zero" disabled>${t('回正','Centre')}</button></div></div>
@@ -126,7 +126,7 @@ export function remote(){
        textAt($('#remote header small'),transport()+'  /  '+Math.round(rtt)+' ms')
      }
    }
-   for(const [id,value] of Object.entries({rig:v.car.slice(0,24),kmh:v.speed,rpm:v.rpm,gear:v.gear,tyre:v.tyre.toUpperCase(),turn:'↔ '+v.steer+'%'}))textAt($('#'+id),String(value))
+   for(const [id,value] of Object.entries({rig:v.car.slice(0,24),kmh:v.speed,rpm:v.rpm,gear:v.gear<0?'R':v.gear,tyre:v.tyre.toUpperCase(),turn:'↔ '+v.steer+'%'}))textAt($('#'+id),String(value))
    $('.rev i').style.transform='scaleX('+clamp(v.rpm/12000,0,1)+')'
    textAt($('#command'),!v.service&&v.releaseGas?t('请松开油门再起步','Release throttle to start'):v.service?'BOX · '+v.next.toUpperCase()+' · '+v.service.toFixed(1)+' s':v.call?['BOX BOX','STAY OUT','PUSH','LIFT & COAST'][calls.indexOf(v.call)]+' · '+v.next.toUpperCase()+(v.ack?' ✓':' …'):t('无线电就绪','RADIO READY'))
    for(const key of ['gas','brake'] as const){

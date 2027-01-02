@@ -14,12 +14,13 @@ export type Telemetry=Pressure & {
  speed:number,rpm:number,gear:number,steer:number,gas:boolean,brake:boolean,straight:boolean,
  call:Call|'',tyre:Compound,next:Compound,ack:boolean,service:number,car:string,stop?:StopStatus,releaseGas?:boolean
 }
-export type Controls=Pressure & {gas:boolean,brake:boolean,steer:number}
+export type Controls=Pressure & {gas:boolean,brake:boolean,steer:number,reverse?:boolean}
 export const neutral=():Controls=>({gas:false,brake:false,steer:0})
 export function controls(o:unknown):Controls|undefined{
  const m=o as Controls
  if(typeof m?.gas!=='boolean'||typeof m.brake!=='boolean'||!Number.isFinite(m.steer)||Math.abs(m.steer)>1)return
  const result:Controls={gas:m.gas,brake:m.brake,steer:m.steer}
+ if(m.reverse!==undefined){if(typeof m.reverse!=='boolean')return;result.reverse=m.reverse}
  for(const key of ['gasLevel','brakeLevel'] as const){
    const amount=m[key]
    if(amount===undefined)continue
@@ -182,7 +183,8 @@ export class Pads{
  }
  value():Controls{
    const gasLevel=this.pressure('gas'),brakeLevel=this.pressure('brake')
-   return {gas:!!gasLevel,brake:!!brakeLevel,gasLevel,brakeLevel,steer:+this.on('right')- +this.on('left')}
+   const reverse=!this.keys.has('Space')&&!!brakeLevel&&(this.keys.has('KeyS')||this.keys.has('ArrowDown')||Array.from(this.fingers.values()).includes('brake'))
+   return {gas:!!gasLevel,brake:!!brakeLevel,gasLevel,brakeLevel,reverse,steer:+this.on('right')- +this.on('left')}
  }
  private update(){
    for(const b of this.root.querySelectorAll<HTMLElement>('[data-pad]'))b.setAttribute('aria-pressed',String(this.on(b.dataset.pad!)))

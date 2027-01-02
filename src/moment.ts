@@ -22,9 +22,14 @@ export class Moment{
     const rig=new Bench(id),spring=new Suspension()
     const dt=.001
     Object.assign(rig,{speed:start.speed,gear:start.gear,rpm:start.rpm,steer:start.steer})
+    const reverse=start.gear<0
+    if(reverse){
+      rig.dynamics.ready=true;rig.dynamics.longitudinal=-start.speed/3.6
+      for(const wheel of rig.dynamics.tyres)wheel.rim=rig.dynamics.longitudinal
+    }
     Object.assign(spring,{heave:start.heave,pitch:start.pitch,roll:start.roll})
     let theta=0,wing=start.wing
-    const fast=start.speed>100
+    const fast=!reverse&&start.speed>100
     for(let i=0;i<=duration;i++){
       this.frames.push({speed:rig.speed,gear:rig.gear,rpm:rig.rpm,steer:rig.steer,wing,
         travel:start.travel+rig.travel,theta,distance:rig.travel,heave:spring.heave,pitch:spring.pitch,roll:spring.roll})
@@ -35,9 +40,9 @@ export class Moment{
       if(i>=260)wing=Math.max(0,wing-dt/.38)
       if(fast&&i<410){
         rig.travel+=prev/3.6*dt
-      }else rig.step(dt,!brake,brake,start.steer*(1-turn)+turn*(fast?.16:.38))
+      }else rig.step(dt,reverse?0:!brake,reverse?1:brake,start.steer*(1-turn)+turn*(fast?.16:.38),false,false,reverse)
       theta+=(rpm+rig.rpm)*.5*tau/60*dt
-      spring.step(dt,prev,rig.speed,rig.steer,rig.straight)
+      spring.step(dt,reverse?-prev:prev,reverse?-rig.speed:rig.speed,rig.steer,rig.straight)
     }
   }
   sample(ms:number):Instant{
@@ -64,23 +69,28 @@ class Passage{
     const first=this.head.sample(duration),last=flying(id)
     const spring=new Suspension(),rig=new Bench(id)
     Object.assign(spring,{pitch:first.pitch,roll:first.roll,heave:first.heave})
-    const ticks=Math.max(540,Math.ceil(Math.abs(first.speed-last.speed)*5))
+    const reverseTicks=first.gear<0?80:0
+    const ticks=reverseTicks+Math.max(540,Math.ceil(Math.abs((reverseTicks?0:first.speed)-last.speed)*5))
     this.length=duration+ticks*10
     this.exit.push(first)
     for(let i=1;i<=ticks;i++){
-      const prev=this.exit[i-1],u=i/ticks
+      const prev=this.exit[i-1],u=Math.max(0,(i-reverseTicks)/(ticks-reverseTicks))
       const smooth=(x:number)=>x>=1?1:x<=0?0:x*x*(3-2*x)
-      const speed=first.speed+(last.speed-first.speed)*smooth(u/.9)
+      const reverse=i<reverseTicks
+      // A captured reverse run slows to zero before the forward replay.
+      const baseline=reverseTicks?0:first.speed
+      const speed=reverse?first.speed*(1-smooth(i/reverseTicks)):baseline+(last.speed-baseline)*smooth(u/.9)
       const steer=first.steer*(1-smooth(i/110))
       const wing=first.wing+(1-first.wing)*smooth((i-106)/38)
-      let gear=prev.gear
-      if(gear<8&&speed*rig.rates[gear-1]>11450)gear++
-      if(u>.88)gear=8
-      const target=Math.min(limit,Math.max(4600,speed*rig.rates[gear-1]))
+      let gear=reverse?-1:Math.max(1,prev.gear)
+      if(!reverse&&gear<8&&speed*rig.rates[gear-1]>11450)gear++
+      if(!reverse&&u>.88)gear=8
+      const target=Math.min(limit,Math.max(reverse?3500:4600,speed*(reverse?395:rig.rates[gear-1])))
       const rpm=prev.rpm+(target-prev.rpm)*.21
       const theta=prev.theta+(prev.rpm+rpm)*tau/12000
-      const distance=prev.distance+(prev.speed+speed)/720
-      spring.step(.01,prev.speed,speed,steer,wing>.5)
+      const previousSpeed=prev.gear<0?-prev.speed:prev.speed,currentSpeed=reverse?-speed:speed
+      const distance=prev.distance+(previousSpeed+currentSpeed)/720
+      spring.step(.01,previousSpeed,currentSpeed,steer,wing>.5)
       this.exit.push({speed,gear,steer,wing,rpm,theta,distance,travel:start.travel+distance,
         heave:spring.heave,pitch:spring.pitch,roll:spring.roll})
     }

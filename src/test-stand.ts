@@ -3,7 +3,7 @@ import {WheelGuide} from './wheel-guide'
 import {DrivingPad} from './gamepad'
 import * as T from 'three'
 import type {Studio} from './studio'
-import {Bench,StartLights,limit,lock,type Input} from './bench'
+import {Bench,StartLights,limit,lock,gearLabel,type Input} from './bench'
 import {icon,t} from './ui'
 import {sound} from './sound'
 import {DriverView,Chassis} from './chassis'
@@ -142,7 +142,7 @@ export class TestStand{
       g.fillRect(4+i*23.6,4,20,14)
     }
     g.textAlign='center';g.fillStyle='#fff'
-    g.font='bold 162px Arial';g.fillText(String(b.gear),192,167)
+    g.font='bold 162px Arial';g.fillText(gearLabel(b.gear),192,167)
     g.font='bold 43px Arial';g.fillText(String(speed),65,115)
     g.font='bold 36px Arial';g.fillText(String(rpm),317,115)
     g.fillStyle=this.car.team.accent;g.font='bold 22px Arial'
@@ -178,7 +178,7 @@ export class TestStand{
         <div class="gear-pad"><button data-step="-1" aria-label="${t('降挡','Downshift')}">−<kbd>Q</kbd></button>
         <button data-rig="auto" aria-label="${t('自动换挡','Automatic shifting')}"></button>
         <button data-step="1" aria-label="${t('升挡','Upshift')}">+<kbd>E</kbd></button></div>
-        <div class="pedals">${hold('brake','␣ / S',t('刹车','Brake'))}${hold('gas','W',t('油门','Throttle'))}</div>
+        <div class="pedals">${hold('brake','␣ / S',t('刹车 / 倒车','Brake / Reverse'))}${hold('gas','W',t('油门','Throttle'))}</div>
       </div>
       <div class="bench-meter">
         <div><b data-speed></b><small>KM/H</small></div>
@@ -207,6 +207,7 @@ export class TestStand{
     this.pit?.render()
     this.root.querySelector('[data-hold=left]')!.setAttribute('aria-label',t('向左转','Steer left'))
     this.root.querySelector('[data-hold=right]')!.setAttribute('aria-label',t('向右转','Steer right'))
+    this.root.querySelector<HTMLElement>('[data-hold=brake]')!.title=t('S/↓ 或持续按住踏板：停稳后倒车。空格仅制动。','S/↓ or hold pedal: reverse after stopping. Space only brakes.')
     this.sync()
   }
   private leaveSeat(){
@@ -420,7 +421,7 @@ export class TestStand{
       (this.result<0?t('抢跑了 · 点「抢跑」重试','False start · Tap Early to retry'):t('本次最佳 ','Best ')+this.best+t(' ms · 点成绩重试',' ms · Tap time to retry')):
       this.wheel?
       t('拖动方向盘转向 · 松手回正 · 模拟仪表','Drag the wheel to steer · Release to centre · Simulated dash'):
-      t('长按油门加速 · A / D 转向','Hold throttle · A / D to steer')
+      t('W 加速 · A/D 转向 · 停稳后长按 S 倒车','W throttle · A/D steer · Hold S at rest to reverse')
     query('[data-rig=seat] span').textContent=this.driver instanceof TCamera?t('整车','Car'):this.driver?'T-Cam':t('驾驶','Driver')
     query('[data-rig=seat]').title=t('切换座舱、T-Cam、整车视角 · V','Cycle cockpit, T-Cam, full car · V')
     query('[data-rig=seat]').setAttribute('aria-pressed',String(!!this.driver))
@@ -453,11 +454,11 @@ export class TestStand{
       readout.textContent=t('模拟压缩 mm  ','Travel mm  ')+values.map((v,i)=>labels[i]+' '+Math.round(v*1000)).join('  ')
     }
     this.root.querySelector('[data-speed]')!.textContent=String(speed)
-    this.root.querySelector('[data-gear]')!.textContent=String(b.gear)
+    this.root.querySelector('[data-gear]')!.textContent=gearLabel(b.gear)
     this.root.querySelector('[data-rpm]')!.textContent=String(rpm)
     this.root.style.setProperty('--rev',String(rpm/limit))
-    this.root.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled=!!this.lights||b.gear===1||b.rates[b.gear-2]*b.speed>limit
-    this.root.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled=!!this.lights||b.gear===8
+    this.root.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled=!!this.lights||b.gear<=1||b.rates[b.gear-2]*b.speed>limit
+    this.root.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled=!!this.lights||b.gear<1||b.gear===8
     this.paint(speed,rpm)
     return true
   }
@@ -494,7 +495,11 @@ export class TestStand{
     b.dynamics.compound=this.car.compound??'soft'
     const analog=!this.pit&&!this.heldInput('brake')&&!this.heldInput('gas')&&
       !!(this.pad.gas||this.pad.brake||this.instruments.gas||this.instruments.brake)
-    b.drive(dt,+pedal,+stop,this.pit?0:this.dial??b.assisted(+this.heldInput('right')- +this.heldInput('left')||this.pad.steer),analog)
+    // Space stays a pure brake; S, down-arrow, held touch pedal and full
+    // analogue brake can deliberately request reverse after stopping.
+    const reverseInput=!this.pit&&!this.lights&&!this.guide&&(!this.duel||this.duel.game.started)&&
+      !this.held.has('Space')&&([ ...this.held ].some(([id,input])=>input==='brake'&&(typeof id==='number'||id==='KeyS'||id==='ArrowDown'))||this.pad.brake>.05||this.instruments.brake>.05)
+    b.drive(dt,+pedal,+stop,this.pit?0:this.dial??b.assisted(+this.heldInput('right')- +this.heldInput('left')||this.pad.steer),analog,reverseInput)
     this.duel?.step(dt)
     const now=performance.now(),impact=b.dynamics.barrierImpact
     if(impact>0){
@@ -507,7 +512,7 @@ export class TestStand{
     if(!this.pit)this.practice.step(b,dt)
     this.practice.show(!this.pit&&!this.wheel)
     const settling=this.chassis.moving
-    this.chassis.step(dt,speed,b.speed,b.steer,b.straight,b.dynamics.ay)
+    this.chassis.step(dt,last<0?-speed:speed,b.gear<0?-b.speed:b.speed,b.steer,b.straight,b.dynamics.ay)
     const pitActive=this.pit&& !['ready','done'].includes(this.pit.service.phase)
     if(this.pit&&pitActive)this.chassis.lift=this.pit.tick(dt,b.speed)
     this.driver?.set(dt,b.speed,b.dynamics.ax,b.dynamics.ay)

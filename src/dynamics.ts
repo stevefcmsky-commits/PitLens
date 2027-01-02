@@ -90,7 +90,7 @@ export class Dynamics {
     }
     // Viscous differential coupling moves torque from the faster rear wheel
     // to the slower one. Opposite contributions sum to zero at the axle.
-    const coupling=clamp((rr.rim-rl.rim)*1050,-drive*.38,drive*.38)
+    const coupling=clamp((rr.rim-rl.rim)*1050,-Math.abs(drive)*.38,Math.abs(drive)*.38)
     const cos=Math.cos(path.heading),sin=Math.sin(path.heading)
     let forceX=0,forceY=0,moment=rig?-Math.sign(u)*rig.offsetDrag*path.halfTrack[0]:0
     this.runoff=this.kerb=0
@@ -124,9 +124,10 @@ export class Dynamics {
     this.rearBrake=requestR
     this.frontSlip=(fl.angle+fr.angle)*.5
     this.rearSlip=(rl.angle+rr.angle)*.5
-    this.spin=Math.max(0,rl.slip,rr.slip)
-    this.frontLock=clamp(-Math.min(fl.slip,fr.slip))
-    this.rearLock=clamp(-Math.min(rl.slip,rr.slip))
+    const rollingSign=Math.sign(u||drive||1)
+    this.spin=Math.max(0,rl.slip*rollingSign,rr.slip*rollingSign)
+    this.frontLock=clamp(-Math.min(fl.slip*rollingSign,fr.slip*rollingSign))
+    this.rearLock=clamp(-Math.min(rl.slip*rollingSign,rr.slip*rollingSign))
     const rollingForce=weight*(.014+this.runoff*.065+.008*this.kerb)
     const ax=(forceX-Math.sign(u)*drag-rollingForce*u/Math.max(.1,speed))/mass
     const relative=(rig?.crosswind??0)*cos-v

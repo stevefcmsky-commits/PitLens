@@ -39,8 +39,8 @@ export class Freeze implements Experiment{
     }
     this.captured=config.get('capture')==='1'
     this.start=this.captured?{
-      speed:numeric(config,'kmh',300,0,450),gear:Math.round(numeric(config,'gear',8,1,8)),rpm:numeric(config,'rpm',11000,0,12000),
-      steer:numeric(config,'steer',0,-1,1),wing:numeric(config,'opening',0,0,1),travel:numeric(config,'travel',0,0,1e8),
+      speed:numeric(config,'kmh',300,0,450),gear:config.get('gear')==='-1'?-1:Math.round(numeric(config,'gear',8,1,8)),rpm:numeric(config,'rpm',11000,0,12000),
+      steer:numeric(config,'steer',0,-1,1),wing:numeric(config,'opening',0,0,1),travel:numeric(config,'travel',0,-1e8,1e8),
       pitch:numeric(config,'pitch',0,-.025,.025),roll:numeric(config,'roll',0,-.02,.02),heave:numeric(config,'heave',0,-.03,.03)
     }:flying(s.car.team.id)
     this.moment=new ContinuousRun(s.car.team.id,this.captured?this.start:undefined)
@@ -135,7 +135,7 @@ export class Freeze implements Experiment{
     set('pitch',(f.pitch*2000).toFixed(1))
     set('turn',(f.theta*180/Math.PI%720).toFixed(1))
     textAt(hud.querySelector('#moment-speed'),f.speed.toFixed(1))
-    textAt(hud.querySelector('#moment-gear'),' · G'+f.gear)
+    textAt(hud.querySelector('#moment-gear'),' · '+(f.gear<0?'R':'G'+f.gear))
     const clock=deck.querySelector<HTMLInputElement>('[data-dial=ms]')!
     if(!this.playing){
       if(this.time<this.windowStart||this.time>this.windowStart+5000)this.windowStart=Math.max(0,Math.round(this.time)-2200)
