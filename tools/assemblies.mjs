@@ -1,3 +1,4 @@
+import {detailHardware} from './module-detail.mjs'
 import {seatInserts} from './seat-inserts.mjs'
 import {induction} from './induction.mjs'
 import {coolers} from './coolers.mjs'
@@ -571,7 +572,7 @@ function details(){
 
 const foam=metal('Bolster',0x191b20,.04,.72),facing=metal('Cheek lining',0x303239,.03,.87)
 for(const {id} of teams)seatInserts(id,{set:name=>key=name,box,cyl,pipe,foam,facing,black:rubber,alloy:silver,tab:bronze})
-engine();turbo();motor();battery();gearbox();brake();variants();details()
+engine();turbo();motor();battery();gearbox();brake();variants();details();detailHardware({begin:name=>{key=name},box,cyl,ring,pipe,add,sleeve,iron,silver,dark,bronze,rubber,bright,copper,orange})
 const acc=(type,data)=>doc.createAccessor().setType(type).setArray(data).setBuffer(buf)
 for(const [name,pieces] of batches){
   const mesh=doc.createMesh(name)

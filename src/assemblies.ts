@@ -7,6 +7,7 @@ import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import data from '../assets/assemblies.glb'
 import type {Car,Part} from './car'
 import {inspection,layerId,type Layer} from './inspection'
+import {workshopOrder,smooth} from './fitting'
 import {islands,linkLayer} from './links'
 import {piston,outputAngle,gearsFor,valveLift,valvePhase} from './kinematics'
 
@@ -108,6 +109,7 @@ export class Assemblies{
     const frame=this.layers.get('cockpit_display')?.frame
     if(frame&&this.screen)return {frame,bounds:this.screen}
   }
+  private mirrorCooling=new Map<string,T.Group>()
   private counts:number[]=[]
   private last=-1
   async build(car:Car){
@@ -149,6 +151,13 @@ export class Assemblies{
     const missingPipe=!car.specimen('exhaust')
     const roots=new Map<Part,T.Group>()
     roots.set('cockpit',cockpit)
+    const chassis=car.specimen('chassis')!.group
+    for(const shell of [...chassis.children])this.addLayer(car,'chassis','shell',chassis,shell)
+    roots.set('chassis',chassis)
+    // Opposite-side radiator is a mirrored visual teaching proxy. The
+    // raised shell / cutaway still preserves each donor's own bodywork.
+    const opposite=car.pieces.find(p=>p.key==='sidepods'&&p.side<0)?.group
+    const mirror=new T.Group();mirror.scale.z=-1;opposite?.add(mirror)
     roots.set('front-suspension',car.specimen('front-suspension')!.group)
     for(const key of ['sidepods','engine-cover'] as const){
       const parent=car.specimen(key)!.group
@@ -195,6 +204,17 @@ export class Assemblies{
       })
       if(node.name==='brakes_hub')addWheelEnd(pivot,this.hub)
       this.addLayer(car,key,layerId(node.name),root,pivot)
+      if(key==='sidepods'&&opposite&&['duct','core','lines'].includes(layerId(node.name))){
+        const id=layerId(node.name),frame=new T.Group()
+        const copy=pivot.clone(true)
+        copy.traverse(o=>{
+          if(o instanceof T.Mesh){
+            const mat=o.material=o.material.clone()
+            mat.userData.base=mat.color.clone();mat.userData.emission=mat.emissive.clone()
+          }
+        })
+        frame.add(copy);mirror.add(frame);this.mirrorCooling.set(id,frame)
+      }
       this.pivots[node.name]=pivot
     }
     this.pose(0)
@@ -211,7 +231,46 @@ export class Assemblies{
       centre.copy(centres.get(part)!).sub(bounds.getCenter(new T.Vector3()))
     }
   }
-  pose(theta:number,solo?:Part,split=0,only?:string,expose=0){
+  private syncCooling(){
+    for(const [id,other] of this.mirrorCooling){
+      const frame=this.layers.get('sidepods_'+id)!.frame
+      other.position.copy(frame.position);other.visible=frame.visible
+    }
+  }
+  // When a package is built on the stand, use real inspection pieces. Each
+  // subassembly seats continuously before the normal module follows its
+  // original clearance route. At the completed joint the translation is zero.
+  workshop(active:readonly Part[],installed:Set<Part>,phase:number,closure:number,fit:number){
+    // Display the fitted carbon-disc, pad, piston and hub geometry until
+    // the actual wheel closes around it; the normal duct cover then remains.
+    if(active.includes('brakes')&&fit<.90){
+      this.brake.visible=true
+      for(const cover of this.covers)cover.visible=false
+    }
+    for(const {part,layer,frame} of this.layers.values()){
+      if(part==='chassis'&&layer.id!=='shell')frame.visible=closure<.98
+      if(!active.includes(part))continue
+      const ids=workshopOrder[part]?.filter(id=>this.layers.has(part+'_'+id))
+      if(ids&&phase<1){
+        const i=ids.indexOf(layer.id)
+        if(i>=0){
+          const end=(i+1)/ids.length
+          const t=smooth((phase-end+.42)/.42)
+          frame.position.set(...layer.shift).multiplyScalar((1-t)*.78)
+        }
+      }
+      if((part==='sidepods'||part==='engine-cover')&&layer.id!=='shell')frame.visible=closure<.98
+      if(part==='front-suspension'&&['rocker','damper','rack'].includes(layer.id))frame.visible=closure<.98
+    }
+    if(installed.has('front-suspension')&&closure<.98){
+      for(const id of ['rocker','damper','rack']){
+        const frame=this.layers.get('front-suspension_'+id)?.frame
+        if(frame)frame.visible=true
+      }
+    }
+    this.syncCooling()
+  }
+  pose(theta:number,solo?:Part,split=0,only?:string,expose=0,reveal=false){
     for(const {frame,part,layer,centre} of this.layers.values()){
       const inspect=part===solo
       // In solo views carry the fitted insert with its housing. An exploded
@@ -222,8 +281,9 @@ export class Assemblies{
       const inboard=part==='front-suspension'&&['rocker','damper','rack'].includes(layer.id)
       // The outer part controls visibility of the entire power unit. Do not
       // hide its cylinder banks when it is revealed by separation or X-ray.
+      const hiddenMount=part==='chassis'&&layer.id!=='shell'
       frame.visible=inspect?(!only||layer.id===only||companion):
-        !(inboard||flowPath)||expose>.025
+        !(inboard||flowPath||hiddenMount)||expose>.025||reveal
       if(inspect&&companion)frame.position.copy(this.layers.get(part+'_'+only)!.centre)
       else if(inspect&&only)frame.position.copy(centre)
       else if(!inspect&&flowPath){
@@ -233,6 +293,7 @@ export class Assemblies{
         frame.position.multiplyScalar(expose)
       }else frame.position.set(...layer.shift).multiplyScalar(inspect?split:0)
     }
+    this.syncCooling()
     // Rotate the whole control unit about its own column, including the LCD.
     for(const id of ['cockpit_wheel','cockpit_display']){
       const frame=this.layers.get(id)?.frame

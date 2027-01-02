@@ -22,7 +22,15 @@ const kits:Partial<Record<Part,Inspection>>={
     layer('belts',[.264,.308,-.224],'安全带','Harness','看肩带和腰带怎样接到锁扣。转到侧面检查带子的弯折和锁扣位置。','Follow the shoulder and lap belts to the buckle. Rotate to inspect the webbing and buckle placement.'),
     layer('tub',[0,-.137,0],'座舱内衬','Cockpit lining','软垫沿头盔两侧向前收窄，肩带由靠背后方引出。衬垫和导向扣按模型空间估绘，实际座椅按车手定制。','The helmet bolsters and shoulder guides are fitted to the model. Actual seat inserts are driver-specific.')
   ]},
-  v6:{size:.676,spread:.77,layers:[
+  chassis:{size:3.1,spread:.32,layers:[
+    layer('shell',[-.52,.12,0],'复合材料生存舱','Composite tub','生存舱是座舱、悬架与动力单元的承载基体。此处展示现有车模外壳与安装面的关系。','The tub carries the cockpit, suspension and power-unit loads. The retained donor shell is shown with the illustrative mating interface.'),
+    layer('bulkhead',[.18,.32,0],'后隔板与嵌件','Rear bulkhead','观察承力隔板上的开孔、加强筋、紧固件与安装孔。孔位、厚度均为教学近似。','Inspect the apertures, ribs, fasteners and mounting bosses. Positions and thicknesses are educational approximations.'),
+    layer('locators',[.58,.04,0],'定位销与轴套','Locating pins & bushings','四根定位销与发动机前安装框的四个套孔同轴。沿车身纵向插合，未推断车队实际紧固程序。','The four locating pins align with the four sockets on the engine mounting frame. This is a longitudinal joint, not a claim about any team procedure.'),
+    layer('services',[0,-.22,.31],'管路接头与线束','Service couplings','接头、密封口和管束分层拆出。真实线束、冷却和电气连接不可由外观验证。','Couplings, seals and service lines detach as one group. The exact cooling, electrical and wiring routes are not public.')
+  ]},
+  v6:{size:.82,spread:.82,layers:[
+    layer('mount',[-.68,.15,.10],'动力单元安装框','Engine mounting frame','带定位套孔的安装框通过加强筋把载荷传给曲轴箱；与生存舱的四个定位销同轴。结构几何为教学示意。','The mounting frame carries aligned sockets and stiffened webs into the crankcase. Four axes match the survival-cell locating pins. Geometry is illustrative.'),
+    layer('water',[.171,-.282,.391],'水套管路与卡箍','Water-jacket hoses','冷却软管带金属套口与固定夹，沿缸体外侧连接接口。路径仅表示安装关系。','Coolant hoses follow the bank and terminate in ferrules, with mounting tabs and clamps. Routing is illustrative.'),
     layer('intake',[0,.336,0],'进气室','Plenum','进气室把增压空气分给两列气缸。沿下方管道可以找到六个进气口。','The plenum feeds both banks. Trace the six runners down to the intake ports.'),
     layer('covers',[-.573,.211,0],'气门室盖','Cam covers','沿每侧线束找到三个点火位。抬起盖板可见凸轮轴。线束与插头按动力单元分组估绘，车队实际走线未公开。','Trace the loom to three coils per bank, then lift the cover to see the cams. Routing illustrates each engine family and is not measured.'),
     layer('injection',[.451,.399,.08],'高压直喷','Fuel injection','两条油轨各向三个喷油器供油，每缸一个。FIA 规定供油表压上限为 350 bar。这里的管路和喷油器位置为示意，未显示实测压力。','Two rails feed one injector per cylinder. FIA limits fuel supply pressure to 350 bar gauge. Routing is illustrative and no measured pressure is available.'),
@@ -56,13 +64,19 @@ const kits:Partial<Record<Part,Inspection>>={
     layer('case',[0,.16,0],'中间体','Centre housing','中间体连接冷热两端并容纳轴承。顶部接头标出润滑油入口。','The centre housing holds the bearings between the wheels. The upper port indicates the oil feed.'),
     layer('hot',[.205,0,0],'涡轮壳','Turbine','热端蜗壳把排气引向涡轮叶片。沿轴向看，可见废气离开的出口。','The hot scroll directs gas onto turbine blades. Look along the shaft for the exhaust outlet.')
   ]},
-  battery:{size:.73,spread:.32,layers:[
+  battery:{size:.87,spread:.58,layers:[
+    layer('lid',[0,.36,0],'控制盒盖','Junction lid','控制盒盖独立拆出，可见下面的监控板、接触器及母排。','Lift this cover independently to expose the illustrative monitoring board, contactors and bus conductors.'),
+    layer('control',[.33,.18,.085],'监控板与接触器','BMS & contactor junction','控制单元将电池监测和高压开关作为不同子件示意。端子、母排、绝缘路径可追踪，不代表实际电路或布置。','This junction distinguishes monitoring electronics and HV contactors. Trace terminals, conductors and insulation; actual circuit and packaging are not disclosed.'),
     layer('bus',[0,.167,0],'汇流排','Busbars','铜排连接各组端子，细线表示电压采样线，与主电流路径分开。','Copper bars connect terminals. Thin voltage-sense leads run separately from the main current path.'),
     layer('modules',[0,.035,0],'电芯模组','Cell stacks','示例采用两排叠片模组。数量、封装和串并联方式均不代表车队实装。','Two rows of stacked cells illustrate packaging. Counts, casing and circuit layout are examples.'),
     layer('cooling',[0,-.074,0],'冷却板','Cold plate','冷却板从电芯底部导出热量。这里把流道露出，便于观察往返路径。','Heat leaves through the base of the cells. Exposed channels show the return paths.'),
     layer('case',[0,-.241,0],'托盘与接口','Tray & leads','托盘定位模组，橙色线缆从侧面的绝缘接头引出。','The tray locates the modules. Orange leads exit through insulated connectors.')
   ]},
-  gearbox:{size:.668,spread:.41,layers:[
+  gearbox:{size:.79,spread:.55,layers:[
+    layer('finaldrive',[.25,.165,.18],'主减速齿轮','Final drive','纵向输出轴经示意的锥齿减速机构，将扭矩传给横向差速器冠齿轮。非车队实测齿比。','A longitudinal pinion meets the transverse crown wheel in this illustrative reduction. Tooth counts do not represent measured team ratios.'),
+    layer('differential',[.47,.23,0],'差速器齿轮与摩擦片','Differential & clutch stack','开窗差速器壳内展示半轴齿轮、十字轴、行星齿轮与摩擦片叠层。没有模拟锁止率。','The windowed carrier exposes side gears, cross shaft, bevel gears and clutch plates. Locking behaviour is not simulated.'),
+    layer('couplings',[.66,.045,0],'输出轴与轴套','Output couplings','横向两端的输出短轴、轴承与花键用于展示半轴连接关系。','Inspect transverse output stubs, bearings, splines and protective bellows. They illustrate the driveshaft connection.'),
+    layer('tail',[.51,-.24,0],'后壳与轴承座','Rear casing & bearing seats','开窗截面保留承载边梁、轴承座和紧固件，展示差速器在后壳的安装位置。','The teaching cutaway retains bearing seats, fasteners and load paths along the casing. Actual internal casting is not disclosed.'),
     layer('selector',[0,.175,0],'拨叉','Shift forks','拨叉引导接合套沿轴向移动，选择传动比。这里未模拟换挡。','Forks guide sliding dogs along the shaft to select a ratio. Shifting is not simulated.'),
     layer('drive',[0,.075,.16],'输入轴','Input shaft','输入轴上的齿轮同步旋转，不同齿数决定各对齿轮的传动比。','The input gears rotate together. Tooth counts set each pair’s ratio.'),
     layer('driven',[0,.075,-.156],'输出轴组','Output cluster','八个从动轮分别按齿数比转动。齿数为教学设定，仅示意一挡与轴接合。','Eight driven gears turn at individual ratios. Example tooth counts are shown with first gear coupled to the shaft.'),

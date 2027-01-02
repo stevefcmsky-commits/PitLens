@@ -59,7 +59,7 @@ try{
   await shot('injection')
   await click('[data-layer=""]')
   assert.equal(await p.inputValue('#split'),'82')
-  for(const [part,layer,n] of [['brakes','disc',5],['turbo','rotor',5],['electric','coils',5],['gearbox','selector',4],['battery','modules',4],['sidepods','core',4]]){
+  for(const [part,layer,n] of [['brakes','disc',5],['turbo','rotor',5],['electric','coils',5],['gearbox','selector',8],['battery','modules',6],['sidepods','core',4]]){
     await p.goto(url.href+'#wil/parts/'+part+'?solo=1&split=90')
     await p.waitForSelector('[data-layer='+layer+']')
     assert.equal(await p.locator('[data-layer]').count(),n+1)

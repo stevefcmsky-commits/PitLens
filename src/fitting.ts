@@ -53,7 +53,30 @@ const travel:Record<Part,Track>={
   'rear-wing':rear,'rear-plates':rear,ftm:[0,.42,.69,0,0],
   'front-wheels':[.4114,.84,0,0,.83],'rear-wheels':[.36,.78857,0,0,.83]
 }
-export const durations=[0,1.74,2.12,2.35,1.65,2.14,2.58,2.72,2.14,1.88,3.08]
+export const durations=[0,3.8,5.25,4.85,1.65,2.14,2.58,4.10,2.14,1.88,3.08]
+// Retain the existing dependency order and original rigid-body clearance
+// routes. The three core packages now assemble their actual layered
+// constituents before carrying the finished module into the car.
+export const workshopOrder:Partial<Record<Part,readonly string[]>>={
+  battery:['cooling','modules','bus','control','lid'],
+  v6:['crank','rod','piston','heads','valve','cam','covers','injection','water','manifold','intake','cooler','mount'],
+  electric:['stator','coils','rotor','cap'],
+  turbo:['bearings','rotor','case','cold','hot'],
+  gearbox:['drive','driven','selector','finaldrive','differential','couplings','tail'],
+  sidepods:['lines','core','duct','shell'],
+  'engine-cover':['inlet','divider','auxiliary','shell']
+}
+export function workshopTiming(step:number,u:number){
+  const p=Math.max(0,Math.min(1,u))
+  if(step===1){
+    // Assemble the pack beside the survival cell, transfer beneath it,
+    // and only then follow the original upward seating route.
+    return {phase:Math.min(1,p/.48),fit:Math.max(0,(p-.68)/.32),transfer:1-smooth((p-.48)/.20)}
+  }
+  if(step===7)return {phase:Math.min(1,p/.48),fit:Math.max(0,(p-.48)/.52),transfer:0}
+  if(step===2||step===3)return {phase:Math.min(1,p/.56),fit:Math.max(0,(p-.56)/.44),transfer:0}
+  return {phase:1,fit:p,transfer:0}
+}
 export function smooth(x:number){
   const t=Math.max(0,Math.min(1,x))
   return t*t*t*(10+t*(-15+6*t))
