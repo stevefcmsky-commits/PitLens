@@ -16,7 +16,7 @@ export function routeMenu(onPick:(route:Route,recover:boolean)=>void,allowCustom
   const dialog=document.createElement('dialog')
   dialog.className='route-menu'
   dialog.innerHTML=`<form method="dialog">
-    <header><small>PITLENS　/　FREE DRIVE</small><button type="button" aria-label="${t('关闭','Close')}" value="cancel" formnovalidate>×</button></header>
+    <header><small>APEXFORM　/　FREE DRIVE</small><button type="button" aria-label="${t('关闭','Close')}" value="cancel" formnovalidate>×</button></header>
     <h2>${t('更换赛道','Choose a course')}</h2>
     <div class="route-options">${profiles.map(p=>`<button type="button" data-route="${p}">${name(p)}</button>`).join('')}</div>
     ${allowCustom?`<button type="button" data-track-editor class="track-editor-entry"><span>${t("自建赛道 · 设计器","Build track · Designer")}</span><span>↗</span></button>`:'' }

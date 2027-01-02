@@ -37,8 +37,8 @@ export const pad=(n:number)=>String(n).padStart(2,'0')
 export const escape=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export const external=(url:string,title:string)=>`<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(title)} ${icon('ArrowUpRight',14)}</a>`
 export const keyButton=(action:string,label:string,svg:SymbolName,active=false)=>`<button class="square${active?' on':''}" data-do="${action}" aria-label="${label}" title="${label}">${icon(svg)}</button>`
-export const logo=`<svg class="sign" width="42" height="32" viewBox="0 0 64 48" fill="currentColor" aria-hidden="true"><path d="M13 2H52C68 2 60 34 43 34H27L33 22H44C49 22 51 14 46 14H7ZM13 21H27L14 47H0Z"/></svg><b>PIT<span>LENS</span></b>`
-export const brand=()=>`<button class="brand" data-mode="studio" aria-label="PitLens">${logo}</button>`
+export const logo=`<svg class="sign" width="42" height="32" viewBox="0 0 64 48" fill="currentColor" aria-hidden="true"><path d="M1 44 16 4H24L40 44H30L20 16 11 44ZM11 30H29L32 37H8ZM35 4H63L59 12H44V23H58L54 31H44V44H35Z"/></svg><svg class="wordmark" width="146" height="18" viewBox="0 0 188 22" role="img" aria-label="APEXFORM" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="square" stroke-linejoin="bevel"><path d="M2 20 10 2 18 20M5.5 13H14.5 M25 20V2H37L40 5V10L37 13H25 M47 2H63M47 2V20H63M47 11H59 M70 2 86 20M86 2 70 20 M93 20V2H109M93 11H105 M120 2H130L134 6V16L130 20H120L116 16V6Z M141 20V2H153L156 5V10L153 13H141M149 13 158 20 M165 20V2L175 12 185 2V20"/></svg>`
+export const brand=()=>`<button class="brand" data-mode="studio" aria-label="APEXFORM">${logo}</button>`
 let hide=0
 export function toast(s:string){
   const el=$('#toast')

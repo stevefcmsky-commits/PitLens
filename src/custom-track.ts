@@ -6,7 +6,7 @@ export type TrackIssue='format'|'vertex-count'|'short-edge'|'u-turn'|'radius'|'s
 export type TrackGeometry={points:CoursePoint[],length:number,straight:number,longest:number,radius:number,turns:number,origin:{x:number,z:number},direction:{x:number,z:number}}
 export type TrackResult={ok:true,geometry:TrackGeometry}|{ok:false,issue:TrackIssue,index?:number}
 export const trackLimits={minVertices:4,maxVertices:24,minRadius:39,maxRadius:300,minEdge:55,minStraight:100,minLength:800,maxLength:12000,coordinate:5000,clearance:36}
-export const starterTrack=():TrackDesign=>({version:1,name:'PitLens GP',vertices:[
+export const starterTrack=():TrackDesign=>({version:1,name:'APEXFORM GP',vertices:[
   {x:-560,z:-390,r:105},{x:560,z:-390,r:105},{x:760,z:-130,r:100},{x:620,z:300,r:105},
   {x:210,z:490,r:90},{x:-80,z:300,r:80},{x:-480,z:490,r:90},{x:-800,z:160,r:110}
 ]})

@@ -12,8 +12,8 @@ export function remote(){
  document.body.className='remote'
  window.addEventListener('hashchange',()=>location.reload())
  if(!args){
-   document.title='PitLens · '+t('输入配对码','Pair with a code')
-   document.body.innerHTML=`<section id="remote"><header><a href="./" class="brand">${logo}</a><small>PITLENS  /  LINK</small></header>
+   document.title='APEXFORM · '+t('输入配对码','Pair with a code')
+   document.body.innerHTML=`<section id="remote"><header><a href="./" class="brand">${logo}</a><small>APEXFORM  /  LINK</small></header>
    <form id="invite"><h1>${t('输入配对码','Enter pairing code')}</h1><p>${t('在电脑「实验工坊 → 手机方向盘」生成配对码。输入二维码下方的十位字符。','In Workshop → Controller on your computer create a code. Enter the ten characters under the QR code.')}</p>
    <input id="room-code" aria-label="${t('配对码','Pairing code')}" placeholder="XXXXX XXXXX" maxlength="15" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
    <div class="remote-row"><button name="role" value="driver">${t('车手','Driver')}</button><button name="role" value="engineer">${t('工程师','Engineer')}</button></div>
@@ -31,7 +31,7 @@ export function remote(){
  document.documentElement.lang=language==='en'?'en':'zh-CN'
  const driver=role==='driver'
  const title=driver?t('手机方向盘','Controller'):t('工程师席','Pit wall')
- document.title='PitLens · '+title
+ document.title='APEXFORM · '+title
  document.body.innerHTML=`<section id="remote">
    <header><a href="./" class="brand">${logo}</a><small>${driver?'07 / DRIVE':'08 / PIT WALL'}</small><button id="disconnect" hidden>${t('断开','Disconnect')}</button></header>
    <div id="invite"><small>PADDOCK  /  ${driver?'DRIVER':'ENGINEER'}</small><h1>${title}</h1>
@@ -42,7 +42,7 @@ export function remote(){
     <a class="manual-entry" href="remote.html">${t('改用配对码','Enter a code instead')}</a>
    </div>
    <div id="controls" hidden>
-    <section class="dash"><div><small id="rig">PITLENS</small><strong id="kmh">0</strong> KM/H</div><div><small>GEAR</small><strong id="gear">1</strong></div>
+    <section class="dash"><div><small id="rig">APEXFORM</small><strong id="kmh">0</strong> KM/H</div><div><small>GEAR</small><strong id="gear">1</strong></div>
     <div><small>RPM</small><b id="rpm">3500</b><small id="tyre">SOFT</small></div></section>
     <div class="rev"><i></i></div><div id="signal"><b id="command" aria-live="polite">RADIO</b><small id="turn">0%</small></div>
     ${driver?`<div class="remote-drive">
@@ -113,7 +113,7 @@ export function remote(){
    last=performance.now()
    if(!joined){
      joined=true;clearTimeout(deadline);intro.hidden=true;exit.hidden=control.hidden=false
-     $('#remote header small').textContent='PITLENS  /  '+transport()
+     $('#remote header small').textContent='APEXFORM  /  '+transport()
      sendDrive(true)
    }
    // Echo is the phone's own clock, returned after the host applied input.

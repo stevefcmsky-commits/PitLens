@@ -205,7 +205,7 @@ function render(){
   const teamChanged=dock.querySelector<HTMLElement>('[aria-pressed=true]')?.dataset.car!==team.id
   document.body.dataset.mode=s.view
   document.body.style.setProperty('--team',team.accent)
-  document.title=`PitLens · ${team.car} · ${t(...modes[s.view])}`
+  document.title=`APEXFORM · ${team.car} · ${t(...modes[s.view])}`
   s.canvas.setAttribute('aria-label',team.full+' '+team.car+t(' 交互模型',' interactive model'))
   stage.classList.toggle('side-panel',['parts','wind','evo'].includes(s.view))
   navigation();renderGarage(dock,team,sampleLap(team).number)

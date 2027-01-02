@@ -155,7 +155,7 @@ export class Photo implements Experiment{
       const blob=await pending
       if(!blob)throw Error('PNG')
       const a=document.createElement('a')
-      a.href=URL.createObjectURL(blob);a.download=`PitLens-${s.car.team.car}-${this.shot}-${width}x${height}.png`
+      a.href=URL.createObjectURL(blob);a.download=`APEXFORM-${s.car.team.car}-${this.shot}-${width}x${height}.png`
       a.click()
       window.setTimeout(()=>URL.revokeObjectURL(a.href),30000)
       this.exported.add(this.shot);this.render()
@@ -179,7 +179,7 @@ export class Photo implements Experiment{
       const ctx=sheet.getContext('2d')!
       ctx.fillStyle='#0c1015';ctx.fillRect(0,0,2560,1600)
       ctx.fillStyle='#f4f6f9';ctx.font='bold 42px Arial'
-      ctx.fillText(s.car.team.car+'  /  PITLENS',52,62)
+      ctx.fillText(s.car.team.car+'  /  APEXFORM',52,62)
       ctx.font='23px Arial';ctx.fillStyle='#a4b2c4'
       ctx.fillText('2026 · TECHNICAL REFERENCE · DISPLAY MODEL / NOT TEAM CAD',52,99)
       this.shape='16:9';this.wet=this.grain=false;this.focus=undefined
@@ -205,7 +205,7 @@ export class Photo implements Experiment{
       }
       const blob=await new Promise<Blob|null>(resolve=>sheet.toBlob(resolve,'image/png'))
       if(!blob)throw Error('board')
-      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`PitLens-${s.car.team.car}-Reference-board-2560x1600.png`;a.click()
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`APEXFORM-${s.car.team.car}-Reference-board-2560x1600.png`;a.click()
       window.setTimeout(()=>URL.revokeObjectURL(a.href),30000)
       referenceShots.forEach(id=>this.exported.add(id))
     }catch{toast(t('四视图导出失败，请尝试单张导出。','Reference board export failed. Try a single shot.'))}

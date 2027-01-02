@@ -76,7 +76,7 @@ export class Laboratory{
     <label class="lab-menu">${icon('ChevronDown',15)}<select id="lab-menu" aria-label="${t('全部实验','All tools')}">${Object.entries(tools).map(([key,tool])=>`<option value="${key}" ${key===this.name?'selected':''}>${t(...tool.title)}</option>`).join('')}</select></label>
     <div class="lab-utilities">${keyButton('home',t('重置镜头','Reset camera'),'RotateCcw')}${document.fullscreenEnabled?keyButton('full',t('全屏切换','Toggle fullscreen'),document.fullscreenElement?'Minimize':'Maximize'):''}</div>`
     this.strip.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
-    document.title='PitLens · '+s.car.team.car+' · '+t(...tools[this.name].title)
+    document.title='APEXFORM · '+s.car.team.car+' · '+t(...tools[this.name].title)
     this.tool.render()
     this.s.changed=true
   }

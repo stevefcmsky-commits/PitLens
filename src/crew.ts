@@ -69,7 +69,7 @@ export class Crew implements Experiment{
  }
  render(){
    const {hud,deck}=this.ui
-   hud.innerHTML=`<div class="lab-stamp"><div class="lab-state">PITLENS  /  RADIO</div><b id="crew-radio" aria-live="polite"></b></div>
+   hud.innerHTML=`<div class="lab-stamp"><div class="lab-state">APEXFORM  /  RADIO</div><b id="crew-radio" aria-live="polite"></b></div>
    <div class="lab-scope"><strong id="crew-speed"></strong>KM/H　<span id="crew-rpm"></span>　<span id="crew-heading"></span></div>`
    this.practice.attach(hud,()=>{
      this.pads.clear();this.pad.guard()

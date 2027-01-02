@@ -1,0 +1,9 @@
+/* APEXFORM: vector emblem + engineered wordmark, independent of display fonts. */
+.brand{flex:none;gap:clamp(5px,.62vw,10px)}
+.brand .sign{display:block;flex:none;width:clamp(29px,2.45vw,42px);height:auto;color:#f1f3f5}
+.brand .wordmark{display:block;flex:none;width:clamp(103px,8.7vw,148px);height:auto;color:#f1f3f5}
+#load-brand .sign,#opening .sign{color:#f1f3f5}
+#remote .brand .wordmark{width:clamp(101px,18vw,134px)}
+#remote .brand .sign{width:30px}
+@media(max-height:550px){.brand .sign{width:25px}.brand .wordmark{width:91px}}
+@media(max-width:374px){#opening .brand .wordmark{display:none}}

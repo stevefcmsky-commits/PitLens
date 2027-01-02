@@ -28,7 +28,7 @@ export function trackEditor(initial:TrackDesign|undefined,onRun:(design:TrackDes
   const dialog=document.createElement('dialog')
   dialog.className='track-editor'
   dialog.setAttribute('aria-label',t('赛道设计器','Track designer'))
-  dialog.innerHTML=`<header><div><small>PITLENS / TRACK LAB</small><h2>${t('赛道设计器','Track designer')}</h2></div><button data-track-close aria-label="${t('返回赛道选择','Back to course selection')}">×</button></header>
+  dialog.innerHTML=`<header><div><small>APEXFORM / TRACK LAB</small><h2>${t('赛道设计器','Track designer')}</h2></div><button data-track-close aria-label="${t('返回赛道选择','Back to course selection')}">×</button></header>
     <div class="track-toolbar">
       <button data-track-add aria-pressed="false">${t('添加控制点','Add point')}</button>
       <button data-track-delete>${t('删除点','Delete point')}</button>
@@ -178,7 +178,7 @@ export function trackEditor(initial:TrackDesign|undefined,onRun:(design:TrackDes
   $('[data-track-save]').onclick=save
   $('[data-track-export]').onclick=()=>{
     const url=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:'application/json'})),a=document.createElement('a')
-    a.href=url;a.download='pitlens-track.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
+    a.href=url;a.download='apexform-track.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
     status.textContent=t('已导出版本1赛道文件。','Exported version 1 track file.')
   }
   const file=$<HTMLInputElement>('[name=track-file]')
