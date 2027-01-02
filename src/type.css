@@ -22,8 +22,8 @@ nav button,.hero-action button,.views button,.hero-tours :is(.tour-link,.reel),.
 .bench-meter,.launch-meter,.dash,.instruments,.wg-reading,.lap-time,.crew-state{font-variant-numeric:tabular-nums}
 @media(min-width:1040px) and (min-height:680px){
   nav button{font-size:clamp(13px,.95vw,16px)}
-  .hero h1{font-size:clamp(63px,min(6.44vw,10.12vh),115px);margin-top:5px}
-  .hero h1.wide{font-size:clamp(33px,min(4.14vw,7.36vh),78px)}
+  .hero h1{font-size:clamp(60px,min(6.12vw,9.61vh),109px);margin-top:5px}
+  .hero h1.wide{font-size:clamp(31px,min(3.93vw,7vh),74px)}
   .driver strong{font-size:clamp(38px,3.5vw,65px)}
   .driver div b{font-size:clamp(15px,1.12vw,22px);margin-top:3px}
   .hero-action button{font-size:clamp(13px,.93vw,16px)}

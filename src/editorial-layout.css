@@ -1,0 +1,53 @@
+/* APEXFORM / Editorial layout. The identity lives in typography and line
+   rhythm, with the car and measured engineering data as the subjects. */
+:root{--editorial-ink:#f3f0e9;--editorial-muted:#a4a9b1;--editorial-label:#c2c6cc}
+body{font-family:var(--ui);font-weight:430}
+#bar nav button{font-family:var(--ui);font-weight:500;letter-spacing:.075em}
+@media(min-width:1351px) and (min-height:551px){#bar nav button{font-size:clamp(13px,.89vw,14px);text-transform:uppercase;letter-spacing:.06em}#bar nav{gap:clamp(15px,1.65vw,28px)}}
+@media(min-width:881px) and (max-width:1350px) and (min-height:551px){#bar nav button{letter-spacing:.035em}}
+/* Vehicle hierarchy: architectural upright forms, rather than a heavy gaming
+   italic. The approved hollow white contour and its responsive size remain. */
+#stage .heading .team-line{font-family:var(--ui);font-weight:500;letter-spacing:.11em;text-transform:uppercase;font-size:clamp(12px,1.06vw,17px);color:var(--editorial-ink)}
+#stage .heading .team-line>i{width:17px;height:2px;transform:none;clip-path:var(--editorial-taper)}
+#stage .hero h1,#stage .small-head h2{font-family:var(--ui);font-weight:650;font-style:normal;letter-spacing:.01em;line-height:.98;transform:none}
+@supports(-webkit-text-stroke:1px white){#stage .hero h1,#stage .small-head h2{-webkit-text-stroke:clamp(1px,.014em,2px) var(--editorial-ink)}}
+#stage .hero .facts{font-family:var(--ui);font-weight:500;letter-spacing:.115em;font-size:clamp(10px,.76vw,13px);color:var(--editorial-muted);gap:10px;border-top:1px solid #ffffff1c;padding-top:10px;margin-top:2px}
+#stage .hero .facts span{font-family:var(--ui);font-weight:500;color:var(--editorial-label)}
+#stage .hero .facts i{width:10px;background:#ffffff36;transform:rotate(-55deg)}
+#stage .hero .hero-tours button{font-family:var(--ui);font-weight:500;letter-spacing:.055em}
+#stage:not(.testing) .driver strong{font-family:Cond,var(--ui);font-style:normal;font-weight:700;letter-spacing:-.02em}
+#stage:not(.testing) .driver div{font-family:var(--ui);font-weight:450;letter-spacing:.08em;text-transform:uppercase}
+#stage:not(.testing) .driver div b{font-family:var(--ui);font-weight:600;font-style:normal;letter-spacing:.06em;line-height:1.1}
+@media(min-width:1040px) and (min-height:680px){
+ body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) .heading{top:clamp(32px,5.1vh,54px);gap:13px}
+ body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) .hero h1{margin-top:3px;margin-bottom:1px}
+ body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) .driver{top:clamp(32px,5.1vh,54px)}
+ body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) .hero-action{gap:clamp(14px,1.45vw,28px)}
+ body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) .hero-action .secondary{padding-inline:0 5px}
+ body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) .hero-action .primary{padding-inline:0 18px;font-size:15px}
+ body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) .hero-action .primary:after{left:0;right:18px}
+}
+@media(max-width:760px){#stage .heading .team-line{letter-spacing:.065em;font-size:12px}#stage .heading .team-line>i{width:10px}#stage .hero .facts{padding-top:6px;letter-spacing:.06em;font-size:10px}#stage .hero h1,#stage .small-head h2{letter-spacing:0}#stage:not(.testing) .driver div b{font-size:12px}#stage:not(.testing) .driver div{font-size:9px;letter-spacing:.04em}}
+/* A vehicle index, not eleven competing labels. Preserve the model strings in
+   the accessible button and expose them immediately on selection or hover. */
+.garage .identity span{font-family:var(--ui);font-weight:500;letter-spacing:.045em;text-transform:uppercase}
+.garage button:not([aria-pressed=true]) .identity small{opacity:0;transition:opacity .18s}
+.garage button:not([aria-pressed=true]):is(:hover,:focus-visible) .identity small{opacity:1}
+.garage [aria-pressed=true] .identity span{font-weight:550}
+.garage .identity small,.garage button[aria-pressed=true] .identity b{font-family:Mono,monospace;font-size:10px;letter-spacing:.035em}
+@media(max-width:420px){.garage .identity span{font-size:10.5px;letter-spacing:.02em}}
+/* Engineering panels borrow the same editorial type ladder. Values still use
+   tabular digits / instrument fonts, not the display face. */
+#stage #panel .panel-title h2,#stage #panel .description h2,#stage[data-experiment] .lab-intro h2{font-family:var(--ui);font-weight:520;font-style:normal;letter-spacing:.075em;line-height:1.15;color:var(--editorial-ink)}
+#stage #panel .panel-title h2{font-size:clamp(16px,1.45vw,23px);text-transform:uppercase}
+#stage #panel .panel-title h2::before{width:13px;height:2px;transform:none;clip-path:var(--editorial-taper)}
+#stage #panel :is(.section-title,.eyebrow){font-family:var(--ui);font-weight:500;letter-spacing:.095em;color:var(--editorial-muted)}
+#stage #panel .eyebrow::before{height:2px;width:13px;transform:none;clip-path:var(--editorial-taper)}
+#stage #panel :is(.section-title output,.range output,.motion-rate output){font-family:Mono,monospace;font-variant-numeric:tabular-nums}
+#stage #panel .inspection .layers button,#stage #panel .switch button{font-family:var(--ui);font-weight:450;letter-spacing:.025em}
+#stage #panel .description p{font-family:var(--ui);font-weight:430;line-height:1.72;color:#ccd0d5}
+#stage #panel .inspection .part-actions .soft{font-family:var(--ui);font-weight:500;letter-spacing:.04em}
+#stage[data-experiment] .lab-tabs button{font-family:var(--ui);font-weight:500;letter-spacing:.055em}
+#stage[data-experiment] .lab-tabs button[aria-pressed=true]{border-radius:0;box-shadow:inset 0 -2px var(--team)}
+#stage .race-timing .race-time-head,#stage .race-timing .race-current small{font-family:var(--ui);font-weight:500;letter-spacing:.08em}
+@media(prefers-reduced-motion:reduce){.garage button:not([aria-pressed=true]) .identity small{transition:none}}

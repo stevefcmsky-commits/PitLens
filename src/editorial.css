@@ -1,0 +1,71 @@
+/* APEXFORM / line system. The aerodynamic signature becomes functional
+   taper, alignment and negative space rather than decorative framing. */
+:root{--editorial-ivory:#f0eee7;--editorial-secondary:#b2b6bf;--editorial-rule:#ffffff20;--editorial-taper:polygon(0 36%,100% 0,94% 100%,0 64%)}
+#bar{border-bottom-color:#ffffff09}
+#bar nav button{letter-spacing:.065em;color:#a8adb5}
+#bar nav button[aria-current=page]{color:var(--editorial-ivory)}
+#bar nav button::after,#bar nav [aria-current=page] i{height:2px;clip-path:var(--editorial-taper);box-shadow:none}
+#bar nav [aria-current=page] i{bottom:1px}
+#bar .utility .lang:after{background:#ffffff16}
+/* The showroom is a continuous dark presentation stage, not card chrome. */
+body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) #overlay :is(.tools,.views)[data-glass]{background:transparent}
+body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) #overlay .tools[data-glass] button.on{background:none;box-shadow:none}
+body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) #overlay .tools[data-glass] button.on:after{content:"";position:absolute;left:1px;top:28%;bottom:28%;width:2px;background:var(--team);clip-path:polygon(0 0,100% 10%,100% 90%,0 100%);pointer-events:none}
+#stage #overlay .views[data-glass] button[aria-pressed=true]:not(:has(i))::before,#stage #overlay .views[data-glass] button[aria-pressed=true] i{clip-path:var(--editorial-taper);height:2px}
+#stage #overlay .tools hr{border-color:#ffffff0e}
+body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) .hero-action{gap:clamp(4px,.8vw,15px)}
+body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) .hero-action .primary{position:relative;color:var(--editorial-ivory);background:none;border:0;padding-inline:4px 16px;box-shadow:none;font-weight:550;letter-spacing:.045em}
+body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) .hero-action .primary:after{content:"";position:absolute;left:4px;right:16px;bottom:6px;height:2px;background:var(--team);clip-path:var(--editorial-taper);transform-origin:left center;transition:transform .22s ease}
+body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) .hero-action .primary:hover{background:none;color:white}
+body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) .hero-action .primary:hover:after{transform:scaleX(.78)}
+body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) .hero-action .secondary{color:var(--editorial-secondary);background:transparent;border:0}
+body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) .hero-action .secondary:hover{color:white;background:#ffffff08}
+body[data-mode=studio] #stage:not(.testing) .pin i{width:12px;height:12px;box-shadow:0 0 0 3px #ffffff0b,0 2px 10px #0009;outline-color:#ffffff85}
+body[data-mode=studio] #stage:not(.testing) .pin i:after{width:3px;height:3px}
+@media(hover:hover) and (pointer:fine){body[data-mode=studio] #stage:not(.testing) .pin{opacity:.62;transition:opacity .2s ease}body[data-mode=studio] #stage:not(.testing) .pin:is(:hover,:focus-visible){opacity:1}}
+/* The vehicle rail uses the same tapered selection line, no tile outline. */
+.garage .bay{height:2px;clip-path:var(--editorial-taper);left:18%;right:18%}
+.garage .identity span{letter-spacing:.035em;color:#b4b8c0}
+.garage [aria-pressed=true] .identity span{color:var(--editorial-ivory)}
+.garage .identity small{color:#888f99}
+/* Technical pages: keep functional groups distinct through fine rules,
+   not heavy boxes. The controls and tap targets remain unchanged. */
+#stage #panel{background:#0d0f13}
+#stage #panel .panel-title{background:#0d0f13;border-bottom-color:var(--editorial-rule)}
+#stage #panel .panel-title h2{letter-spacing:.06em;color:var(--editorial-ivory)}
+#stage #panel :is(.settings,.description){border-bottom-color:#ffffff12}
+#stage #panel .inspection .layers{gap:4px 7px}
+#stage #panel .inspection .layers button{position:relative;border:none;border-bottom:1px solid #ffffff18;border-radius:0;background:none;color:#b9bec7;min-height:33px;padding-inline:8px 10px}
+#stage #panel .inspection .layers button[aria-pressed=true]{background:#ffffff08;color:var(--editorial-ivory);border-bottom:1px solid var(--team)}
+#stage #panel .inspection .layers button[aria-pressed=true]:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--team);clip-path:var(--editorial-taper);pointer-events:none}
+#stage #panel .inspection .layers button:hover{color:white;background:#ffffff0a}
+#stage #panel .switch{background:none;border:0;border-bottom:1px solid var(--editorial-rule);border-radius:0;gap:2px;padding:0 0 1px}
+#stage #panel .switch button{border-radius:0;background:none;color:#b7bbc4;box-shadow:none;position:relative}
+#stage #panel .switch button[aria-pressed=true]{background:#ffffff08;color:var(--editorial-ivory);box-shadow:none}
+#stage #panel .switch button[aria-pressed=true]:after{content:"";position:absolute;left:7px;right:7px;bottom:-1px;height:2px;background:var(--team);clip-path:var(--editorial-taper);pointer-events:none}
+#stage #panel .switch button:hover{background:#ffffff0a;color:white}
+#stage #panel .inspection .part-actions .soft{border:0;border-bottom:1px solid #ffffff28;border-radius:0;background:transparent}
+#stage #panel .inspection .part-actions .soft:hover{background:#ffffff08;color:white}
+#stage #panel .range input::-webkit-slider-runnable-track{height:2px;border-radius:0}
+#stage #panel .range input::-webkit-slider-thumb{width:12px;height:12px;margin-top:-5px;border-radius:50%;background:#f0eee7}
+#stage #panel .range input::-moz-range-track{height:2px;border-radius:0}
+#stage #panel .parts-list button[aria-pressed=true]{background:#ffffff05;box-shadow:inset 2px 0 var(--team);border-radius:0}
+@media(prefers-reduced-motion:reduce){body[data-mode=studio] #stage:not(.testing) .pin,body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) .hero-action .primary:after{transition:none;transform:none}}
+@media(forced-colors:active){#stage #panel .inspection .layers button[aria-pressed=true],#stage #panel .switch button[aria-pressed=true]{outline:2px solid Highlight}}
+
+/* Black technical display stage: a faint grid gives spatial reference without
+   the grey plate effect. Keep depth and contrast in the model itself. */
+body[data-mode=parts] #horizon{background:radial-gradient(ellipse 69% 63% at 48% 45%,#0d1013 0%,#08090b 44%,#030405 92%)}
+body[data-mode=parts] #horizon:before{background:linear-gradient(#ffffff05 1px,transparent 1px),linear-gradient(90deg,#ffffff05 1px,transparent 1px);background-size:40px 40px;mask-image:radial-gradient(ellipse,#000 12%,#0002 95%)}
+/* Race data keeps its dark readable backing over the track; sector and
+   energy indicators now use the same sharp, functional line geometry. */
+#stage .race-timing{background:linear-gradient(125deg,#10151ded,#0a0d12f5);border-color:#ffffff10;border-top-color:var(--team);border-radius:2px;box-shadow:none}
+#stage .race-sector-grid>div{background:none;border-radius:0;border-left:1px solid #ffffff12}
+#stage .race-sector-grid i{border-radius:0;clip-path:var(--editorial-taper)}
+#stage .race-time-head button{border-radius:1px;background:transparent;border-color:#ffffff20}
+#stage .race-time-head button[aria-pressed=true]{background:#dbe2eb;color:#09101b}
+#stage .race-current b{background:none;border-color:#ffffff17;border-radius:0}
+#stage .race-lap-progress,#stage .race-ers-track{border-radius:0}
+#stage .race-lap-progress i,#stage .race-ers-track i{clip-path:var(--editorial-taper)}
+#stage #stand .instruments{border-color:#ffffff12;border-radius:2px;box-shadow:none;background:linear-gradient(125deg,#090d13f2,#12161cf0)}
+#stage #stand .pressure-track{border-radius:0}

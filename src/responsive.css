@@ -50,8 +50,8 @@ nav button span+span{display:none}
   .team-line{font-size:14px;gap:7px}
   .team-line small{font-size:9px;padding:1px 4px}
   #bar nav{gap:10px}
-  .hero h1{font-size:clamp(39px,10.58vw,61px);margin:1px 0 3px}
-  .hero h1.wide{font-size:clamp(27px,7.36vw,46px)}
+  .hero h1{font-size:clamp(37px,10.05vw,58px);margin:1px 0 3px}
+  .hero h1.wide{font-size:clamp(26px,7vw,44px)}
   .facts{font-size:10px;gap:7px;letter-spacing:.035em}
   .driver{gap:9px;flex-direction:column;align-items:end}
   .driver div{font-size:11px;border:none;text-align:right;padding:0}
@@ -153,8 +153,8 @@ nav button span+span{display:none}
 @media(max-width:760px) and (min-height:551px) and (max-height:760px){
   :root{--garage:72px;--bar:88px;--pad:14px}
   #bar{grid-template-rows:49px 1fr}
-  .hero h1{font-size:34px}
-  .hero h1.wide{font-size:25px}
+  .hero h1{font-size:32px}
+  .hero h1.wide{font-size:24px}
   .heading{gap:4px}
   .hero-action{bottom:10px}
   .primary,.secondary{height:38px}
@@ -183,7 +183,7 @@ nav button span+span{display:none}
   .lang{font-size:11px}
   .lang:after{display:none}
   .utility .square{width:24px}
-  .hero h1,.hero h1.wide{font-size:28px;margin:0}
+  .hero h1,.hero h1.wide{font-size:27px;margin:0}
   .heading{gap:4px}
   .team-line{font-size:12px}
   .facts,.hint,.driver div,.pin span,.pin:before{display:none}
