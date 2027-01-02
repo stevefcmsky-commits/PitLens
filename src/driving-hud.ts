@@ -9,7 +9,7 @@ const setText=(node:Element|null,value:string)=>{if(node&&node.textContent!==val
 
 export const energyMarkup=()=>`<section class="race-power" aria-label="${t('动力及空气动力学状态','Power and active aero state')}">
  <span class="race-ers"><span class="race-ers-head"><small>ERS</small><output data-hud-energy>100%</output><output data-hud-power>0 kW</output></span><i class="race-ers-track"><i></i></i></span>
- <span class="race-wing"><small>${t('主动气动','ACTIVE AERO')}</small><output data-hud-wing>${t('弯道','CORNER')}</output></span>
+ <span class="race-wing"><button data-rig="aero-auto" type="button" aria-pressed="true" aria-label="${t('切换主动气动自动控制','Toggle automatic active aero')}" title="${t('自动 / 手动直道翼 · Shift+X','Automatic / manual wing · Shift+X')}"><small data-hud-aero-control>${t('气动自动','AERO AUTO')}</small><output data-hud-wing>${t('弯道','CORNER')}</output></button></span>
  <span class="race-drive"><small>${t('模式','MODE')}</small><output data-hud-mode>AUTO</output></span>
 </section>`
 
@@ -58,6 +58,10 @@ export class DrivingHUD{
       setText(meter.querySelector('[data-hud-power]'),(kw>0?'+':'')+String(kw)+' kW')
       meter.style.setProperty('--ers',String(pct/100))
       meter.dataset.power=kw>0?'deploy':kw<0?'recover':'idle'
+      const aero= meter.querySelector('[data-rig=aero-auto]')
+      aero?.setAttribute('aria-pressed',String(b.aeroAuto))
+      setText(meter.querySelector('[data-hud-aero-control]'),b.aeroAuto?t('气动自动','AERO AUTO'):t('气动手动','AERO MAN'))
+      meter.dataset.aeroAuto=String(b.aeroAuto)
       const transitioning=b.straight?aeroAngle<.995:aeroAngle>.005
       setText(meter.querySelector('[data-hud-wing]'),transitioning?t('切换中','TRANSIT'):b.straight?t('直道','STRAIGHT'):t('弯道','CORNER'))
       meter.dataset.aero=transitioning?'transit':b.straight?'straight':'corner'

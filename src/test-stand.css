@@ -467,3 +467,8 @@ body[data-mode=studio] #stage.testing + #dock{
  .race-sector-grid{margin:3px 0 2px}
  .race-sector-grid>div{padding-bottom:4px}
 }
+/* The existing compact aero readout doubles as the auto/manual switch. */
+#stand .race-wing button[data-rig=aero-auto]{min-height:25px;border:0;padding:0 2px;background:transparent;color:#d2dce9;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;touch-action:manipulation}
+#stand .race-wing button[data-rig=aero-auto]:focus-visible{outline:1px solid #8de6a7}
+#stand .race-wing button[data-rig=aero-auto]:hover small{color:#fff}
+#stand .race-wing button[data-rig=aero-auto][aria-pressed=false] small{color:#ffdd90}

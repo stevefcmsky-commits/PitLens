@@ -136,7 +136,7 @@ export class OnlineRace implements Experiment{
     this.timing=new RaceTiming(p.course!.lap,this.laps)
     this.practice.onlineMap={timer:this.timing.timer,elapsed:()=>this.timing.timer.elapsed,rivals:()=>[...(this.remote?[this.remote]:[]),...(this.field?.states??[])]}
     this.wheelTravel=0;this.elapsed=0
-    this.b.straight=false;this.b.boost=false
+    this.b.straight=false;this.b.boost=false;this.syncAero()
     this.remote=this.from=undefined
     this.rival.root.position.set(0,0,-p.z*2)
     this.rival.root.rotation.y=0
@@ -283,7 +283,8 @@ export class OnlineRace implements Experiment{
     this.applyRaceNumbers();this.practice.attach(hud,()=>{})
     const map=hud.querySelector<HTMLButtonElement>('.course-map')!
     map.onclick=null;map.tabIndex=-1;map.setAttribute('aria-disabled','true');map.title=t('联机固定赛道','Fixed multiplayer circuit')
-    deck.innerHTML=challengeDeck()+action('camera',t('视角 C','Camera C'))+action('boost','ERS X')
+    deck.innerHTML=challengeDeck()+action('camera',t('视角 C','Camera C'))+action('boost',t('翼片 X','Wing X'))+action('aero-mode',t('自动翼','Auto wing'))
+    this.syncAero()
     this.panel();this.update()
   }
   private panel(){
@@ -425,6 +426,12 @@ export class OnlineRace implements Experiment{
     if(navigator.clipboard)void navigator.clipboard.writeText(field.value).then(()=>toast(t('已复制','Copied')),fallback)
     else fallback()
   }
+  private syncAero(){
+    const b=this.b,{stage,deck}=this.ui
+    stage.dataset.aeroMode=b.aeroAuto?'auto':'manual';stage.dataset.aeroPosition=b.straight?'straight':'corner'
+    const button=deck.querySelector<HTMLButtonElement>('[data-act=aero-mode]')??deck.querySelector<HTMLButtonElement>('[data-action=aero-mode]')
+    if(button){button.textContent=b.aeroAuto?t('自动翼','Auto wing'):t('手动翼','Manual wing');button.setAttribute('aria-pressed',String(b.aeroAuto));button.title=t('Shift+X 切换自动翼','Shift+X toggles automatic wing')}
+  }
   act(id:string){
     if(id==='shuffle'&&!this.locked){this.design=undefined;this.configure(this.rival.team.id,10000+Math.floor(Math.random()*90000));return}
     if(id==='track'&&!this.locked){if(this.editor?.open)return;this.editor=trackEditor(this.design,d=>{this.configure(this.rival.team.id,trackSeed(d),this.laps,d)});textAt(this.editor.querySelector('.track-help'),t('自建赛道经过验证后将连同邀请链接同步给对手。','Validated custom tracks are synchronized in the race invitation.'));textAt(this.editor.querySelector('[data-track-run]'),t('使用此赛道','Use this track'));return}
@@ -458,7 +465,8 @@ export class OnlineRace implements Experiment{
       this.immersion.enter();this.started=performance.now()+5000;this.mode='countdown';this.ack=false;this.send({type:'start',at:this.started});this.panel();return
     }
     if(id==='camera'){this.view=this.view==='tcam'?'cockpit':this.view==='cockpit'?'follow':'tcam';this.camera();return}
-    if(id==='boost'&&this.mode==='race'){this.b.straight=!this.b.straight;this.b.boost=this.b.straight;return}
+    if(id==='aero-mode'&&this.mode==='race'){this.b.setAeroAuto(!this.b.aeroAuto);this.syncAero();return}
+    if(id==='boost'&&this.mode==='race'){this.b.toggleAero();this.b.boost=this.b.straight;this.syncAero();return}
     if(id==='stop'||id==='quit'){this.disconnect();this.mode='lobby';this.guest=false;this.room=raceRoom();this.keyCode=secret();this.info='';this.manual=false;this.signalIn=this.signalOut='';this.grid();this.panel();return}
   }
   key(e:KeyboardEvent){
@@ -466,7 +474,7 @@ export class OnlineRace implements Experiment{
     if((e.target as Element)?.matches('input,select,textarea')||e.altKey||e.ctrlKey||e.metaKey)return false
     if(e.code==='KeyP'&&!e.repeat&&this.mode==='race'){this.strategy.toggle();return true}
     if(e.code==='KeyC'&&!e.repeat){this.act('camera');return true}
-    if(e.code==='KeyX'&&!e.repeat){this.act('boost');return true}
+    if(e.code==='KeyX'&&!e.repeat){this.act(e.shiftKey?'aero-mode':'boost');return true}
     return this.controls.key(e)
   }
   private disconnect(){
@@ -523,7 +531,9 @@ export class OnlineRace implements Experiment{
         if(c.deploy)this.act('boost')
         if(c.shift)b.shift(c.shift)
         const servicing=this.strategy.prepare(dt,this.elapsed)
-        b.drive(dt,servicing?0:c.gas,servicing?1:this.strategy.brake(c.brake),servicing?0:c.rigSteering??b.assisted(c.steer),c.analog)
+        const gas=servicing?0:c.gas,brake=servicing?1:this.strategy.brake(c.brake),rack=servicing?0:c.rigSteering??b.assisted(c.steer)
+        if(b.updateAero(gas,brake,rack,servicing))this.syncAero()
+        b.drive(dt,gas,brake,rack,c.analog)
         this.strategy.tick(dt)
         this.wheelTravel+=b.dynamics.frontDistance
         this.practice.step(b,dt);this.practice.show(true)
@@ -563,7 +573,7 @@ export class OnlineRace implements Experiment{
     this.rival.clearRacer();this.rival.root.removeFromParent();this.shadow.removeFromParent();this.rival.root.position.set(0,0,0);this.rival.root.rotation.y=0;this.rival.root.visible=true
     this.rival.steer(0);this.rival.roll(0)
     s.practice=false;s.fixedCamera=s.onLook=s.onDial=undefined
-    stage.classList.remove('online-stage')
+    stage.classList.remove('online-stage');delete stage.dataset.aeroMode;delete stage.dataset.aeroPosition
     for(const k of ['onlineState','onlineVerified','onlineSpeed','onlineRivalSpeed','onlineRivalProgress','onlineAi','onlineAiCars','onlineAiProgress'])delete stage.dataset[k]
   }
 }

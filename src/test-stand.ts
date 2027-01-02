@@ -108,6 +108,7 @@ export class TestStand{
       if(button.dataset.rig==='launch')this.launch()
       if(button.dataset.rig==='auto'){this.state.auto=!this.state.auto;this.sync()}
       if(button.dataset.rig==='wing')this.wing()
+      if(button.dataset.rig==='aero-auto')this.aeroMode()
       if(button.dataset.rig==='seat')this.cycleCamera()
       if(button.dataset.rig==='pit')this.requestPit()
       if(button.dataset.rig==='wheel')this.view(!this.wheel)
@@ -392,8 +393,19 @@ export class TestStand{
     this.refresh()
     this.sync()
   }
+  private syncWing(){
+    const b=this.state,button=this.root.querySelector<HTMLElement>('[data-rig=wing]')
+    button?.setAttribute('aria-pressed',String(b.straight))
+    button?.setAttribute('title',t('直道翼手动覆盖 · X；Shift+X 恢复自动','Manual wing override · X; Shift+X toggles automatic'))
+    this.stage.dataset.aeroMode=b.aeroAuto?'auto':'manual';this.stage.dataset.aeroPosition=b.straight?'straight':'corner'
+  }
   wing(){
-    this.state.straight=!this.state.straight
+    this.state.toggleAero()
+    this.studio.setWing(this.state.straight?1:0)
+    this.sync()
+  }
+  private aeroMode(){
+    this.state.setAeroAuto(!this.state.aeroAuto)
     this.studio.setWing(this.state.straight?1:0)
     this.sync()
   }
@@ -437,7 +449,7 @@ export class TestStand{
     else if(code==='KeyR')this.launch()
     else if(code==='KeyV')this.cycleCamera()
     else if(code==='KeyP')this.requestPit()
-    else if(code==='KeyX')this.wing()
+    else if(code==='KeyX')e.shiftKey?this.aeroMode():this.wing()
     else if(code==='KeyC')this.duel?this.cycleCamera():this.view(!this.wheel)
     else this.shift(code==='KeyE'?1:-1)
     return true
@@ -489,7 +501,7 @@ export class TestStand{
     const query=(s:string)=>this.root.querySelector<HTMLElement>(s)!
     query('[data-rig=auto]').textContent=b.auto?t('自动','AUTO'):t('手动','MAN')
     query('[data-rig=auto]').setAttribute('aria-pressed',String(b.auto))
-    query('[data-rig=wing]').setAttribute('aria-pressed',String(b.straight))
+    this.syncWing()
     this.root.classList.toggle('starting',!!this.lights)
     const action=query('[data-rig=launch]')
     action.title=this.duel?t('重新发车 · R','Restart · R'):t('起步挑战 · 熄灯后踩油门','Launch test · Press throttle on lights out')
@@ -586,7 +598,11 @@ export class TestStand{
     const keyboardSteer=Number(right)-Number(left),tiltSteer=this.mobile.sample(dt)
     const steering=this.pad.rig&&!manualSteer?this.pad.steer:b.assisted(manualSteer?keyboardSteer:this.pad.steer||tiltSteer)
     const servicing=!this.pit&&this.strategy.prepare(dt)
-    b.drive(dt,servicing?0:+pedal,servicing?1:this.strategy.brake(+stop),servicing||this.pit?0:this.dial??steering,analog,reverseInput&&!servicing)
+    const gas=servicing?0:+pedal,brake=servicing?1:this.strategy.brake(+stop),rack=servicing||this.pit?0:this.dial??steering
+    if(b.updateAero(gas,brake,rack,!!(servicing||this.pit||this.wheel||this.guide||this.lights))){
+      this.studio.setWing(b.straight?1:0);this.syncWing()
+    }
+    b.drive(dt,gas,brake,rack,analog,reverseInput&&!servicing)
     if(!this.pit)this.strategy.tick(dt)
     this.duel?.step(dt)
     const now=performance.now(),impact=b.dynamics.barrierImpact
@@ -649,6 +665,7 @@ export class TestStand{
     this.controller.abort()
     this.mobile.dispose()
     this.hud.dispose()
+    delete this.stage.dataset.aeroMode;delete this.stage.dataset.aeroPosition
     this.root.remove()
     this.stage.classList.remove('testing','drive-clean','drive-keyboard')
     delete this.stage.dataset.driveView

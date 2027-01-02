@@ -1,6 +1,7 @@
 import {Dynamics} from './dynamics.ts'
 import {clamp,rubberCondition,waterGrip} from './contact.ts'
 import type {DrivePath} from './drive-path.ts'
+import {automaticStraight} from './active-aero.ts'
 import ratios from '../data/transmission.json' with {type:'json'}
 
 export const limit=12000
@@ -51,6 +52,16 @@ export class Bench {
   steer=0
   travel=0
   straight=false
+  aeroAuto=true
+  // Manual X is always an explicit override; return to auto deliberately.
+  toggleAero(){this.aeroAuto=false;this.straight=!this.straight;return this.straight}
+  setAeroAuto(on:boolean){this.aeroAuto=on;if(on){this.straight=false;this.boost=false}}
+  updateAero(gas:number,brake:number,steer:number,blocked=false){
+    if(!this.aeroAuto)return false
+    const next=automaticStraight({path:this.dynamics.path,speed:this.speed,gear:this.gear,gas,brake,steer,water:this.dynamics.water,blocked:blocked||this.pitLimiter,open:this.straight})
+    if(next===this.straight)return false
+    this.straight=next;return true
+  }
   readonly dynamics:Dynamics
   throttle=0
   brake=0
