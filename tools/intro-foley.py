@@ -505,7 +505,8 @@ mix("gearbox internal parts shared shaft travel","internal-travel",["gearbox"],"
 # Alternate historical ignition begins after frame 130, when the car is
 # down and the support carrier has withdrawn. Use a fuller, less shrill
 # continuous take, with a short controlled decay rather than a hard cut.
-stereo_mix("Finished car engine ignition and controlled rev","reveal","f1catch-new",
+if "--assembly-only" not in sys.argv:
+    stereo_mix("Finished car engine ignition and controlled rev","reveal","f1catch-new",
            4.34,0,AUDIO_SECONDS-4.34,.214,4400,.39,.012,.27,hp=46)
 
 # Independent assembly and engine buses. Preserve the existing
@@ -558,6 +559,6 @@ report={"frameRate":30,"seconds":ANIMATION_SECONDS,"audioSeconds":AUDIO_SECONDS,
         "uncoveredMotionTracks":sorted(set(positions)-coverage),
         "foregroundGainDb":2.6,"screwEdgeEqDb":-4.5,"fastenerTrimDb":-4,"wheelGunTrimDb":-3,"metalSeatBoostDb":metal_boost,"travelPerspective":"Four sustained recorded roles; every group track contributes its actual movement to the corresponding role. Foreground prioritized contacts are physically grouped. No new assembly motion is implied.",
         "scopeNote":"One coordinated acoustic event for parts sharing one motion; cues are educational sound design, not real factory sequence."}
-if len(sys.argv)>3:
+if len(sys.argv)>3 and sys.argv[3]!="--assembly-only":
     Path(sys.argv[3]).write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
 print(f"{len(spans)} motion groups, {len(coverage)} covered tracks, {len(cues)} voices, {len(report['uncoveredMotionTracks'])} uncovered; {AUDIO_SECONDS}s stereo RMS {20*math.log10(rms):.1f} dBFS peak {20*math.log10(max(map(abs,pcm))/32767):.1f} dBFS")

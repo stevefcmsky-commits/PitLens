@@ -18,7 +18,7 @@ async function page(viewport,team='fer',number=44,mobile=false,reduced='no-prefe
  await p.addInitScript(({team,number,brokenAudio})=>{
   localStorage.setItem('pitlens-audio',brokenAudio?'on':'off')
   localStorage.setItem('pitlens-garage-v1',JSON.stringify({team,number}))
-  if(brokenAudio){const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){return this.src?.includes('assembly.m4a')?Promise.reject(new Error('autoplay unavailable in test')):play.call(this)}}
+  if(brokenAudio){const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){return this.src?.includes('/intro/assembly-')?Promise.reject(new Error('autoplay unavailable in test')):play.call(this)}}
   window.introTrace=[]
   function tick(t){
    const o=document.querySelector('#opening'),l=document.querySelector('#loading'),w=document.querySelector('.team-wall')

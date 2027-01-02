@@ -10,6 +10,7 @@ import {pathToFileURL} from 'node:url'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import assert from 'node:assert/strict'
+const soundIDs={fer:'ferrari',rbr:'red-bull-ford',alp:'mercedes',haa:'ferrari'}
 const ff=process.argv[2]
 if(!ff)throw new Error('FFmpeg executable path required')
 const selected=(process.argv[3]||'fer,rbr,alp,haa').split(',')
@@ -68,7 +69,7 @@ try{
    assert.ok(Math.max(...late.map(r=>Number(r.opacity)))>.8)
    writeFileSync(resolve(dir,'capture.json'),JSON.stringify({team,number,width,height,fps,frames:count+pad,method:'actual WebGL frames at deterministic fixed clock; not realtime performance capture',trace},null,2))
    const dest=resolve(out,team+number+'.mp4')
-   const enc=spawnSync(ff,['-hide_banner','-loglevel','error','-y','-framerate',String(fps),'-start_number','0','-i',resolve(dir,'%04d.jpg'),'-i',resolve('assets/intro/assembly.m4a'),'-map','0:v:0','-map','1:a:0','-c:v','libx264','-crf','17','-preset','veryfast','-pix_fmt','yuv420p','-r',String(fps),'-fps_mode','cfr','-c:a','aac','-b:a','160k','-af','apad','-t',String((count+pad)/fps),'-movflags','+faststart',dest],{encoding:'utf8'})
+   const enc=spawnSync(ff,['-hide_banner','-loglevel','error','-y','-framerate',String(fps),'-start_number','0','-i',resolve(dir,'%04d.jpg'),'-i',resolve('assets/intro/assembly-'+soundIDs[team]+'.m4a'),'-map','0:v:0','-map','1:a:0','-c:v','libx264','-crf','17','-preset','veryfast','-pix_fmt','yuv420p','-r',String(fps),'-fps_mode','cfr','-c:a','aac','-b:a','160k','-af','apad','-t',String((count+pad)/fps),'-movflags','+faststart',dest],{encoding:'utf8'})
    if(enc.error||enc.status!==0)throw new Error(enc.error||enc.stderr)
    console.log('PREVIEW_DONE',team,dest,count+pad,'frames',fps,'fps')
   }finally{await p.close()}

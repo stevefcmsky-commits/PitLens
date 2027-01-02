@@ -1,4 +1,6 @@
 import {seconds} from './intro-motion'
+import type {Team} from './teams'
+import {introAudioURL} from './intro-audio'
 
 // The prerecorded Foley follows the five-second picture, with a short engine tail. Its load
 // time and autoplay permission must never control picture or Skip.
@@ -15,12 +17,12 @@ export class IntroFilm {
   private tailTimer=0
   private tailResolve?:(finished:boolean)=>void
 
-  constructor(private loader:HTMLElement,enabled:boolean){
+  constructor(private loader:HTMLElement,enabled:boolean,pu:Team['pu']){
     const {signal}=this.events
     this.skip=loader.querySelector<HTMLButtonElement>('#load-skip')!
     loader.dataset.resourcesReady='0'
     if(enabled){
-      this.audio=new Audio('./intro/assembly.m4a')
+      this.audio=new Audio(introAudioURL(pu))
       this.audio.preload='auto'
     }
     const reveal=()=>{

@@ -657,7 +657,7 @@ async function main(){
   document.documentElement.lang=scene?(scene.language??'zh-CN'):language
   const loader=$('#loading')
   $('#load-brand').innerHTML=logo
-  const film=!scene&&!reduced?new IntroFilm(loader,sound.enabled):undefined
+  const film=!scene&&!reduced?new IntroFilm(loader,sound.enabled,team.pu):undefined
   const fixtures=film?loadFixtures().catch(error=>{console.warn('Opening tools unavailable',error)}):undefined
   if(film)$('#load-skip').textContent=t('跳过','Skip')
   function stage(n:number,label:string){

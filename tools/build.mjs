@@ -5,7 +5,8 @@ import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('../',import.meta.url)))
 mkdirSync('dist/cars',{recursive:true})
 mkdirSync('dist/intro',{recursive:true})
-copyFileSync('assets/intro/assembly.m4a','dist/intro/assembly.m4a')
+for(const id of ['ferrari','mercedes','red-bull-ford','honda','audi'])
+ copyFileSync('assets/intro/assembly-'+id+'.m4a','dist/intro/assembly-'+id+'.m4a')
 for(const file of readdirSync('assets/cars')){
  const id=file.split('.')[0]
  const target='dist/cars/'+id+'.js'

@@ -12,7 +12,7 @@ try{
     localStorage.setItem('pitlens-audio',o?'on':'off')
     localStorage.setItem('pitlens-garage-v1',JSON.stringify({team:'fer',number:44}))
     const Native=window.Audio;window.introMedia=[]
-    window.Audio=function(url){const a=new Native(url);if(String(url).includes('assembly.m4a'))window.introMedia.push(a);return a}
+    window.Audio=function(url){const a=new Native(url);if(String(url).includes('/intro/assembly-'))window.introMedia.push(a);return a}
     window.Audio.prototype=Native.prototype
    },enabled)
    await p.goto(url,{waitUntil:'domcontentloaded',timeout:90000})
@@ -40,7 +40,7 @@ try{
     localStorage.setItem('pitlens-audio','on')
     localStorage.setItem('pitlens-garage-v1',JSON.stringify({team:'fer',number:44}))
     const Native=window.Audio;window.introMedia=[]
-    window.Audio=function(url){const a=new Native(url);if(String(url).includes('assembly.m4a'))window.introMedia.push(a);return a}
+    window.Audio=function(url){const a=new Native(url);if(String(url).includes('/intro/assembly-'))window.introMedia.push(a);return a}
     window.Audio.prototype=Native.prototype
    })
    await p.goto(url,{waitUntil:'domcontentloaded',timeout:90000})
