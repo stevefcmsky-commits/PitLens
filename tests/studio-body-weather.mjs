@@ -1,0 +1,40 @@
+import {setup} from './lab-browser.mjs'
+import assert from 'node:assert/strict'
+import sharp from 'sharp'
+const {p,go,shot,act,share,done}=await setup('mcl/lab/photo?weather=clear')
+const noseSaturation=async()=>{
+ const r=await p.locator('#viewfinder').boundingBox()
+ const crop=await sharp(await p.screenshot()).extract({left:Math.round(r.x+r.width*.23),top:Math.round(r.y+r.height*.47),width:Math.round(r.width*.11),height:Math.round(r.height*.06)}).png().toBuffer()
+ const stats=await sharp(crop).stats()
+ const rgb=stats.channels.slice(0,3).map(c=>c.mean)
+ return Math.max(...rgb)-Math.min(...rgb)
+}
+const bodyLevels=async()=>[...(await p.locator('#studio-body-level').textContent()).matchAll(/(\d+)%/g)].map(m=>+m[1])
+try{
+ await shot('body-dry')
+ await act('shot','top');await shot('body-dry-top');const dryNose=await noseSaturation()
+ await go('mcl/lab/photo?weather=rain&water=.7&bodyWater=.92')
+ await shot('body-wet')
+ await act('clear-weather')
+ assert.ok((await bodyLevels())[0]>50,'body film remains after rain stops')
+ await shot('body-wet-stopped')
+ await act('shot','cockpit')
+ await shot('body-wet-detail')
+ await go('mcl/lab/photo?weather=snow&snow=.38&bodySnow=.43')
+ await shot('body-snow-partial')
+ await go('mcl/lab/photo?weather=snow&snow=.8&bodySnow=.9')
+ await shot('body-snow')
+ await act('shot','top');await shot('body-snow-top')
+ const snowyNose=await noseSaturation();console.log('Nose chroma dry/snow',dryNose.toFixed(1),snowyNose.toFixed(1));assert.ok(snowyNose<dryNose*.72,'visible body snow reduces orange paint chroma in the exposed nose area')
+ const url=await share()
+ assert.match(url,/bodySnow=0\.[9]|bodySnow=1/)
+ await act('shot','cockpit')
+ await shot('body-snow-detail')
+ await act('clear-weather')
+ assert.ok((await bodyLevels())[1]>60,'snow remains until melting')
+ await shot('body-snow-stopped')
+ await p.click('nav [data-mode=studio]')
+ await p.waitForSelector('.hero')
+ await shot('body-exit')
+ console.log('Body rain and snow material, residual deposits, cockpit detail, snapshot and dry showroom verified')
+}finally{await done()}
