@@ -90,3 +90,11 @@ body[data-mode=studio]:not(.launching,.touring) #stage:not(.testing) #horizon:be
 @media(prefers-reduced-motion:reduce){
   #bar nav button:after,#pins .pin span,#pins .pin:before,.hero .reel svg,.tools button:before{transition:none}
 }
+
+/* Touch displays have no hover: show unobtrusive actionable points instead
+   of all leader lines and overlapping labels. Keyboard focus still reveals
+   one label; the existing button aria-label and tap-to-open remain intact. */
+@media(hover:none){
+  #pins .pin span,#pins .pin:before{opacity:0;pointer-events:none}
+  #pins .pin:focus-visible span,#pins .pin:focus-visible:before{opacity:1}
+}

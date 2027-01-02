@@ -1,124 +1,79 @@
-/* A single illuminated bay moves along the row of cars. */
-#dock{background:linear-gradient(180deg,#101216 0%,#090b0e 65%,#07080a)}
+/* A curated, continuous vehicle index. Equal cells never shift on selection. */
+#dock{background:#090b0e;border-top-color:#ffffff15}
 .garage{
-  --rail-gap:clamp(3px,.48vw,10px);--inset:clamp(7px,1.22vh,16px);
+  --rail-gap:clamp(5px,.65vw,12px);--inset:clamp(5px,.8vh,10px);
   position:relative;display:flex;align-items:stretch;flex:1;min-width:0;
   gap:var(--rail-gap);overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;
   scrollbar-width:none;padding-block:var(--inset);isolation:isolate
 }
 .garage.more-left{--start:transparent}
 .garage.more-right{--end:transparent}
-.garage:is(.more-left,.more-right){
-  mask-image:linear-gradient(90deg,var(--start,black),black 22px,black calc(100% - 22px),var(--end,black))
-}
+.garage:is(.more-left,.more-right){mask-image:linear-gradient(90deg,var(--start,black),black 16px,black calc(100% - 16px),var(--end,black))}
 .garage button{
-  flex:1 0 93px;min-width:0;position:relative;display:grid;
-  grid-template-rows:minmax(0,1fr) auto;grid-template-columns:100%;gap:0;
-  padding:3px 0 clamp(8px,1.6vh,20px);border-radius:clamp(14px,2.4vh,26px);
-  color:#bec2cb;line-height:1;user-select:none;-webkit-user-select:none;
-  outline-offset:-3px
+  flex:1 0 100px;min-width:0;position:relative;display:grid;
+  grid-template-rows:minmax(0,1fr) auto;grid-template-columns:100%;gap:2px;
+  padding:3px 0 8px;border-radius:0;color:#a6abb5;line-height:1;
+  user-select:none;-webkit-user-select:none;outline-offset:-2px;
+  transition:color .18s
 }
-.garage button[aria-pressed=true]{flex:1.58 0 168px;color:white}
+.garage button[aria-pressed=true]{color:#fff}
 .garage .bay{
-  display:none;pointer-events:none;position:absolute;inset:0;z-index:-1;
-  transform-origin:left;border-radius:inherit;overflow:hidden;
-  background:
-    radial-gradient(ellipse 72% 89% at 50% 11%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 84%),
-    radial-gradient(ellipse 65% 12% at 50% 0%,color-mix(in srgb,var(--accent) 54%,transparent),transparent),
-    linear-gradient(160deg,#ffffff0f,transparent 53%,#ffffff03),#15171b;
-  box-shadow:inset 0 1px 0 #ffffff38,inset 0 0 0 1px color-mix(in srgb,var(--accent) 22%,#ffffff0d),
-    inset 0 -1px 1px #ffffff17,0 3px 11px #0004
+  pointer-events:none;position:absolute;top:auto;bottom:0;left:22%;right:22%;height:1px;
+  background:var(--accent);opacity:0;transform:scaleX(.5);
+  transition:opacity .18s,transform .24s
 }
-.garage [aria-pressed=true] .bay{display:block}
-.garage .bay:before{content:"";position:absolute;top:0;height:2px;left:24%;right:24%;background:linear-gradient(90deg,transparent,var(--accent) 20%,color-mix(in srgb,var(--accent) 36%,white),var(--accent) 80%,transparent)}
+.garage [aria-pressed=true] .bay{opacity:1;transform:scaleX(1)}
 .silhouette{display:grid;place-items:center;position:relative;align-self:stretch;min-height:0;pointer-events:none}
-.silhouette:before{
-  content:"";position:absolute;inset:auto 1% 8%;height:39%;
-  background:radial-gradient(ellipse at center,color-mix(in srgb,var(--accent) 28%,transparent),transparent 70%);
-  opacity:.12;transition:opacity .24s
-}
 .garage img{
-  display:block;position:absolute;width:100%;max-height:96%;max-width:244px;object-fit:contain;
-  opacity:.95;filter:brightness(1.26) saturate(1.12) drop-shadow(0 3px 3px #000a);
-  transition:transform .34s cubic-bezier(.18,.82,.23,1.24),opacity .2s;transform-origin:center 60%
+  display:block;position:absolute;width:108%;max-height:98%;max-width:244px;object-fit:contain;
+  opacity:.84;filter:brightness(1.14) saturate(1.05);
+  transition:opacity .2s,transform .2s;transform-origin:center
 }
-.garage [aria-pressed=true] img{opacity:1;width:94%;filter:brightness(1.09) drop-shadow(0 3px 3px #000b)}
-@media(min-height:761px) and (min-width:1040px){
-  .garage img{-webkit-box-reflect:below -2px linear-gradient(transparent 67%,#0004)}
-  .garage button:not([aria-pressed=true]) .silhouette{translate:0 7%}
+.garage [aria-pressed=true] img{opacity:1;filter:brightness(1.17) saturate(1.07)}
+.garage .identity{
+  display:grid;justify-content:center;justify-items:center;align-items:baseline;
+  grid-template-columns:auto auto;grid-template-rows:14px 12px;gap:3px 5px;min-height:29px;position:relative
 }
-.garage [aria-pressed=true] .silhouette:before,.garage [aria-busy] .silhouette:before{opacity:.93}
-.garage .identity{display:flex;align-items:center;justify-content:center;gap:7px;min-height:18px;position:relative}
-.garage .identity span{font-size:clamp(12px,.92vw,16px);letter-spacing:.02em;font-weight:500}
-.garage .identity b,.garage .identity small{display:none}
-.garage [aria-pressed=true] .identity b{
-  display:block;color:color-mix(in srgb,var(--accent) 75%,white);
-  font:italic clamp(19px,1.48vw,26px)/.9 Cond,sans-serif;letter-spacing:-.02em
+.garage .identity span{
+  grid-column:1/-1;grid-row:1;font:500 clamp(11px,.92vw,14px)/1.1 var(--ui);
+  letter-spacing:.015em;white-space:nowrap
 }
-.garage [aria-pressed=true] .identity span{font-weight:600}
-.garage [aria-pressed=true] .identity small{
-  display:block;border-left:1px solid #ffffff42;padding-left:8px;color:#cbd0da;
-  font:500 clamp(10px,.73vw,13px)/1.1 Mono,monospace;letter-spacing:.01em
+.garage .identity small{
+  display:block;grid-column:1/-1;grid-row:2;color:#818b98;border:0;padding:0;
+  font:500 clamp(9px,.7vw,11px)/1.05 Mono,monospace;letter-spacing:.03em;white-space:nowrap
 }
-@media(prefers-reduced-motion:no-preference){
-  .garage [aria-pressed=true] .bay:after{
-    content:"";position:absolute;inset:0;
-    background:linear-gradient(113deg,transparent 30%,#ffffff17 46%,#ffffff04 57%,transparent 68%);
-    transform:translateX(100%);animation:bay-light .64s cubic-bezier(.2,.65,.19,1) both
-  }
-  .garage [aria-pressed=true] .identity{animation:bay-label .32s cubic-bezier(.16,.83,.23,1)}
+.garage .identity b{display:none}
+.garage button[aria-pressed=true] .identity b{
+  display:block;grid-column:1;grid-row:2;font:600 clamp(9px,.7vw,11px)/1 Mono,monospace; font-style:normal;
+  color:color-mix(in srgb,var(--accent) 64%,#fff);letter-spacing:.01em
 }
-@keyframes bay-light{from{transform:translateX(-90%)}to{transform:translateX(100%)}}
-@keyframes bay-label{from{opacity:.24;translate:0 3px}to{opacity:1;translate:none}}
-.garage [aria-busy=true]{color:white;background-color:#ffffff08}
-.garage [aria-busy=true]:after{
-  content:"";position:absolute;inset:auto 19% 1px;height:2px;border-radius:3px;
-  background:linear-gradient(90deg,transparent,var(--accent),white,var(--accent),transparent) center/50% 100% no-repeat;
-  animation:waiting-bay .82s ease-in-out alternate infinite
-}
-@keyframes waiting-bay{from{background-position:-60% 0}to{background-position:160% 0}}
+.garage [aria-pressed=true] .identity small{grid-column:2;grid-row:2;color:#d4d7dd}
+.garage [aria-busy=true]{color:white}
+.garage [aria-busy=true] .bay{opacity:.8;animation:rail-wait .7s ease-in-out alternate infinite}
+@keyframes rail-wait{from{transform:scaleX(.35)}to{transform:scaleX(1)}}
 @media(hover:hover) and (pointer:fine){
   .garage button:hover{color:white}
-  .garage button:hover img{transform:translateY(-3px) scale(1.07);opacity:1}
-  .garage button:hover .silhouette:before{opacity:.94}
-  .garage button:has(+ button:hover) img,.garage button:hover + button img{transform:translateY(-1px) scale(1.02)}
+  .garage button:hover img{transform:translateY(-2px);opacity:1}
 }
-.garage button:active img{transform:scale(.96);transition-duration:.08s}
-@media(min-width:1040px) and (max-width:1290px){
-  .garage button{flex-basis:7.4vw}
-  .garage button[aria-pressed=true]{flex-basis:159px}
-  .garage .identity span{font-size:12px;letter-spacing:0}
-}
+.garage button:active img{transform:scale(.98);transition-duration:.08s}
 @media(max-width:1039px){
-  .garage{--rail-gap:5px;--inset:7px}
-  .garage button{flex-basis:100px;padding-block:2px 8px}
-  .garage button[aria-pressed=true]{flex-basis:162px}
-  .garage .identity{gap:6px}
-}
-@media(max-width:760px) and (min-height:551px){
-  .garage{padding-inline:10px}
-  .garage button{flex-basis:90px}
-  .garage button[aria-pressed=true]{flex-basis:151px}
-  .garage .identity{gap:5px}
-  .garage .identity span{font-size:11px}
-  .garage [aria-pressed=true] .identity small{padding-left:6px;font-size:9px}
+  .garage{--rail-gap:8px;--inset:6px}
+  .garage button{flex-basis:111px;padding-block:2px 7px}
+  .garage .identity span{font-size:12px}
 }
 @media(max-height:760px){
-  .garage{--inset:5px}
+  .garage{--inset:4px}
   .garage button{padding-block:1px 5px}
-  .garage .identity{min-height:15px}
-  .garage [aria-pressed=true] .identity b{font-size:16px}
+  .garage .identity{gap:3px 4px;min-height:25px}
 }
 @media(max-height:550px){
-  .garage button{flex-basis:86px}
-  .garage button[aria-pressed=true]{flex-basis:142px}
+  .garage button{flex-basis:100px}
   .garage .identity span{font-size:11px}
-  .garage [aria-pressed=true] .identity small{font-size:9px;padding-left:5px}
+  .garage .identity small{font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){
-  .garage [aria-busy=true]:after{animation:none;background-size:100% 100%}
+  .garage [aria-busy=true] .bay{animation:none}
   .garage button img{transform:none!important}
+  .garage button,.garage img,.garage .bay{transition:none}
 }
-@media(forced-colors:active){
-  .garage button[aria-pressed=true]{outline:2px solid Highlight}
-}
+@media(forced-colors:active){.garage button[aria-pressed=true]{outline:2px solid Highlight}}

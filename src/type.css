@@ -35,3 +35,13 @@ nav button,.hero-action button,.views button,.hero-tours :is(.tour-link,.reel),.
   .garage [aria-pressed=true] .identity b{font-size:13px}
   .hero .facts{letter-spacing:.04em}
 }
+
+/* Car identity: an open white contour, preserving the display typeface. */
+@supports (-webkit-text-stroke: 1px white){
+  .hero h1,.small-head h2{
+    color:transparent;
+    -webkit-text-fill-color:transparent;
+    -webkit-text-stroke:clamp(1px,.019em,2.5px) #f7f7f5;
+    background:none;
+  }
+}

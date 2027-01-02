@@ -1,6 +1,6 @@
 import {teams,type Team} from './teams'
 import {teamName} from './ui'
-import {canMove,travel} from './motion'
+import {canMove} from './motion'
 import thumbs from '../data/thumbs.json'
 
 function centre(rail:HTMLElement,selected:HTMLElement,smooth=false){
@@ -47,7 +47,6 @@ export function renderGarage(dock:HTMLElement,team:Team,number:number){
   const selected=cards[teams.indexOf(team)]
   const current=cards.find(el=>el.getAttribute('aria-pressed')==='true')
   const moving=current&&selected!==current&&canMove()&&rail.clientWidth>0
-  const prev=moving?cards.map(el=>[el.offsetLeft,el.offsetWidth]):[]
   cards.forEach((card,i)=>{
     const active=card===selected,name=teamName(teams[i])
     card.setAttribute('aria-pressed',String(active))
@@ -57,24 +56,6 @@ export function renderGarage(dock:HTMLElement,team:Team,number:number){
   })
   if(!rail.clientWidth)return
   const left=selected.offsetLeft,w=selected.offsetWidth
-  if(moving){
-    const [x,width]=prev[cards.indexOf(current)]
-    travel(selected.querySelector('.bay')!,x-left,width/w)
-    // Move each illustration from its previous centre. The selected car
-    // comes forward while the others make space without scaling the text.
-    const layout=cards.map(el=>[el.offsetLeft,el.offsetWidth])
-    cards.forEach((card,i)=>{
-      const [ox,ow]=prev[i],[x,w]=layout[i]
-      const shift=ox-x+(ow-w)/2
-      const art=card.querySelector<HTMLElement>('.silhouette')!
-      art.getAnimations().forEach(a=>a.cancel())
-      if(Math.abs(shift)<1&&ow===w)return
-      art.animate([
-        {transform:`translateX(${shift}px) scale(${ow/w})`},
-        {transform:'none'}
-      ],{duration:415,easing:'cubic-bezier(.2,.93,.27,1.04)'})
-    })
-  }
   if(rail.scrollWidth>rail.clientWidth&&(current!==selected||left<rail.scrollLeft||left+w>rail.scrollLeft+rail.clientWidth)){
     centre(rail,selected,!!moving)
   }

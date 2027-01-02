@@ -91,3 +91,13 @@ body[data-mode=lab] #stage:has(#lab-deck[data-drive-input-mode=touch]>.drive-inp
   bottom:43px;
  }
 }
+/* Lobby is for setup; racing instruments enter only when a session starts.
+   Leave the road and circuit map unobstructed while configuring the room. */
+#stage.online-stage[data-online-state=lobby] .online-hud :is(.online-position,.online-time,.online-dash){
+ visibility:hidden;
+}
+@media(max-width:600px) and (min-height:561px){
+ #stage.online-stage:has(#lab-deck>.drive-input-panel:not([hidden])) .online-dash{
+  bottom:45px;
+ }
+}
