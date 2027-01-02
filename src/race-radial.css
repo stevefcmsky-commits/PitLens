@@ -1,0 +1,60 @@
+/* Actual offline race shares the online open-arc dial. The workshop and
+   stationary test stand keep the familiar horizontal instrument/controls. */
+#stand .offline-radial{display:none}
+#stage.race-radial-active{--bottom:0px;--race-control-height:80px}
+#stage.race-radial-active #stand{
+ height:var(--race-control-height);padding:0;border:0;background:transparent;display:block;pointer-events:none;overflow:visible
+}
+#stage.race-radial-active #stand .bench-meter{
+ position:absolute;left:50%;bottom:0;transform:translateX(-50%);visibility:hidden;pointer-events:none;height:0;overflow:hidden
+}
+#stage.race-radial-active #stand .bench-note{display:none}
+#stage.race-radial-active #stand .offline-radial{
+ display:block;position:absolute;left:50%;bottom:5px;width:clamp(168px,23vh,218px);transform:translateX(-50%);pointer-events:none;z-index:5;color:var(--af-ivory,#f5f2ed)
+}
+#stage.race-radial-active #stand .offline-radial .online-rev-head{left:18%;right:18%;gap:1.2cqw;flex-wrap:nowrap;white-space:nowrap}
+#stage.race-radial-active #stand .offline-radial .online-rev-head button{
+ display:flex;align-items:center;justify-content:center;padding:0 1.5cqw;min-width:0;min-height:16px;background:none;border:none;box-shadow:none;outline-offset:2px;pointer-events:auto;color:#e3dfd8;white-space:nowrap
+}
+#stage.race-radial-active #stand .offline-radial .online-rev-head button:hover small{color:#fff;text-decoration:underline;text-underline-offset:2px}
+#stage.race-radial-active #stand .offline-radial .online-rev-head button small{font-size:3.25cqw;color:#e0dcd5}
+#stage.race-radial-active #stand .offline-radial[data-aero=straight] .online-rev-head button small{color:#8be0b2}
+#stage.race-radial-active #stand .offline-radial[data-aero=transit] .online-rev-head button small{color:#f7c98b}
+#stage.race-radial-active #stand .offline-radial .online-ers-arc{stroke:#d8d4cb}
+#stage.race-radial-active #stand .offline-radial[data-power=deploy] .online-ers-arc{stroke:#f8ce73}
+#stage.race-radial-active #stand .offline-radial[data-power=recover] .online-ers-arc{stroke:#76e7a3}
+#stage.race-radial-active #stand :is(.bench-mode,.bench-controls>div,.drive-input-panel,.course-map){pointer-events:auto}
+#stage.race-radial-active #stand .bench-controls>div{position:absolute;grid-row:auto;grid-column:auto;gap:5px;bottom:9px;max-width:none}
+#stage.race-radial-active #stand .steer-pad{left:var(--edge);right:auto}
+#stage.race-radial-active #stand .pedals{left:auto;right:var(--edge)}
+#stage.race-radial-active #stand .gear-pad{left:calc(50% + clamp(94px,12vh,121px));right:auto}
+#stage.race-radial-active #stand .bench-controls button{min-height:42px;background:#101113d9;border-radius:3px}
+#stage.race-radial-active #stand .bench-controls button[data-hold=gas]{background:#1b3d32dc}
+#stage.race-radial-active #stand .bench-controls button[data-hold=brake]{background:#431922dc}
+#stage.race-radial-active #stand .bench-controls button[data-hold=gas][aria-pressed=true]{background:#74efa8}
+#stage.race-radial-active #stand .bench-controls button[data-hold=brake][aria-pressed=true]{background:#fd4354}
+#stage.race-radial-active.drive-keyboard #stand .bench-controls>div{pointer-events:none}
+#stage.race-radial-active :is(.tools,.views){display:none}
+@media(max-height:560px) and (orientation:landscape){
+ #stage.race-radial-active{--race-control-height:72px}
+ #stage.race-radial-active #stand .offline-radial{width:clamp(126px,33vh,155px);bottom:5px}
+ #stage.race-radial-active #stand .gear-pad{left:calc(50% + 82px)}
+ #stage.race-radial-active #stand .bench-controls button{min-height:38px;min-width:33px;font-size:12px}
+ #stage.race-radial-active #stand[data-drive-input-mode=touch]{padding:0}
+ #stage.race-radial-active #stand[data-drive-input-mode=touch] .bench-controls>div{bottom:31px}
+ #stage.race-radial-active #stand[data-drive-input-mode=touch] .gear-pad{gap:3px}
+ #stage.race-radial-active #stand[data-drive-input-mode=touch] .offline-radial{bottom:8px}
+}
+@media(max-width:650px) and (orientation:portrait){
+ #stage.race-radial-active{--race-control-height:92px}
+ #stage.race-radial-active #stand .offline-radial{width:140px;bottom:32px}
+ #stage.race-radial-active #stand .bench-controls>div{bottom:5px}
+ #stage.race-radial-active #stand .gear-pad{left:50%;transform:translateX(-50%);gap:3px}
+ #stage.race-radial-active #stand .gear-pad button{min-width:24px;max-width:40px;padding-inline:4px;min-height:27px}
+ #stage.race-radial-active #stand .steer-pad,#stage.race-radial-active #stand .pedals{gap:2px}
+ #stage.race-radial-active #stand .steer-pad button,#stage.race-radial-active #stand .pedals button{min-width:35px;padding-inline:5px;font-size:11px}
+ #stage.race-radial-active #stand[data-drive-input-mode=touch] .bench-controls>div{bottom:35px}
+ #stage.race-radial-active #stand[data-drive-input-mode=touch] .offline-radial{bottom:66px}
+}
+
+#stage.testing.race-radial-active:has(#stand[data-drive-input-mode=touch]){--bottom:0px}

@@ -300,7 +300,7 @@ export class TestStand{
     else this.seat(!!this.driver)
   }
   private updateHUD(){
-    this.hud.update(this.state,this.practice.lapTiming,!this.pit&&!this.wheel&&!this.guide,!this.duel||this.duel.game.started,this.studio.aero,!!this.duel)
+    this.hud.update(this.state,this.practice.lapTiming,!this.pit&&!this.wheel&&!this.guide,!this.duel||this.duel.game.started,this.studio.aero,!!this.duel,!!this.duel&&(!!this.fullscreen?.active||this.duel.game.started))
   }
   private drivingUI(){
     const active=!this.pit&&!this.wheel&&!this.lights&&(!this.duel||this.duel.game.started&&!this.duel.game.result)&&!this.practice.choosing

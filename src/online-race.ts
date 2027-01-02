@@ -4,6 +4,7 @@ import {RaceClock,RaceTiming,snapshot,interpolate,result,type RaceSnapshot} from
 import {secret,relayURL} from './pitlink'
 import {Bench} from './bench'
 import {lapClock} from './driving-hud'
+import {raceDialMarkup,updateDialMotion} from './race-dial'
 import {currentRoute,selectRoute} from './route-menu'
 import {compileTrack,readTrack,trackSeed,type TrackDesign} from './custom-track'
 import {trackEditor} from './track-editor'
@@ -270,20 +271,7 @@ export class OnlineRace implements Experiment{
         </section>
       </div>
       <div class="online-count" hidden><div class="online-lights">${Array(5).fill('<i></i>').join('')}</div><b></b></div>
-      <div class="online-dash">
-        <svg class="online-dial" viewBox="0 0 240 220" aria-hidden="true">
-          <defs><radialGradient id="race-dial-fade"><stop offset="0" stop-color="#080d14" stop-opacity=".86"/><stop offset=".76" stop-color="#080d14" stop-opacity=".72"/><stop offset="1" stop-color="#080d14" stop-opacity="0"/></radialGradient></defs>
-          <ellipse cx="120" cy="109" rx="113" ry="107" fill="url(#race-dial-fade)"/>
-          <circle cx="120" cy="108" r="97" fill="none" stroke="#dce4ef" stroke-opacity=".12" stroke-width=".8" />
-          <g class="online-revs">${Array.from({length:24},(_,i)=>{const a=(140+i*10.8)*Math.PI/180,b=(140+i*10.8+7.3)*Math.PI/180,xy=(v:number)=>[120+91*Math.cos(v),108+91*Math.sin(v)].map(n=>n.toFixed(2)).join(' ');return `<path class="rev-segment ${i>=21?'red':i>=17?'amber':'green'}" d="M ${xy(a)} A 91 91 0 0 1 ${xy(b)}"/>`}).join('')}</g>
-          <path class="online-ers-track" d="M 62 170 A 87 87 0 0 0 178 170" pathLength="100"/>
-          <path class="online-ers-arc" d="M 62 170 A 87 87 0 0 0 178 170" pathLength="100"/>
-        </svg>
-        <div class="online-rev-head"><small>RPM</small><output data-online="rpm">3,500</output><small data-online="drive-mode">AUTO</small></div>
-        <div class="online-speed"><b data-online="gear">1</b><small>GEAR</small><strong data-online="speed">0</strong><span>KM/H</span></div>
-        <div class="online-ers"><b>ERS</b><span data-online="energy">100%</span><output data-online="power">0 kW</output></div>
-        <div class="online-inputs"><span>THR <i><em></em></i></span><span>BRK <i><em></em></i></span></div>
-      </div>
+      ${raceDialMarkup()}
     </div>`
     this.applyRaceNumbers();this.practice.attach(hud,()=>{})
     const map=hud.querySelector<HTMLButtonElement>('.course-map')!
@@ -388,8 +376,7 @@ export class OnlineRace implements Experiment{
     put('you-time',fmt(this.finish??this.elapsed));put('rival-time',fmt(rival?.finish??rival?.time??null))
     put('you-penalty','+'+this.penalty+'s');put('rival-penalty','+'+(rival?.penalty??0)+'s')
     const width=(root:HTMLElement,sel:string,v:number)=>{const el=root.querySelector<HTMLElement>(sel);if(el)el.style.transform='scaleX('+Math.max(0,Math.min(1,v))+')'}
-    const revCount=Math.round(24*Math.max(0,Math.min(1,b.rpm/12000)));if(dash&&dash.dataset.revs!==String(revCount)){dash.dataset.revs=String(revCount);dash.querySelectorAll('.rev-segment').forEach((el,i)=>el.classList.toggle('lit',i<revCount))};const ers=dash?.querySelector<SVGPathElement>('.online-ers-arc');if(ers)ers.style.strokeDasharray=Math.max(0,Math.min(100,b.energy/4*100))+' 100'
-    width(hud,'.online-inputs span:first-child em',b.throttle);width(hud,'.online-inputs span:last-child em',b.brake)
+    if(dash)updateDialMotion(dash,b)
     width(panel,'.online-progress label:first-child em',this.finish===null?at/this.distance:1)
     width(panel,'.online-progress label:last-child em',rival?.finish===null||rival?.finish===undefined?(rival?.progress??0)/this.distance:1)
     const count=hud.querySelector<HTMLElement>('.online-count')

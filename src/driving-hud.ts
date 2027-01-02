@@ -1,6 +1,7 @@
 import type {Bench} from './bench'
 import type {LapTimer} from './course'
 import {t} from './ui'
+import {raceDialMarkup,updateOfflineDial} from './race-dial'
 
 export const lapClock=(s:number|null|undefined)=>s==null||!Number.isFinite(s)?'--:--.---':Math.floor(Math.round(s*1000)/60000)+':'+Math.floor(Math.round(s*1000)%60000/1000).toString().padStart(2,'0')+'.'+(Math.round(s*1000)%1000).toString().padStart(3,'0')
 const splitClock=(s:number|null)=>s===null?'—':s.toFixed(3)
@@ -16,6 +17,7 @@ export const energyMarkup=()=>`<section class="race-power" aria-label="${t('动�
 export class DrivingHUD{
  private root=document.createElement('section')
  private meter?:HTMLElement
+ private radial?:HTMLElement
  private minimal=false
  private active=false
  constructor(private stage:HTMLElement){
@@ -33,6 +35,7 @@ export class DrivingHUD{
  }
  mount(root:HTMLElement){
    this.meter=root.querySelector('.race-power')??undefined
+   root.insertAdjacentHTML('beforeend',raceDialMarkup('radial'));this.radial=root.querySelector('.offline-radial')??undefined
    this.render()
  }
  private render(){
@@ -46,7 +49,17 @@ export class DrivingHUD{
    <div class="race-timing-foot"><span data-hud-validity>${t('有效圈','VALID LAP')}</span><span>${t('计时线 Δ','SPLIT Δ')} <output data-hud-delta>—</output></span></div>`
    this.root.hidden=!this.active
  }
- update(b:Bench,timer:LapTimer|undefined,enabled:boolean,showTiming=true,aeroAngle=b.straight?1:0,race=false){
+ update(b:Bench,timer:LapTimer|undefined,enabled:boolean,showTiming=true,aeroAngle=b.straight?1:0,race=false,radial=false){
+   this.stage.classList.toggle('race-radial-active',enabled&&radial)
+   if(this.radial&&enabled&&radial){
+      updateOfflineDial(this.radial,b,aeroAngle)
+      // Keep compatibility telemetry synchronized at the radial HUD's cadence,
+      // rather than letting the hidden bench meter's throttled tick lag behind.
+      const stand=this.radial.parentElement!
+      setText(stand.querySelector('[data-speed]'),String(Math.round(b.speed)))
+      setText(stand.querySelector('[data-gear]'),this.radial.querySelector('[data-radial=gear]')!.textContent??'')
+      setText(stand.querySelector('[data-rpm]'),String(Math.round(b.rpm)))
+   }
    if(this.active!==enabled){this.active=enabled;this.stage.classList.toggle('race-hud-active',enabled)}
    this.root.hidden=!enabled||!showTiming
    if(!enabled)return
@@ -106,7 +119,7 @@ export class DrivingHUD{
    setText(box,deltaClock(delta))
  }
  dispose(){
-   this.stage.classList.remove('race-hud-active','race-hud-minimal')
+   this.stage.classList.remove('race-hud-active','race-hud-minimal','race-radial-active')
    this.root.remove()
  }
 }
